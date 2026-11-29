@@ -631,6 +631,7 @@ export default defineConfig({
                   { text: "RFC Connector", link: "/advanced/rfc" },
                   { text: "HTTP Connector", link: "/advanced/http" },
                   { text: "Agent-Operable Apps", link: "/advanced/agents" },
+                  { text: "SAP Joule", link: "/integration/joule" },
                 ],
               },
             ],
