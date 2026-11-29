@@ -17,6 +17,14 @@ for Teams tabs. If you run it on your system and something differs, an
 [issue](https://github.com/abap2UI5/docs/issues) helps the next reader.
 :::
 
+::: tip Ready-made: embed-teams
+[`abap2UI5-addons/embed-teams`](https://github.com/abap2UI5-addons/embed-teams)
+packages this recipe as an addon: the wrapper page as a BSP, a configuration
+page for channel and chat tabs, the Teams theme mapped to the UI5 theme, a
+manifest generator and a demo app. Its README says what it was tested
+against - a Microsoft 365 tenant was not among it.
+:::
+
 ## What Fits Where
 
 Teams has three places a web app could go, and only one of them can carry an

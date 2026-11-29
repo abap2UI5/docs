@@ -23,6 +23,7 @@ Each page stands on its own; the table says where to start.
 | Microsoft Excel | A task pane add-in; the app can read and write the workbook | [Excel Add-in](/integration/excel) |
 | Another ABAP system | A connector that forwards every roundtrip | [RFC Connector](/advanced/rfc), [HTTP Connector](/advanced/http) |
 | An AI agent | The app's screen as data, over MCP | [Agent-Operable Apps](/advanced/agents) |
+| SAP Joule | A skill that opens the app with a link, or an action on a service of the same system | [SAP Joule](/integration/joule) |
 
 ## Component or Frame
 
