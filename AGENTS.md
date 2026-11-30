@@ -8,6 +8,9 @@ toolchain bump that reached all the others.
 **This site is written for people.** Instructions aimed at AI agents were
 deliberately taken out of the pages — an agent reads `llms.txt` (below), a
 person reads the page. Do not put "as an AI, …" prose back into `docs/`.
+What leads an agent from a page to `llms.txt` is not prose: two
+`<link rel="alternate">` in the head (the map, and the page's own `.md`) and
+one `llms.txt` link in the foot, all in `docs/.vitepress/config.mjs`.
 
 ## Layout
 
