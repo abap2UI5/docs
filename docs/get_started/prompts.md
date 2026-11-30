@@ -23,6 +23,9 @@ examples no longer compile:
 https://raw.githubusercontent.com/abap2UI5/abap2UI5/main/docs/agents/building-apps.md
 Signatures of the client API, if you need one:
 https://raw.githubusercontent.com/abap2UI5/abap2UI5/main/docs/agents/client-api.md
+Working samples to learn a control or a pattern from (drag and drop, a timer,
+a calendar, a download) - search the index, then read the class:
+https://abap2ui5.github.io/browser-playground/samples/apps.json
 
 Rules:
 - one class implementing z2ui5_if_app, no other objects
@@ -37,64 +40,78 @@ The rule about demo data is what lets the class run in the
 [browser playground](https://abap2ui5.github.io/browser-playground/){target="_self"},
 which has no business tables. Take it out when the app reads your own tables.
 
-## Order Cockpit
+## Live Order Cockpit
 
-Four tiles with figures computed from the orders, a table with a search and a
-status filter, and a dialog with the items of an order.
+Orders arrive by themselves every five seconds. Four tiles follow them with
+an arrow up or down, a click on a tile filters the table, and the rows shown
+download as CSV.
 
 ```text
-The app: an order cockpit. Class name zcl_order_cockpit.
-- at the top four KPI tiles: open orders, overdue orders, revenue this
-  month, average order value - computed from the data, not typed in;
-  keep the tile texts short enough not to be cut off
-- an order is open, shipped or overdue - exactly one of the three
-- below a table of orders: number, customer, date, amount, status
-- a search field filters by customer, a segmented button filters by status
-  (All, Open, Shipped, Overdue); the tiles follow the filter
-- the status is shown in color (ObjectStatus), overdue in red
+The app: a live order cockpit. Class name zcl_live_cockpit.
+- new orders arrive by themselves: every five seconds a timer adds one
+  random demo order at the top of the table; a "Pause" / "Resume" button
+  stops and restarts it, and a line shows when the last order came in
+- at the top four KPI tiles computed from the data: orders today, revenue
+  today, average order value, overdue orders - each with an arrow that shows
+  whether the figure went up or down with the last order
+- clicking the "orders today" or the "overdue orders" tile filters the table
+  to those orders; clicking it again shows all orders. Keep the tile texts
+  short enough not to be cut off
+- the table shows number, customer, time, amount and a colored status; a
+  search field filters by customer
 - clicking a row opens a dialog with the order and its items
-- start with about twenty realistic demo orders
+- a "Download CSV" button downloads the rows currently shown
+- an order is open, shipped or overdue - exactly one of the three; start
+  with fifteen realistic demo orders
 ```
 
-## Task Board
+## Task Board with Drag and Drop
 
-Three columns of cards that move left and right, with a dialog to add and
-edit a task.
+Cards with avatars, priorities and due dates, moved between three columns by
+drag and drop.
 
 ```text
-The app: a task board. Class name zcl_task_board.
-- three columns side by side: Open, In Progress, Done - each with a counter
-  in its header and its tasks as cards (title, assignee, priority in color)
-- every card has buttons to move it one column left or right and to delete it;
-  the button that cannot move any further is disabled
-- an "Add task" button opens a dialog with title, assignee and priority;
-  the title is required; a new task starts in Open
-- clicking a card title opens the same dialog to edit the task
-- start with eight realistic demo tasks
+The app: a Kanban board with drag and drop. Class name zcl_kanban_board.
+- three columns side by side: To Do, In Progress, Done - each with a counter
+  and a limit in its header ("In Progress 3 / 4"); the header turns red when
+  the limit is exceeded
+- every task is a card: an avatar with the assignee's initials, the title,
+  a colored priority, and a due date that is shown in red when it has passed
+- cards are moved between columns by drag and drop; a toast says where the
+  card went
+- a search field filters the cards of all columns by title or assignee
+- an "Add task" button opens a dialog with title (required), assignee,
+  priority and due date; a date that does not exist is rejected; clicking a
+  card opens the same dialog to edit or delete the task
+- start with ten realistic demo tasks, some of them overdue
 ```
 
-## Leave Request Wizard
+## Team Planning Calendar
 
-Three steps with checks on the fields, a summary and a confirmation.
+One row per person, appointments in a color per kind, and a dialog to add,
+change and delete them.
 
 ```text
-The app: a leave request wizard. Class name zcl_leave_request.
-- step 1: type of leave (vacation, sick leave, special leave), from date,
-  to date - the dates are required and "to" may not be before "from"
-- step 2: substitute (required, picked from a dropdown of colleagues) and
-  an optional note
-- step 3: a summary of everything entered, with the number of working days
-  (Monday to Friday)
-- Back and Next buttons, a step indicator, and input errors shown on the
-  field itself
-- Submit asks for confirmation, then shows a success message and resets
-  the wizard
+The app: a team planning calendar. Class name zcl_team_calendar.
+- a planning calendar (sap.m.PlanningCalendar) with one row per team member
+  - six people with name, role and an avatar with their initials
+- appointments in colors by kind: vacation, customer visit, training,
+  on-call duty - with a legend that explains the colors
+- the current week, Monday to Sunday, is shown at the start, with buttons or
+  the calendar's own header to move to other weeks
+- clicking an appointment opens a dialog to edit or delete it
+- an "Add" button opens the same dialog to create one: person, kind, title,
+  from date, to date - title and dates are required and "to" may not be
+  before "from"
+- above the calendar a line per kind: how many appointments of it are in
+  the week shown
+- start with about twenty realistic demo appointments around today's date
 ```
 
 ## Check What You Get
 
-An assistant without an SAP system has not run the class it hands you. Two
-checks need no system either:
+An assistant without an SAP system has not run the class it hands you, and
+now and then a class does not compile. Two checks need no system either:
 
 - Paste the class into the
   [browser playground](https://abap2ui5.github.io/browser-playground/){target="_self"}.
