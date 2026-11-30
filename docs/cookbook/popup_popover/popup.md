@@ -98,6 +98,10 @@ fields or a table.
 
 ## A Reusable Popup as Its Own Class {#separated-app}
 
+A plain confirmation is no reason for a class: that is the message box above.
+The example here asks a question only because it is the shortest popup that
+hands an answer back.
+
 A popup that several apps need goes into a class of its own. The caller starts
 it with [navigation](/cookbook/event_navigation/navigation/inner_app), like
 any other app. Such a popup is an ordinary `z2ui5_if_app`. It differs from a
