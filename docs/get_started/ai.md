@@ -82,6 +82,9 @@ SAP system. If something is not covered by those files, say so instead of
 inventing it.
 ```
 
+Complete prompts for whole apps, with a shorter form of this paragraph built
+in, are on [Prompts to Try](/get_started/prompts).
+
 ## Install the skills
 
 The paragraph above works everywhere. An assistant that takes plugins or
