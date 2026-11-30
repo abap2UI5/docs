@@ -199,6 +199,16 @@ const index = [
   '- [llms-full.txt](' + SITE + '/llms-full.txt): the whole documentation as one',
   '  document, if you would rather fetch it once than page by page',
   '',
+  /* THE ONE FILE AN ASSISTANT WRITING AN APP NEEDS, named before anything
+   * else it could pick. It lives in the framework repository, so no page of
+   * this site is it, and this file only reached it through Developing with
+   * AI - measured 2026-11-30: an assistant that read this file went there by
+   * that detour, and one that did not take it wrote the app from six pages. */
+  '- **Writing an app? Read [the agent guide](https://raw.githubusercontent.com/abap2UI5/abap2UI5/main/docs/agents/building-apps.md)',
+  '  first**: one self-contained file with the app template, the lifecycle, the view builder, binding, events, popups,',
+  '  navigation and how to check a class without an SAP system. Build the app from the framework alone, with no',
+  '  dependency beyond abap2UI5',
+  '',
   /* The framework repository publishes a file of the same name describing the
    * CODE - the src/ layering, the public API, where each concept is
    * implemented. Its copy points here for the prose; without this line the
