@@ -1,6 +1,6 @@
 ---
 outline: [2, 4]
-description: The optional add-ons around abap2UI5 - popups, HTTP and RFC connectors, a lock manager, table maintenance, launchpad KPIs - and the open-source projects it builds on.
+description: The optional add-ons around abap2UI5 - HTTP and RFC connectors, a lock manager, table maintenance, launchpad KPIs - and the open-source projects it builds on.
 ---
 # Add-ons
 
@@ -10,6 +10,16 @@ building blocks, integration, operations and the developer tools. Each is a
 repository of its own in the
 [abap2UI5-addons](https://github.com/abap2UI5-addons) organization, installed
 with abapGit and versioned on its own.
+
+**Build an app from the framework alone first.** A view, a dialog, a question,
+a value help or a table is a few lines of your own with the client API, and
+the app then needs nothing installed beside abap2UI5. An add-on is a second
+installation every system of the app has to carry. Look at the catalog when
+a requirement grows into a feature that would be a project of its own: table
+layouts the user saves, select-options with variants, a lock held across
+roundtrips, a classic report with a selection screen, a control UI5 does not
+ship. At that point, check whether an add-on already does it before you write
+it.
 
 **Every add-on, with a page of its own, is on
 [Addons & Tools](https://abap2ui5-addons.github.io/){target="_self"}** — what
@@ -22,7 +32,6 @@ when to use it, the classes an app calls and what it depends on.
 
 | Add-on | Chapter |
 | --- | --- |
-| [popups](https://abap2ui5-addons.github.io/popups/){target="_self"} | [Popups](/cookbook/popup_popover/popup) |
 | [custom-controls](https://abap2ui5-addons.github.io/custom-controls/){target="_self"} | [Custom Controls](/advanced/extensibility/custom_control) |
 | [http-connector](https://abap2ui5-addons.github.io/http-connector/){target="_self"} | [HTTP Connector](/advanced/http) |
 | [rfc-connector](https://abap2ui5-addons.github.io/rfc-connector/){target="_self"} | [RFC Connector](/advanced/rfc) |

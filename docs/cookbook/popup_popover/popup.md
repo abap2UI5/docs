@@ -221,11 +221,6 @@ event name and the data in one step. Use it when the caller has to tell
 [Handing a Result Back](/cookbook/event_navigation/navigation/inner_app#handing-a-result-back)
 shows both sides.
 
-A ready-made set of such popups — confirm, select, ranges, file up- and
-download and about a dozen more — is the
-[popups add-on](https://github.com/abap2UI5-addons/popups), which is versioned
-on its own.
-
 ## One Popup at a Time {#one-popup-and-what-closes-it}
 
 The frontend shows **one** popup. A second `popup_display( )` replaces the

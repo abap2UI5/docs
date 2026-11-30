@@ -3,11 +3,11 @@ outline: [2, 4]
 samples:
   - z2ui5_cl_smp_app_009
   - z2ui5_cl_smp_app_078
-description: Value help in abap2UI5 - type-ahead suggestions on an Input, a selection popup built with popup_display, a DDIC search help through an add-on, and a separate app for anything bigger.
+description: Value help in abap2UI5 - type-ahead suggestions on an Input, a selection popup built with popup_display, a DDIC search help, and a separate app for anything bigger.
 ---
 # Value Help
 
-Value help (the classic ABAP **F4** input help) lets users pick a value from a list instead of typing it. This page shows the three shapes it takes in abap2UI5: suggestions on the `Input` itself, a selection dialog built with `popup_display( )`, and the ready-made pickers of the popups add-on.
+Value help (the classic ABAP **F4** input help) lets users pick a value from a list instead of typing it. This page shows the shapes it takes in abap2UI5: suggestions on the `Input` itself, a selection dialog built with `popup_display( )`, and a DDIC search help.
 
 ## Suggestions on the Input
 
@@ -131,9 +131,6 @@ ENDCLASS.
 The chosen key travels in the event argument, so nothing has to be looked up
 again on the way back. `type="Active"` is what makes a `StandardListItem`
 pressable — without it the `press` event never fires.
-
-For a ready-made picker with sorting, multi-select and a search field, the
-[popups add-on](https://github.com/abap2UI5-addons/popups) carries one.
 
 ## DDIC Search Help
 

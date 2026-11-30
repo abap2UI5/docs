@@ -280,9 +280,8 @@ framework flattens it into the lines the box shows; see
 [Logging](/cookbook/translation_messages/logging) for the sources it reads.
 
 For something richer than a list of lines — a sortable table with severities
-and long texts — build the view from the same data, or take the ready-made
-message dialog from the
-[popups add-on](https://github.com/abap2UI5-addons/popups).
+and long texts — build the view from the same data, which is an internal table
+like any other (see [Tables](/cookbook/model/tables)).
 
 ::: tip **Improvements**
 These message functions evolve all the time. Open an issue if you hit errors or

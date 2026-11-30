@@ -87,9 +87,6 @@ The base64 string travels in the model, so a large document is a large
 roundtrip. Past a few megabytes, offer the
 [download](#download-instead-of-display) below rather than rendering it inline.
 
-For a ready-made dialog with a title bar and buttons, the
-[popups add-on](https://github.com/abap2UI5-addons/popups) carries one.
-
 ## Download Instead of Display
 
 To let the user save the PDF rather than view it inline, use the [file download](/cookbook/device_capabilities/upload_download) pattern:

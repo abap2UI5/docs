@@ -108,6 +108,20 @@ export default defineConfig({
     ],
     ["meta", { name: "twitter:card", content: "summary_large_image" }],
     ["meta", { name: "twitter:image", content: OG_IMAGE }],
+    // The map of the manual for a reader that is a program. An assistant that
+    // arrives on a cookbook page from a web search follows what the page
+    // links and never guesses /docs/llms.txt (measured 2026-11-30: eleven
+    // pages read, the map not once). The page's own markdown twin is added in
+    // transformPageData below; the foot carries the same address as a link.
+    [
+      "link",
+      {
+        rel: "alternate",
+        type: "text/plain",
+        title: "llms.txt - this manual for AI assistants",
+        href: "/docs/llms.txt",
+      },
+    ],
   ],
   title: "abap2UI5",
   description: "Build UI5 Apps Purely in ABAP",
@@ -139,6 +153,18 @@ export default defineConfig({
       ["meta", { name: "twitter:title", content: title }],
       ["meta", { name: "twitter:description", content: description }],
     );
+    // the page as raw markdown, which generate-llms.mjs writes next to it -
+    // for every page of the sidebar, so not for the front door
+    if (pageData.relativePath !== "index.md") {
+      pageData.frontmatter.head.push([
+        "link",
+        {
+          rel: "alternate",
+          type: "text/markdown",
+          href: `${SITE_URL}/${pageData.relativePath}`,
+        },
+      ]);
+    }
   },
   themeConfig: {
     // https://vitepress.dev/reference/default-theme-config
@@ -169,9 +195,12 @@ export default defineConfig({
       linkText: "Go to the manual",
     },
     // The family's foot (CONVENTION.md section 5 in abap2UI5/abap2UI5.github.io):
-    // the same line as the home page, the licence and About, nothing more.
+    // the same line as the home page, the licence and About - and, on this
+    // site only, the map for AI assistants (maintainer's decision,
+    // 2026-11-30): it is the one link an assistant that reads a page as HTML
+    // can follow to llms.txt.
     footer: {
-      message: `<a href="https://github.com/abap2UI5/abap2UI5/blob/main/LICENSE" target="_blank" rel="noopener">MIT licensed</a> · <a href="https://abap2ui5.github.io/about/" target="_self">About</a>`,
+      message: `<a href="https://github.com/abap2UI5/abap2UI5/blob/main/LICENSE" target="_blank" rel="noopener">MIT licensed</a> · <a href="https://abap2ui5.github.io/about/" target="_self">About</a> · <a href="https://abap2ui5.github.io/docs/llms.txt" target="_self">llms.txt</a>`,
     },
     editLink: {
       pattern:
