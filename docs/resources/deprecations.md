@@ -270,7 +270,7 @@ pulls. Nothing is deleted; the objects are the same.
 There is no public replacement API for app code. Treat the classes as
 stable-but-closed rather than as something to migrate away from today; for new
 code, copy what you need from
-[`abap-util`](https://github.com/abap-util/abap-util). No page of this
+[`abap-util`](https://github.com/abap-util/technical-api). No page of this
 documentation uses them any more. What the examples used them for is SAP
 standard: `cl_web_http_utility` for base64, or
 `cl_http_utility=>if_http_utility~encode_x_base64( )` on older releases. A

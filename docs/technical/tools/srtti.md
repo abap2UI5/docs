@@ -103,4 +103,4 @@ S-RTTI plugs directly into the `z2ui5` namespace and installs with abap2UI5 auto
 
 ## Updates
 
-S-RTTI updates and bug fixes reach abap2UI5 through the [mirror-srtti](https://github.com/abap-util/mirror-srtti) repository of [`abap-util`](https://github.com/abap-util/abap-util), which renames S-RTTI to the `zabaputil_` prefix and applies its local patches. Once a month a GitHub Actions workflow of the framework takes the classes from there, renames them to its own names (`zabaputil_cl_srt_typedescr` becomes `z2ui5_cl_ui5_srt_type`) and opens a pull request with the difference.
+S-RTTI updates and bug fixes reach abap2UI5 through the [mirror-srtti](https://github.com/abap-util/mirror-srtti) repository of [`abap-util`](https://github.com/abap-util/technical-api), which renames S-RTTI to the `zabaputil_` prefix and applies its local patches. Once a month a GitHub Actions workflow of the framework takes the classes from there, renames them to its own names (`zabaputil_cl_srt_typedescr` becomes `z2ui5_cl_ui5_srt_type`) and opens a pull request with the difference.
