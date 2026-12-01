@@ -32,8 +32,10 @@ Rules:
 - no dependency beyond abap2UI5 (no add-ons)
 - demo data built in the class, no database access
 - only controls available in UI5 1.71
-- at the end, tell me how to check the class: npx @abap2ui5/linter, or paste
-  it into https://abap2ui5.github.io/browser-playground/
+- you cannot compile the class, so say that, and at the end tell me how to
+  check it: paste it into https://abap2ui5.github.io/browser-playground/,
+  which reports ABAP syntax errors with their line and starts the app; and
+  npx @abap2ui5/linter, which checks the view but not the ABAP syntax
 ```
 
 The rule about demo data is what lets the class run in the
@@ -111,13 +113,19 @@ The app: a team planning calendar. Class name zcl_team_calendar.
 ## Check What You Get
 
 An assistant without an SAP system has not run the class it hands you, and
-now and then a class does not compile. Two checks need no system either:
+now and then a class does not compile. Two checks need no system either, and
+they answer different questions:
 
 - Paste the class into the
   [browser playground](https://abap2ui5.github.io/browser-playground/){target="_self"}.
-  It compiles the class and starts the app.
+  It checks the ABAP, names the line of a syntax error, and starts the app
+  when there is none. Do this one first.
 - Run the [linter](/advanced/linter) on the file. It reads the view the
-  class builds and reports controls and properties UI5 does not have.
+  class builds and reports controls and properties UI5 does not have. It
+  does not check the ABAP syntax.
+
+Hand an error back to the assistant as it is printed. One line and its
+message are usually all it needs to correct the class.
 
 An assistant with no web access cannot read the guide and will write an older
 API. [Developing with AI](/get_started/ai) has the setup for the assistant
