@@ -143,6 +143,7 @@ Used on [Spreadsheet](/cookbook/device_capabilities/spreadsheet), [Upload, Downl
 | Event | Parameters |
 |---|---|
 | `fileSizeExceed` | `fileName` (`string`), `fileSize` (`float`) |
+| `typeMissmatch` | `fileName` (`string`), `fileType` (`string`), `mimeType` (`string`) |
 | `upload` | *none* — may be prevented |
 
 | Aggregation | Type | |
