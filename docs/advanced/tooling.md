@@ -291,8 +291,8 @@ four tools, the opt-in interface, the policies and the security model.
 
 ## Next Steps
 
-- [Developing with AI](/get_started/ai) — the cheapest steps for an assistant,
-  before any of the tools above
+- [Developing with AI](/get_started/ai) — the quick start for an assistant,
+  and the same tools in one table
 - [AI Setup: The Recommended Path](/advanced/ai_path) — three steps for an
   assistant that checks its own work
 - [Working Off-Stack](/advanced/working_off_stack) — the app-template that has

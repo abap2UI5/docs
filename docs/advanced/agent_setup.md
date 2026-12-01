@@ -9,11 +9,10 @@ description: Setting up an AI agent for abap2UI5 development, step by step - the
 steps, one command each. This page explains what each step does and why.
 :::
 
-[Developing with AI](/get_started/ai) is the one paragraph to paste and the
-index to point an assistant at. This page is the rest: everything that turns
-an assistant that knows abap2UI5 into one that can check its own work. The
-sections follow the steps of the recommended path; each one is useful on its
-own.
+[Developing with AI](/get_started/ai) is the quick start and the list of
+tools. This page is the rest: everything that turns an assistant that knows
+abap2UI5 into one that can check its own work. The sections follow the steps
+of the recommended path; each one is useful on its own.
 
 ## Put the conventions in the repository
 
