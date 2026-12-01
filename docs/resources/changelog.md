@@ -7,6 +7,25 @@ description: The abap2UI5 release notes - every release with its changes, newest
 See [Deprecations](/resources/deprecations) for what is superseded but still
 shipping, and for the full removal list with migration notes.
 
+## 1.152.0
+2026-12-01
+- `z2ui5_cl_ui5_headless`: one roundtrip without HTTP - `request( )` takes the JSON the frontend sends and answers the response JSON; an instance keeps a stateful app like a browser tab
+- Every global class of the framework is open: none is `FINAL`, and what was `PRIVATE` is `PROTECTED`, so an installation can subclass any class
+- Binding: a bound `SORTED` or `HASHED` table takes the row edits of the browser (a key edited into a duplicate is refused and traced); numbers with more digits than a double keeps (`int8`, `decfloat`, long packed, `TZNTSTMPL`) go out as text and are no longer rounded; a `NUMC` takes digits only; a `READ-ONLY` attribute is no longer written from the browser
+- Navigation and sessions: `set_session_stateful( abap_false )` from a called app takes effect, `check_on_init( )` is false after `nav_app_call( me )`, and a request whose draft is gone answers 410 with "Session expired - restart the app" instead of an exception dump
+- `message_box_display( )` with the default type `information` shows UI5's information box with its icon and translated title
+- Frontend: events of the caller's views no longer land in a popup app's draft, nothing is sent behind a fatal error until Retry or Restart, and no Retry is offered after a 504 or a timeout (the backend may have run the event)
+- Custom controls, developer tools and the embedded page: many fixes - events that arrive during a roundtrip wait for it instead of being dropped, `FileUploader` fires `typeMissmatch`, the developer tools mask secrets in every export
+- Security: `DOWNLOAD_B64_FILE` refuses active file types, every response carries `X-Content-Type-Options: nosniff`, an app start accepts global class names only, and `@abap2ui5/node-runtime` binds `127.0.0.1` unless a host is given
+- The vendored ajson and S-RTTI carry framework names (`z2ui5_cl_ui5_ajs`, ...); the model service is split into four classes
+- 7.02: the frontend classes and the test include of the model service activate on 7.02 again
+
+**Removed**
+- BREAKING: `_bind( )` lost `custom_mapper` and `custom_filter` - use `omit_initial` / `omit_initial_paths`
+- BREAKING: `z2ui5_if_client~_event_client( )` (use `follow_up_action( )`), the controller methods `destroyPopup`, `destroyPopover`, `destroyNestView`, `destroyNestView2` and `destroyView`, and the language model seam (`z2ui5_if_ui5_llm`, `z2ui5_cl_ui5_llm` and its providers) - the [linter](/advanced/linter) reports removed names as `removed-api`
+- BREAKING: `z2ui5_cl_ui5_util_context` lost the 22 symbols it kept for the legacy classes of abap2UI5-ext - update abap2UI5-ext with abap2UI5
+- `z2ui5_cl_ui5_http_handler` is `CREATE PROTECTED`, and `get_request( )` is gone
+
 ## 1.151.0
 2026-11-25
 
