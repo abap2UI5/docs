@@ -44,12 +44,9 @@ What it cannot decide it leaves alone and reports, so a run is safe to repeat.
 
 ## Version status
 
-The released version is **1.151.0**. An entry marked *next release* is already
+The released version is **1.152.0**. An entry marked *next release* is already
 on `main` but not in a release yet - it matters if you pull `main`, and it
-tells you what is coming if you do not. Two entries are *next release*:
-[`custom_mapper` / `custom_filter` on `_bind( )`](#bind-custom-mapper-filter)
-and [`_event_client( )`](#event-client), removed on `main` and listed under
-1.152.0.
+tells you what is coming if you do not. No entry is *next release* right now.
 
 The rule behind the statuses: **deprecate first, remove in a later release.**
 The deprecating release marks the name obsolete in the code, lists it here and
@@ -60,7 +57,7 @@ previous tag until its code has moved over.
 
 Each entry is in one of three states, and they are the three parts of this
 page: [still in the core](#obsolete-still-compiles) - marked obsolete, compiles
-on 1.151.0 as it is (a bare release number in the table);
+on 1.152.0 as it is (a bare release number in the table);
 [moved to abap2UI5-ext](#moved-to-abap2ui5-ext) - frozen, compiles only with
 [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) installed next to
 abap2UI5 (**moved out**); and [removed](#removed) - gone from every
@@ -123,7 +120,7 @@ Marked obsolete in `z2ui5_if_client`, still shipped and still evaluated. Code
 that uses one of these activates on 1.151.0 with nothing else installed.
 
 Nothing is in this state on `main` right now: the last entry,
-[`_event_client( )`](#event-client), is removed for 1.152.0.
+[`_event_client( )`](#event-client), was removed with 1.152.0.
 
 ## Moved to abap2UI5-ext: compiles with it installed {#moved-to-abap2ui5-ext}
 
@@ -410,7 +407,7 @@ See [Data Binding](/cookbook/model/binding) for the full picture.
 
 ### `_event_client( )` → `follow_up_action( )` {#event-client}
 
-*Next release* - removed on `main`, not in 1.151.0 yet. Deprecated since
+Removed with 1.152.0. Deprecated since
 1.143.0 ([#2715](https://github.com/abap2UI5/abap2UI5/issues/2715)).
 
 `follow_up_action( )` is the same call in the same position. It has a
@@ -432,13 +429,13 @@ wrapper around the client) drops its `_event_client` method.
 
 ### `custom_mapper` / `custom_filter` on `_bind( )` {#bind-custom-mapper-filter}
 
-*Next release* - removed on `main`, not in 1.151.0 yet. **No AJSON type
+Removed with 1.152.0. **No AJSON type
 belongs in a bind call any more.** Both parameters handed your app a reference
 into the bundled AJSON library — a mirrored copy of an external
 project, not a contract abap2UI5 owns. An app implementing
 `z2ui5_if_ajson_mapping` / `_filter` binds itself to whatever that mirror looks
 like today, and a resync of the mirror is free to break it. Obsolete since
-1.143.0, removed after 1.151.0: a call that still passes either one does not
+1.143.0, removed with 1.152.0: a call that still passes either one does not
 compile. `custom_mapper_back` / `custom_filter_back` on `_bind_edit( )` went
 earlier, [with that method](#bind-edit).
 
