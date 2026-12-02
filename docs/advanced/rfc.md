@@ -4,7 +4,7 @@ description: The RFC Connector add-on - a consumer system forwards every abap2UI
 ---
 # RFC Connector
 
-The [RFC Connector](https://github.com/abap2UI5-addons/rfc-connector) calls
+The [RFC Connector](https://github.com/abap2UI5-addons/connector-rfc) calls
 abap2UI5 apps on one ABAP system from the browser of another. The browser talks
 to a **consumer system**, which forwards every request through an SM59 RFC
 destination to the **source system** where the apps run. The apps stay where

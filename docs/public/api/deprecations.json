@@ -252,7 +252,7 @@
       "kind": "class",
       "pattern": true,
       "status": "moved",
-      "replacement": "z2ui5_cl_popup_* from the popups add-on (https://github.com/abap2UI5-addons/popups)",
+      "replacement": "z2ui5_cl_utk_pop_* from the ui-toolkit add-on (https://github.com/abap2UI5-addons/ui-toolkit)",
       "movedTo": "abap2UI5/abap2UI5-ext",
       "since": "1.151.0",
       "note": "the built-in popups; deprecated since 1.142.0; install abap2UI5-ext (https://github.com/abap2UI5/abap2UI5-ext) next to abap2UI5 — see Utility classes (https://abap2ui5.github.io/docs/resources/deprecations#utility-classes)"

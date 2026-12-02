@@ -24,7 +24,7 @@ The words *roundtrip* and *app draft* are explained in the
 
 ## Admin Cockpit
 
-[**abap2UI5-addons/admin-cockpit**](https://github.com/abap2UI5-addons/admin-cockpit)
+[**abap2UI5-addons/app-admin-cockpit**](https://github.com/abap2UI5-addons/app-admin-cockpit)
 answers the three questions asked before abap2UI5 goes to production: *is it
 used, is it fast, is it safely configured?* It is an abap2UI5 app itself. You
 install it with abapGit next to the framework and start it like any other app:

@@ -93,7 +93,7 @@ as data, for tools:
 | `z2ui5_cl_util_api*`, `z2ui5_cl_pop_bal` | `z2ui5_cl_util` / `z2ui5_cl_util_ext` | **removed**, 1.142.0 |
 | `cs_event-wizard_set_next_step` | two `control_by_id` calls | **removed**, 1.144.1 |
 | `z2ui5_cl_xml_view` | `z2ui5_cl_ui5_view_builder` | 1.143.0 |
-| `z2ui5_cl_pop_*` (the built-in popups) | `z2ui5_cl_popup_*` from the [popups add-on](https://github.com/abap2UI5-addons/popups) | 1.142.0 |
+| `z2ui5_cl_pop_*` (the built-in popups) | `z2ui5_cl_utk_pop_*` from the [ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) | 1.142.0 |
 | `z2ui5.Util`, `z2ui5.Formatter`, module `z2ui5/Util` | `core:require` of `z2ui5/model/formatter` | **removed**, 1.145.0 |
 | `cs_event-z2ui5` | a custom control in `z2ui5_ccc`, called by `cs_event-control_by_id` | **removed**, 1.145.0 |
 | `z2ui5_cl_pop_js_loader` | a custom control in `z2ui5_ccc` | **removed**, 1.145.0 |
@@ -182,26 +182,38 @@ That class is gone. If you tried the old name, `z2ui5_cl_ui5_view_builder` is
 the one to use.
 :::
 
-### Built-in popups → popups add-on
+### Built-in popups → ui-toolkit add-on
 
 The built-in popup apps (`z2ui5_cl_pop_table`, `z2ui5_cl_pop_to_confirm`,
 `z2ui5_cl_pop_messages`, `z2ui5_cl_pop_get_range`, …) are frozen and ship,
 since 1.151.0, from [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext)
 instead of the framework. Their successor is the separate
-[popups add-on](https://github.com/abap2UI5-addons/popups), which is versioned on
-its own instead of riding along with the framework.
+[ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit), which is
+versioned on its own instead of riding along with the framework.
 
 ```abap
 " old - the frozen built-in
 z2ui5_cl_pop_to_confirm=>factory( `Delete this entry?` )
 
 " new - the add-on, installed separately with abapGit
-z2ui5_cl_popup_to_confirm=>factory( `Delete this entry?` )
+z2ui5_cl_utk_pop_confirm=>factory( `Delete this entry?` )
 ```
 
-The name gains the two letters `up`: the add-on ships under `z2ui5_cl_popup_*`,
-the frozen built-ins are `z2ui5_cl_pop_*`. The classes in abap2UI5-ext are
-unchanged, so existing calls keep compiling with that repository installed. See [Add-ons](/resources/addons).
+The add-on ships under `z2ui5_cl_utk_pop_*`, the frozen built-ins are
+`z2ui5_cl_pop_*`, and the rest of a name can differ: `z2ui5_cl_pop_to_confirm`
+is `z2ui5_cl_utk_pop_confirm`, `z2ui5_cl_pop_get_range` is
+`z2ui5_cl_utk_pop_range`. The add-on's README lists every popup. The classes
+in abap2UI5-ext are unchanged, so existing calls keep compiling with that
+repository installed.
+
+Between the two stood the popups add-on (`z2ui5_cl_popup_*`). ui-toolkit
+replaced it together with layout-management and range-filter; the three are no
+longer developed and their repositories carry the prefix `legacy-`
+([legacy-popups](https://github.com/abap2UI5-addons/legacy-popups)). Code on
+their names keeps compiling with them installed, and
+[Switching from layout-management, popups or range-filter](https://github.com/abap2UI5-addons/ui-toolkit#switching-from-layout-management-popups-or-range-filter)
+in ui-toolkit's README has the table from every old name to the new one. See
+[Add-ons](/resources/addons).
 
 ### `z2ui5_if_types` → the object that uses the type
 

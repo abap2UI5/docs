@@ -4,7 +4,7 @@ description: The HTTP Connector add-on - a consumer system forwards every abap2U
 ---
 # HTTP Connector
 
-The [HTTP Connector](https://github.com/abap2UI5-addons/http-connector) calls
+The [HTTP Connector](https://github.com/abap2UI5-addons/connector-http) calls
 abap2UI5 apps on one ABAP system from the browser of another. It works like the
 [RFC Connector](/advanced/rfc) but over an HTTP destination. The browser talks
 to a **consumer system**, which forwards every request through an SM59

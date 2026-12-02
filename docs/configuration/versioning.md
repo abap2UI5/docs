@@ -53,8 +53,8 @@ is the check to run over your apps before an upgrade.
 
 The predecessor view builder, the superseded types interface, the retired
 utility classes and the built-in popups whose successor is the
-[popups add-on](https://github.com/abap2UI5-addons/popups) are no longer part
-of the framework. They ship, frozen, from
+[ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) are no
+longer part of the framework. They ship, frozen, from
 [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext), a repository a system
 installs next to abap2UI5 when its code still names one of them. Frozen means:
 

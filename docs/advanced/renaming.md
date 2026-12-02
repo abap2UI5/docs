@@ -66,7 +66,8 @@ prefix alone would let them collide; the segment is what keeps them apart.
 | `smp` | [samples](https://github.com/abap2UI5/samples) — the sample catalog, `z2ui5_cl_smp_app_*` |
 | `smps` | [samples-stack](https://github.com/abap2UI5/samples-stack) — full-stack samples |
 | `smpc` | [samples-controls](https://github.com/abap2UI5/samples-controls) — control samples |
-| `popup` | [popups](https://github.com/abap2UI5-addons/popups) — the popups [add-on](/resources/addons) |
+| `utk` | [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) — the popups, layouts and select-options [add-on](/resources/addons) |
+| `popup` | [legacy-popups](https://github.com/abap2UI5-addons/legacy-popups) — the popups add-on ui-toolkit replaced, see [Deprecations](/resources/deprecations) |
 | `cci` | [custom-controls](https://github.com/abap2UI5-addons/custom-controls) — custom controls shared with the community |
 | `ccc` | [custom-controls-customer](https://github.com/abap2UI5-addons/custom-controls-customer) — the template for **your own** frontend artifacts |
 

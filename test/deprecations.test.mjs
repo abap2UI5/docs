@@ -151,7 +151,7 @@ test('the three names every old example uses', () => {
   assert.equal(find('_bind_edit').status, 'removed');
   assert.equal(find('_bind_edit').replacement, '_bind( )');
   assert.equal(find('z2ui5_cl_pop_*').pattern, true);
-  assert.match(find('z2ui5_cl_pop_*').replacement, /^z2ui5_cl_popup_\* from the popups add-on/);
+  assert.match(find('z2ui5_cl_pop_*').replacement, /^z2ui5_cl_utk_pop_\* from the ui-toolkit add-on/);
 });
 
 test('no method that still exists is listed because a prose row named it', () => {

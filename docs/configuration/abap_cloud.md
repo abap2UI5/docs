@@ -169,14 +169,17 @@ the pages of this site meet:
   add-on behind [Apps Written Like Reports](/advanced/report_style) gives the
   same shape as an abap2UI5 app.
 - **Parts of add-ons.** An add-on is ABAP Cloud ready where its README says so,
-  and some say *partly*. The [popups](https://github.com/abap2UI5-addons/popups)
-  add-on: transport requests work on-premise only, and the search help does not
-  run on ABAP Cloud yet. The
-  [table content loader](https://github.com/abap2UI5-addons/table-content-loader):
-  XLSX upload and download are not ready there. The
-  [SQL console](https://github.com/abap2UI5-addons/sql-console): the native SQL
-  console is Standard ABAP; the Open SQL console runs on ABAP Cloud. The full
-  list is on [Add-ons](/resources/addons).
+  and some say *partly*. The
+  [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) add-on:
+  transport requests work on-premise only, and the search help does not run
+  on ABAP Cloud yet. The
+  [system cockpit](https://github.com/abap2UI5-addons/app-system-cockpit):
+  the table display, the maintenance and the table transfer run on ABAP
+  Cloud; the mass transport, transports of copies, background jobs, number
+  ranges, lock entries and business documents are Standard ABAP. The
+  [SQL console](https://github.com/abap2UI5-addons/app-sql-console): the
+  native SQL console is Standard ABAP; the Open SQL console runs on ABAP
+  Cloud. The full list is on [Add-ons](/resources/addons).
 - **BSP applications in the Excel add-in.** The host page is served from an
   approuter instead ([Excel Add-in](/integration/excel)).
 
