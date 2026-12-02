@@ -52,52 +52,32 @@ the CSP, the response headers — is explained on the
 
 ### Installation
 
-Which branch you need depends on your abap2UI5 release: **1.147.0 or later:
-branch `main`, then switch the monitor on. 1.146.0: branch `standalone`, then
-change one line in your handler.** The steps:
-
-1. Install the framework first (1.146.0 or later). From 1.151.0 on the pull
-   brings the node `/sap/bc/z2ui5` and its handler; that matters for the
-   handler line of step 4.
-2. Install the cockpit with abapGit into a package of its own. Pick the
-   branch by your abap2UI5 release:
-
-   | Your abap2UI5 | Branch | What you get |
-   | --- | --- | --- |
-   | has `z2ui5_if_ui5_monitor` | `main` | everything |
-   | 1.146.0 or later without the monitor interface | `standalone` | everything through the handler line of step 4 — only the phases of a roundtrip (load, main, render) need the interface |
-
-   `standalone` is `main` without the one class that implements the monitor
-   interface, because abapGit always pulls a whole repository and that class
-   cannot activate without the interface. Once your abap2UI5 has it, switch
-   the repository to `main` and pull.
+1. Install the framework first — 1.147.0 or later, the first release with
+   the monitor interface.
+2. Install the cockpit with abapGit into a package of its own.
 3. Start the cockpit right away with `?app_start=z2ui5_cl_cockpit_app`. You
    should see one button, *Claim the administrator role*: until somebody has
    claimed it, the cockpit shows nothing else (see
    [Who may open it](#who-may-open-it)). Press it.
-4. Feed it. Two ways, which can be combined — with both, the monitor counts
-   and the handler line only records the request and response bodies:
+4. Switch the monitor on in your user exit, as described
+   [below](#switch-it-on) — `cs_config-check_monitor_active = abap_true` in
+   `set_config_http_post`. Do this once the pull is complete and every object
+   is active. Until the exit says so, abap2UI5 calls no monitor, and the
+   usage, error and performance tabs stay empty.
 
-   - **The handler line**, on every release: in your own HTTP handler class
-     (the one behind the ICF node, not a class of the framework repository)
-     replace `z2ui5_cl_ui5_http_handler=>run( server )` with
-     `z2ui5_cl_cockpit_wire=>run( server )`. It runs abap2UI5, takes the time
-     and records the roundtrip. Do this once the pull is complete and every
-     object is active. The handler the framework ships from 1.151.0 on,
-     `z2ui5_cl_ui5_icf_handler`, is not yours to change - the next pull
-     overwrites it. So this way needs a node of your own with a handler class
-     of your own
-     ([Quickstart](/get_started/quickstart#a-node-of-your-own)); on the shipped
-     node
-     use the monitor.
-   - **The monitor**, with branch `main`: switch it on in your user exit, as
-     described [below](#switch-it-on) —
-     `cs_config-check_monitor_active = abap_true` in `set_config_http_post`.
-     It adds the phases of a roundtrip. Until the exit says so, abap2UI5
-     calls no monitor, and the usage, error and performance tabs stay empty.
+The monitor is the only place the cockpit hooks into abap2UI5. Nothing in an
+HTTP handler changes, so it works on the node the framework ships
+(`/sap/bc/z2ui5`) and on a node of your own alike.
 
-After the next click in any app, the Overview tab counts a roundtrip. The
-README of the add-on carries the ABAP Cloud form of the handler line.
+After the next click in any app, the Overview tab counts a roundtrip.
+
+::: info The recorder needs the bodies
+The cockpit also records the request and the response of each roundtrip, for
+its session viewer and the screen playback. It reads them from the two body
+fields of the [roundtrip structure](#what-a-roundtrip-reports), which ship
+with the release after 1.152.0. On an older abap2UI5 the cockpit counts and
+measures, and the recorder stays empty.
+:::
 
 ### Who may open it
 
@@ -259,6 +239,10 @@ from. It also writes one raw row for each failed or slow roundtrip. The mode
 decides how much: `ALL`, `SAMPLE` (every error and a share of the rest),
 `ERRORS` or `OFF`. Its own tables purge themselves by retention once a day.
 
+The two bodies of a roundtrip are stored apart from that, untouched, and kept
+for 2 days by default. A retention of 0 switches this off. For a failed
+roundtrip the error text stands in for the response body.
+
 The aggregates are added up without row locks. A roundtrip lands in the row of
 its hour with one `UPDATE … SET cnt = cnt + 1, …`. That statement is atomic on
 every database, so two work processes never lose each other's counts and nobody
@@ -329,8 +313,15 @@ is different: it is the runtime error `SYNTAX_ERROR`, a short dump that no
 | `timestampl` | when the roundtrip started, UTC |
 | `ms_total`, `ms_load`, `ms_main`, `ms_render` | milliseconds in total and per phase: reading the request and the draft, the app's `main( )`, building the response and saving the draft |
 | `bytes_request`, `bytes_response`, `bytes_model` | the sizes of the JSON strings in characters; the response and the model are 0 on failure |
+| `body_request`, `body_response` | the bodies themselves, as they went over the wire: the request the browser sent and the response JSON abap2UI5 answers with; `body_response` is empty on failure — from the release after 1.152.0 |
 | `ms_client_prev` | how long the **previous** roundtrip took as the browser measured it, sent along with this request; 0 when unknown |
 | `check_error`, `error_text`, `error_class` | whether it failed, the full exception chain as the error response renders it — with the same error id the user sees — and the class of the root cause |
+
+The two bodies hold every value the user saw and typed. A monitor that
+stores them decides for how long and who may read them. Their format is the
+framework's own and no released API: read it by name and tolerate what is
+missing. Handing them over costs nothing, because no copy is made until a
+monitor changes one.
 
 ### An implementation
 
