@@ -21,9 +21,10 @@ roundtrips, a classic report with a selection screen, a control UI5 does not
 ship. At that point, check whether an add-on already does it before you write
 it.
 
-**Every add-on, with a page of its own, is on
-[Addons & Tools](https://abap2ui5-addons.github.io/){target="_self"}** — what
-it does, what it needs, how it is installed. This page only says which
+**Every add-on is on
+[Addons & Tools](https://abap2ui5-addons.github.io/){target="_self"}**, one
+tile each, leading to its repository — what it does, what it needs, how it is
+installed. This page only says which
 add-ons this manual has a chapter about. The same catalog is published for
 tools and AI assistants, as
 [`llms.txt`](https://abap2ui5-addons.github.io/llms.txt) and
@@ -32,15 +33,15 @@ when to use it, the classes an app calls and what it depends on.
 
 | Add-on | Chapter |
 | --- | --- |
-| [custom-controls](https://abap2ui5-addons.github.io/custom-controls/){target="_self"} | [Custom Controls](/advanced/extensibility/custom_control) |
-| [http-connector](https://abap2ui5-addons.github.io/http-connector/){target="_self"} | [HTTP Connector](/advanced/http) |
-| [rfc-connector](https://abap2ui5-addons.github.io/rfc-connector/){target="_self"} | [RFC Connector](/advanced/rfc) |
-| [launchpad-kpi](https://abap2ui5-addons.github.io/launchpad-kpi/){target="_self"} | [Fiori Launchpad](/configuration/launchpad) |
-| [rap-ext](https://abap2ui5-addons.github.io/rap-ext/){target="_self"} | [RAP](/cookbook/eml_cds_sql/rap) |
-| [admin-cockpit](https://abap2ui5-addons.github.io/admin-cockpit/){target="_self"} | [Monitoring](/configuration/monitoring) |
-| [abap-agent-runtime](https://abap2ui5-addons.github.io/abap-agent-runtime/){target="_self"} | [Agent-Operable Apps](/advanced/agents) |
+| [custom-controls](https://github.com/abap2UI5-addons/custom-controls) | [Custom Controls](/advanced/extensibility/custom_control) |
+| [connector-http](https://github.com/abap2UI5-addons/connector-http) | [HTTP Connector](/advanced/http) |
+| [connector-rfc](https://github.com/abap2UI5-addons/connector-rfc) | [RFC Connector](/advanced/rfc) |
+| [connector-launchpad-kpi](https://github.com/abap2UI5-addons/connector-launchpad-kpi) | [Fiori Launchpad](/configuration/launchpad) |
+| [rap-ext](https://github.com/abap2UI5-addons/rap-ext) | [RAP](/cookbook/eml_cds_sql/rap) |
+| [app-admin-cockpit](https://github.com/abap2UI5-addons/app-admin-cockpit) | [Monitoring](/configuration/monitoring) |
+| [abap-agent-runtime](https://github.com/abap2UI5-addons/abap-agent-runtime) | [Agent-Operable Apps](/advanced/agents) |
 | [abap-cloud-gui](https://abap2ui5-addons.github.io/abap-cloud-gui/){target="_self"} | [Apps Written Like Reports](/advanced/report_style), [Migrating Classic Reports](/advanced/report_migration) |
-| [lock-manager](https://abap2ui5-addons.github.io/lock-manager/){target="_self"} | [Lock](/cookbook/expert_more/lock) |
+| [lock-manager](https://github.com/abap2UI5-addons/lock-manager) | [Lock](/cookbook/expert_more/lock) |
 
 ## Namespaces & Tables
 
