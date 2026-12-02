@@ -43,6 +43,21 @@ when to use it, the classes an app calls and what it depends on.
 | [abap-cloud-gui](https://abap2ui5-addons.github.io/abap-cloud-gui/){target="_self"} | [Apps Written Like Reports](/advanced/report_style), [Migrating Classic Reports](/advanced/report_migration) |
 | [lock-manager](https://github.com/abap2UI5-addons/lock-manager) | [Lock](/cookbook/expert_more/lock) |
 
+Four more have no chapter here and answer questions that come up often:
+
+- [`ui-toolkit`](https://github.com/abap2UI5-addons/ui-toolkit) — popups,
+  table layouts and select-options with variants, the spreadsheet import and
+  "execute in background".
+- [`app-system-cockpit`](https://github.com/abap2UI5-addons/app-system-cockpit) —
+  the admin tools of SAP GUI in the browser: tables, application log, jobs,
+  change documents, number ranges, locks.
+- [`app-pdf-forms`](https://abap2ui5-addons.github.io/app-pdf-forms/){target="_self"}
+  with [`abap-pdf`](https://github.com/abap-util/abap-pdf) — PDF forms written
+  and printed as ABAP classes.
+- [`technical-api`](https://github.com/abap-util/technical-api) — the utility
+  class the add-ons are built on: application log, mail, jobs, locks,
+  spreadsheets.
+
 ## Namespaces & Tables
 
 Installed in one system, the core and every add-on share one set of names.
