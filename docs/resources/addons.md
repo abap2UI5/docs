@@ -1,6 +1,6 @@
 ---
 outline: [2, 4]
-description: The optional add-ons around abap2UI5 - popups and table layouts, HTTP and RFC connectors, a lock manager, a system cockpit, launchpad KPIs - and the open-source projects it builds on.
+description: The optional add-ons around abap2UI5 - HTTP and RFC connectors, a lock manager, table maintenance, launchpad KPIs - and the open-source projects it builds on.
 ---
 # Add-ons
 
@@ -21,54 +21,42 @@ roundtrips, a classic report with a selection screen, a control UI5 does not
 ship. At that point, check whether an add-on already does it before you write
 it.
 
-**Every add-on, with a page of its own, is on
-[Addons & Tools](https://abap2ui5-addons.github.io/){target="_self"}** — what
-it does, what it needs, how it is installed. This page says which add-ons
-this manual has a chapter about, and names a few it has none for. The same
-catalog is published for tools and AI assistants, as
+**Every add-on is on
+[Addons & Tools](https://abap2ui5-addons.github.io/){target="_self"}**, one
+tile each, leading to its repository — what it does, what it needs, how it is
+installed. This page only says which
+add-ons this manual has a chapter about. The same catalog is published for
+tools and AI assistants, as
 [`llms.txt`](https://abap2ui5-addons.github.io/llms.txt) and
 [`addons.json`](https://abap2ui5-addons.github.io/addons.json): for each add-on
 when to use it, the classes an app calls and what it depends on.
 
 | Add-on | Chapter |
 | --- | --- |
-| [custom-controls](https://abap2ui5-addons.github.io/custom-controls/){target="_self"} | [Custom Controls](/advanced/extensibility/custom_control) |
-| [connector-http](https://abap2ui5-addons.github.io/connector-http/){target="_self"} | [HTTP Connector](/advanced/http) |
-| [connector-rfc](https://abap2ui5-addons.github.io/connector-rfc/){target="_self"} | [RFC Connector](/advanced/rfc) |
-| [connector-launchpad-kpi](https://abap2ui5-addons.github.io/connector-launchpad-kpi/){target="_self"} | [Fiori Launchpad](/configuration/launchpad) |
-| [rap-ext](https://abap2ui5-addons.github.io/rap-ext/){target="_self"} | [RAP](/cookbook/eml_cds_sql/rap) |
-| [app-admin-cockpit](https://abap2ui5-addons.github.io/app-admin-cockpit/){target="_self"} | [Monitoring](/configuration/monitoring) |
-| [abap-agent-runtime](https://abap2ui5-addons.github.io/abap-agent-runtime/){target="_self"} | [Agent-Operable Apps](/advanced/agents) |
+| [custom-controls](https://github.com/abap2UI5-addons/custom-controls) | [Custom Controls](/advanced/extensibility/custom_control) |
+| [connector-http](https://github.com/abap2UI5-addons/connector-http) | [HTTP Connector](/advanced/http) |
+| [connector-rfc](https://github.com/abap2UI5-addons/connector-rfc) | [RFC Connector](/advanced/rfc) |
+| [connector-launchpad-kpi](https://github.com/abap2UI5-addons/connector-launchpad-kpi) | [Fiori Launchpad](/configuration/launchpad) |
+| [rap-ext](https://github.com/abap2UI5-addons/rap-ext) | [RAP](/cookbook/eml_cds_sql/rap) |
+| [app-admin-cockpit](https://github.com/abap2UI5-addons/app-admin-cockpit) | [Monitoring](/configuration/monitoring) |
+| [abap-agent-runtime](https://github.com/abap2UI5-addons/abap-agent-runtime) | [Agent-Operable Apps](/advanced/agents) |
 | [abap-cloud-gui](https://abap2ui5-addons.github.io/abap-cloud-gui/){target="_self"} | [Apps Written Like Reports](/advanced/report_style), [Migrating Classic Reports](/advanced/report_migration) |
-| [lock-manager](https://abap2ui5-addons.github.io/lock-manager/){target="_self"} | [Lock](/cookbook/expert_more/lock) |
-| [embed-excel](https://abap2ui5-addons.github.io/embed-excel/){target="_self"} | [Excel Add-in](/integration/excel) |
-| [embed-teams](https://github.com/abap2UI5-addons/embed-teams) | [Microsoft Teams](/integration/teams) |
-| [embed-mobile](https://abap2ui5-addons.github.io/embed-mobile/){target="_self"} | [Native Mobile Shell](/integration/mobile_shell) |
+| [lock-manager](https://github.com/abap2UI5-addons/lock-manager) | [Lock](/cookbook/expert_more/lock) |
 
 Four more have no chapter here and answer questions that come up often:
 
-- [`ui-toolkit`](https://abap2ui5-addons.github.io/ui-toolkit/){target="_self"} —
-  popups to confirm, choose, enter and upload, tables and forms with layouts
-  the user saves, and select-options with selection variants. It replaced the
-  three add-ons popups, layout-management and range-filter.
-- [`app-system-cockpit`](https://abap2ui5-addons.github.io/app-system-cockpit/){target="_self"} —
-  display and maintain database tables, export and import their content, and
-  the application log, background jobs, lock entries and transports of copies
-  in the browser. It replaced se16n, table-maintenance and
-  table-content-loader.
-- [`app-pdf-forms`](https://abap2ui5-addons.github.io/app-pdf-forms/){target="_self"} —
-  an editor that draws a PDF form and exports it as an ABAP class. The engine
-  that prints the class is
-  [`abap-pdf`](https://github.com/abap-util/abap-pdf), plain ABAP that needs
-  neither the editor nor abap2UI5.
-- [`technical-api`](https://github.com/abap-util/technical-api) of the
-  `abap-util` organization — the application log, mail, background jobs,
-  locks, XLSX and more behind one class, for ABAP Cloud and Standard ABAP. It
-  is plain ABAP too, and meant to be copied into a project under the
-  project's own name.
-
-An add-on that was replaced stays installable: its repository carries the
-prefix `legacy-` and its page on Addons & Tools names the successor.
+- [`ui-toolkit`](https://github.com/abap2UI5-addons/ui-toolkit) — popups,
+  table layouts and select-options with variants, the spreadsheet import and
+  "execute in background".
+- [`app-system-cockpit`](https://github.com/abap2UI5-addons/app-system-cockpit) —
+  the admin tools of SAP GUI in the browser: tables, application log, jobs,
+  change documents, number ranges, locks.
+- [`app-pdf-forms`](https://abap2ui5-addons.github.io/app-pdf-forms/){target="_self"}
+  with [`abap-pdf`](https://github.com/abap-util/abap-pdf) — PDF forms written
+  and printed as ABAP classes.
+- [`technical-api`](https://github.com/abap-util/technical-api) — the utility
+  class the add-ons are built on: application log, mail, jobs, locks,
+  spreadsheets.
 
 ## Namespaces & Tables
 

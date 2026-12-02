@@ -46,7 +46,9 @@ What it cannot decide it leaves alone and reports, so a run is safe to repeat.
 
 The released version is **1.152.0**. An entry marked *next release* is already
 on `main` but not in a release yet - it matters if you pull `main`, and it
-tells you what is coming if you do not. No entry is *next release* right now.
+tells you what is coming if you do not. One entry is *next release*:
+[windowed tables](#windowed-tables), removed on `main` and listed under
+1.153.0.
 
 The rule behind the statuses: **deprecate first, remove in a later release.**
 The deprecating release marks the name obsolete in the code, lists it here and
@@ -70,7 +72,9 @@ as data, for tools:
 
 | What you have | What to write | Status |
 |---|---|---|
-| `window_bind_tab( t_sort = … t_filter = … )` | `window_bind_tab( val total event )` - the app loads, sorts and filters on the event, see [Windowed Tables](../cookbook/model/windowed_tables#coming-from-1-150-0) | **removed**, 1.151.0 |
+| `window_bind_tab( )` | `_bind( )` on the rows on screen, and an event that reads the next page - see [Paging in the App](../cookbook/model/tables#paging-in-the-app) | **removed**, 1.153.0 |
+| the types and the constant of a window request: `ty_s_window_request`, `cs_window_reason`, `ty_t_bind_tab_sort`, `ty_t_bind_tab_filter` | nothing - they go with `window_bind_tab( )` | **removed**, 1.153.0 |
+| `window_bind_tab( t_sort = … t_filter = … )` | `window_bind_tab( val total event )` - the app loads, sorts and filters on the event | **removed**, 1.151.0 |
 | `window_get_row( )` | the index of the row on screen is its index in the table | **removed**, 1.151.0 |
 | `cs_event-offline_queue` | delete the call - an event without a network ends in the error dialog with *Retry* | **removed**, 1.151.0 |
 | `view_model_update( )`, `nest_view_model_update( )`, `nest2_view_model_update( )`, `popup_model_update( )`, `popover_model_update( )` | delete the call | deprecated 1.143.0, **removed**, 1.151.0 |
@@ -353,6 +357,23 @@ Every name below is **gone**, from the framework and from abap2UI5-ext alike,
 not merely marked. A call that still writes one fails at activation, so these
 are the entries to work through before you pull a release that carries them —
 the table above says which one that is.
+
+### Windowed tables → paging in the app {#windowed-tables}
+
+*Next release* - removed on `main`, not in 1.152.0 yet. `window_bind_tab( )`
+bound the rows an app had loaded and let the list binding ask the app for
+more, or for a new sort or filter. It shipped from 1.149.0 to 1.152.0 and is
+removed without a deprecation release: the list binding, its wire event and
+its request queue were more than the framework carries for a table an app can
+page by itself.
+
+Bind the rows on screen with `_bind( )` and read the next page on an event of
+your own - [Paging in the App](../cookbook/model/tables#paging-in-the-app)
+shows the pattern. What the handler did for `MORE` it does for the event of
+the *More* button; what it did for `SORT` and `FILTER` it does for the events
+of your sort and search controls. The native *More [50 / 5000]* trigger of a
+growing list and the scroll bar over all rows of a `sap.ui.table.Table` do
+not come back: the browser holds the rows it shows.
 
 ### The model-update methods do nothing
 

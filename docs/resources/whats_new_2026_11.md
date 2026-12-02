@@ -66,8 +66,8 @@ first three items.
   the browser's requests arrive as the app's event with
   `z2ui5_if_client=>ty_s_window_request` in `get( )-r_event_data`
   (`cs_window_reason` MORE / SORT / FILTER). `t_sort`, `t_filter` and
-  `window_get_row( )` are removed. See
-  [Windowed Tables](/cookbook/model/windowed_tables#coming-from-1-150-0).
+  `window_get_row( )` are removed. The release after 1.152.0 removes
+  windowed tables altogether - see [Deprecations](/resources/deprecations).
 - [ ] **Offline queue removed.** The experimental offline queue of 1.149.0
   and 1.150.0 is gone; delete the call. An event that cannot reach the backend
   ends in the error dialog with *Retry*.

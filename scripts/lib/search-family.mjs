@@ -59,7 +59,7 @@ export const DESTINATIONS = [
   { title: 'Documentation', text: 'The manual: how it works, how to install it, how to build apps.', url: 'https://abap2ui5.github.io/docs/', terms: 'docs manual guide handbook' },
   { title: 'Insights', text: 'Short essays on the idea: how it works, where it belongs, running it.', url: 'https://abap2ui5.github.io/docs-insights/', terms: 'essays articles blog background architecture' },
   { title: 'Why abap2UI5', text: 'For decision makers: what it builds, who runs it, what it costs.', url: 'https://abap2ui5.github.io/docs-manager/', terms: 'managers business case cost decision evaluate' },
-  { title: 'Addons & Tools', text: 'Addons for your system, tools for your editor and pipeline, each with a page.', url: 'https://abap2ui5-addons.github.io/', terms: 'addons extensions plugins tools' },
+  { title: 'Addons & Tools', text: 'Addons for your system, tools for your editor and pipeline, each a tile to its repository.', url: 'https://abap2ui5-addons.github.io/', terms: 'addons extensions plugins tools' },
   { title: 'Home', text: 'The entry page of abap2UI5.', url: 'https://abap2ui5.github.io/', terms: 'start home entry' },
   { title: 'Slack', text: 'The community channel #abap2ui5 on the abapGit Slack.', url: 'https://abapgit.slack.com/join/shared_invite/zt-46tqufaht-QlrxTzlDqlx85CWbeUnOqg#/shared-invite/email', terms: 'chat community help ask question' },
   { title: 'Releases', text: 'The releases of the framework, with their notes.', url: `${GITHUB}/abap2UI5/abap2UI5/releases`, terms: 'release changelog version download latest' },
