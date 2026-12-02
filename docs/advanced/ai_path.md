@@ -1,6 +1,6 @@
 ---
 outline: [2, 4]
-description: The recommended way to set up an AI assistant for abap2UI5 development in three steps - one plugin, one check command, one browser. With what each step gives you and costs, and a map of every other tool and when to add it.
+description: The recommended way to set up an AI assistant for abap2UI5 development in three steps - one plugin, one check command, one browser. With what each step gives you and costs, and a map of where every other tool stands.
 ---
 # AI Setup: The Recommended Path
 
@@ -119,23 +119,9 @@ picture of the screen.
 
 ![The AI tools on two axes - who acts, you or the AI, and whether an SAP system is needed; the recommended path is the Claude Code or Copilot plugin and the MCP server as step 1 and the linter as step 2](/advanced/ai-tool-map.svg)
 
-Every other tool is an addition to these steps. Add one when its row
-describes what you need.
-
-| Tool | Needs an SAP system? | Who acts | When to add it |
-|---|---|---|---|
-| [AI Studio](https://abap2ui5.github.io/browser-playground/ai/) | no | the AI, in your browser | to try an idea without installing anything |
-| [Playground](https://abap2ui5.github.io/browser-playground/) | no | you | to try a control or share a small example |
-| [Layout editor](https://abap2ui5.github.io/browser-layout-editor/) | no | you | to sketch a first screen by drag and drop |
-| Claude Code plugin, Copilot plugin | no | the AI | step 1 |
-| [MCP server](/advanced/mcp_server) | no | the AI | step 1; its page lists every tool and the larger setups |
-| [Linter](/advanced/linter) | no | you, the AI and CI | step 2; also alone in CI for any project |
-| [VS Code extension](/advanced/vscode) | for the preview, yes | you and the AI | to start an app on your system with one key, and to let the AI look at it there |
-| [Headless frontend](/advanced/tooling#_6-headless-frontend-a-user-session-as-an-abap-unit-test) | yes | you, in ABAP Unit | to test a whole user session without a browser |
-| [Agent add-on](/advanced/agents#in-production-the-agent-add-on) | yes | AI agents, for your users | when agents should operate finished apps in production |
-
-Which npm package is behind which tool is on
-[npm Packages](/advanced/npm_packages).
+Every other tool is an addition to these steps. What each one does and when
+to add it is in the table on
+[Developing with AI](/get_started/ai#the-tools).
 
 ## If the Assistant Has No Tools at All
 
