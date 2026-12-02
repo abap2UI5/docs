@@ -213,7 +213,16 @@ Import twice does not create them twice.
 - **File size.** The file travels base64-encoded inside the JSON of one
   roundtrip, about a third larger than the file, and sits in the memory of one
   work process. A few thousand rows are no problem; for files the ICF request
-  limit refuses, upload in parts or let a background job do the import.
+  limit refuses, upload in parts or let a background job do the import
+  ([Performance](/configuration/performance#work-that-outlasts-a-roundtrip)).
+- **Upload and preview as a popup.** Reading the file, mapping its columns,
+  converting every cell and showing each row with its messages - Steps 1 to 3
+  here - is what the popup `z2ui5_cl_utk_pop_import` of the
+  [ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) does for
+  any internal table, with an `.xlsx` or a `.csv` file. It hands back the good
+  rows and writes nothing; Steps 4 and 5, the business object's part, stay the
+  app's. The call is on
+  [Spreadsheet](/cookbook/device_capabilities/spreadsheet#import-popup).
 - **Many rows.** For tens of thousands of rows, create in packages of a few
   hundred per COMMIT, so one refused row does not cost the whole file and the
   transactional buffer stays small.

@@ -20,6 +20,7 @@ What a roundtrip costs the system - work processes and table rows - is on
 | show a table of thousands of rows | [Large Tables](#large-tables) |
 | react without the backend | [Events Without a Roundtrip](#events-without-a-roundtrip) |
 | handle an event on every keystroke | [Keystroke Events](#keystroke-events) |
+| run work that takes minutes | [Work That Outlasts a Roundtrip](#work-that-outlasts-a-roundtrip) |
 | measure | [Measuring It](#measuring-it) |
 
 ## One Roundtrip
@@ -211,6 +212,45 @@ size of the instance, which is why the section above matters twice. The table
 has no secondary index, on purpose: an index would cost time on every write. The
 expiry, the cleanup and what to watch are on the
 [Basis Runbook](/configuration/runbook#the-draft-table-z2ui5-t-01).
+
+## Work That Outlasts a Roundtrip
+
+A roundtrip holds its dialog work process until `main( )` returns, and the
+system limits how long a request may run
+([Basis Runbook](/configuration/runbook#icm-http)). Work that takes minutes - a
+large import, a month of forms - belongs in a background job: the handler
+schedules it and returns, and the app shows the result when the job is done.
+
+The dialog for scheduling one exists: `z2ui5_cl_utk_pop_job` of the
+[ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) schedules a job as the current user, at once or at
+a date and time, once or repeated. What a job is depends on the platform, so
+the popup takes both:
+
+```abap
+client->nav_app_call( z2ui5_cl_utk_pop_job=>factory(
+    i_report   = `ZMY_REPORT`            " Standard ABAP: the report ...
+    i_variant  = `DEFAULT`               " ... and its variant
+    i_template = `ZMY_JOB_TEMPLATE`      " ABAP Cloud: the job template of an application job
+    i_job_text = `Recalculate the stock` " ABAP Cloud: its description
+    i_params   = VALUE #( ( name = `P_PLANT` t_range = VALUE #( ( low = `1000` ) ) ) ) ) ).
+```
+
+- **Standard ABAP.** The report with its variant, once or every hour, day,
+  week or month.
+- **ABAP Cloud.** An application job of the job template, with the values of
+  `i_params`, once or every day or week. The job template has to exist;
+  without `i_template` the popup says that nothing can be scheduled. ABAP
+  Cloud has no API that lists jobs, so the popup remembers the jobs it
+  scheduled, per user (`z2ui5_cl_utk_pop_job=>history_read( )`). A job
+  scheduled another way is not in that list.
+
+To look at the jobs afterwards, the
+[system cockpit add-on](https://github.com/abap2UI5-addons/app-system-cockpit) has a Background Jobs tool
+(`?app_start=z2ui5_cl_asc_app_job`): on Standard ABAP the jobs of a name,
+user, status and time span with their job log, as in SM37; on ABAP Cloud the
+application jobs scheduled through the popup, with their status. Both add-ons
+are installed separately with abapGit; the call above is taken from the README
+of ui-toolkit.
 
 ## Measuring It
 

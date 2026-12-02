@@ -174,9 +174,12 @@ the pages of this site meet:
   transport requests work on-premise only, and the search help does not run
   on ABAP Cloud yet. The
   [system cockpit](https://github.com/abap2UI5-addons/app-system-cockpit):
-  the table display, the maintenance and the table transfer run on ABAP
-  Cloud; the mass transport, transports of copies, background jobs, number
-  ranges, lock entries and business documents are Standard ABAP. The
+  the table display, the maintenance, the table transfer, the application
+  log, the change documents and the background jobs run on ABAP Cloud - the
+  jobs as the application jobs scheduled through the job popup of ui-toolkit.
+  The mass transport, transports of copies, number ranges, lock entries,
+  business documents, the tRFC and qRFC monitor, IDocs, short dumps and the
+  approval inbox are Standard ABAP. The
   [SQL console](https://github.com/abap2UI5-addons/app-sql-console): the
   native SQL console is Standard ABAP; the Open SQL console runs on ABAP
   Cloud. The full list is on [Add-ons](/resources/addons).

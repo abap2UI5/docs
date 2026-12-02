@@ -45,6 +45,7 @@ gui
 hana
 hotspot
 hotspots
+idocs
 kerberos
 odata
 persistency

@@ -125,7 +125,8 @@ the attachment of [Send by Mail](/tutorials/everyday/send_by_mail).
   same: render in the handler, hand the PDF to the browser.
 - **Many forms.** Rendering takes a noticeable moment per form. A few at a
   time are fine in a roundtrip; for a whole month of invoices, render in a
-  background job and offer the result for download when it is done.
+  background job and offer the result for download when it is done
+  ([Performance](/configuration/performance#work-that-outlasts-a-roundtrip)).
 
 ## Related
 

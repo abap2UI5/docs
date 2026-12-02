@@ -46,17 +46,20 @@ when to use it, the classes an app calls and what it depends on.
 Four more have no chapter here and answer questions that come up often:
 
 - [`ui-toolkit`](https://github.com/abap2UI5-addons/ui-toolkit) — popups,
-  table layouts and select-options with variants, the spreadsheet import and
-  "execute in background".
+  table layouts and select-options with variants, the import of an `.xlsx` or
+  `.csv` file into an internal table (`z2ui5_cl_utk_pop_import`) and "execute
+  in background" (`z2ui5_cl_utk_pop_job`; on ABAP Cloud the application job of
+  a job template).
 - [`app-system-cockpit`](https://github.com/abap2UI5-addons/app-system-cockpit) —
   the admin tools of SAP GUI in the browser: tables, application log, jobs,
-  change documents, number ranges, locks.
+  change documents, number ranges, locks, and on Standard ABAP the tRFC and
+  qRFC monitor, IDocs, short dumps and the approval inbox of the workflow.
 - [`app-pdf-forms`](https://abap2ui5-addons.github.io/app-pdf-forms/){target="_self"}
   with [`abap-pdf`](https://github.com/abap-util/abap-pdf) — PDF forms written
   and printed as ABAP classes.
 - [`technical-api`](https://github.com/abap-util/technical-api) — the utility
   class the add-ons are built on: application log, mail, jobs, locks,
-  spreadsheets.
+  spreadsheets, interface monitoring and the workflow inbox.
 
 ## Namespaces & Tables
 

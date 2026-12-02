@@ -216,6 +216,33 @@ To create the uploaded rows in a RAP business object - with a preview, one `MODI
 The code snippets above aren't ABAP Cloud compatible. To make them cloud-compatible, replace the code in the `lcl_help` class with functions from the `XCO_CP_XLSX` APIs.
 :::
 
+## Import Popup
+
+Reading the file is the smaller half of an import: the columns have to find their fields, every cell has to fit the type of its field, and the user wants to see which rows were refused and why. The [ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) has this as a popup, `z2ui5_cl_utk_pop_import`, for an `.xlsx` or `.csv` file and an internal table of yours. The user picks the file, the popup maps the columns to the fields by the header row and lets the user correct the mapping, converts every cell, shows the rows with their state and their messages, and hands back the good ones:
+
+```abap
+" mt_order - any standard table of a flat structure; only its line type is taken
+IF client->check_on_event( `IMPORT` ).
+  client->nav_app_call( z2ui5_cl_utk_pop_import=>factory(
+      i_tab    = mt_order
+      i_fields = VALUE #( ( name = `ID`       label = `Order`         mandatory = abap_true )
+                          ( name = `DELIVERY` label = `Delivery date` )
+                          ( name = `PRICE` ) ) ) ).
+
+ELSEIF client->check_on_nav_back( ).
+  DATA(import) = CAST z2ui5_cl_utk_pop_import( client->get_app_prev( ) ).
+  IF import->check_confirmed( ) = abap_true.
+    DATA(rows) = import->value( ).
+    FIELD-SYMBOLS <rows> LIKE mt_order.
+    ASSIGN rows->* TO <rows>.
+    INSERT LINES OF <rows> INTO TABLE mt_order.
+    DATA(messages) = import->messages( ).   " also of the rows left out
+  ENDIF.
+ENDIF.
+```
+
+Without `i_fields` every elementary component of the line type is imported. The popup neither writes to the database nor checks an authorization: what is done with the rows is the app's. A check of your own per row (the interface `z2ui5_if_utk_pop_import`), an import that is offered only while no row has an error, and the same steps as static methods for a file the app already has are in the [README of the add-on](https://github.com/abap2UI5-addons/ui-toolkit#import-a-spreadsheet). The add-on is installed separately with abapGit, and the snippet above is taken from that README, not from a sample of this manual.
+
 ## abap2xlsx
 Instead of the XLSX API above (which can change between releases), consider the open-source project [abap2xlsx](https://github.com/abap2xlsx/abap2xlsx). It offers reusable APIs for common XLSX operations and runs entirely within the ABAP stack. The example below uses abap2xlsx in the `lcl_help` class:
 ::: code-group
