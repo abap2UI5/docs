@@ -4,11 +4,18 @@
   "matching": "An entry with \"pattern\": true matches every name its * stands for. An exact entry outranks a pattern, a longer pattern a shorter one.",
   "entries": [
     {
+      "name": "window_bind_tab",
+      "kind": "method",
+      "status": "removed",
+      "replacement": "_bind( ) on the rows on screen, and an event that reads the next page - see Paging in the App (https://abap2ui5.github.io/docs/cookbook/model/tables#paging-in-the-app)",
+      "since": "1.153.0"
+    },
+    {
       "name": "t_sort",
       "kind": "parameter",
       "of": "window_bind_tab",
       "status": "removed",
-      "replacement": "window_bind_tab( val total event ) - the app loads, sorts and filters on the event, see Windowed Tables (https://abap2ui5.github.io/docs/cookbook/model/windowed_tables#coming-from-1-150-0)",
+      "replacement": "window_bind_tab( val total event ) - the app loads, sorts and filters on the event",
       "since": "1.151.0"
     },
     {
@@ -16,7 +23,7 @@
       "kind": "parameter",
       "of": "window_bind_tab",
       "status": "removed",
-      "replacement": "window_bind_tab( val total event ) - the app loads, sorts and filters on the event, see Windowed Tables (https://abap2ui5.github.io/docs/cookbook/model/windowed_tables#coming-from-1-150-0)",
+      "replacement": "window_bind_tab( val total event ) - the app loads, sorts and filters on the event",
       "since": "1.151.0"
     },
     {
