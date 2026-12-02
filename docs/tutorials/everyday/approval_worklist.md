@@ -115,6 +115,17 @@ someone else made in the meantime.
   buttons on a detail page instead, and navigate back to the shortened list
   after each decision - see [Inner App](/cookbook/event_navigation/navigation/inner_app)
   navigation.
+- **Workflow items instead of actions.** When the approvals are work items of
+  SAP Business Workflow and not actions of a business object, the list is the
+  user's workflow inbox (SBWP in SAP GUI). The
+  [system cockpit add-on](https://github.com/abap2UI5-addons/app-system-cockpit)
+  has it as an app, the Approval Inbox
+  (`?app_start=z2ui5_cl_asc_app_inbox`): your own work items with
+  description, container and attached objects, to decide, complete, reserve,
+  put back and forward. Its README states it for Standard ABAP only. For a
+  worklist of your own on such items, the utility class of
+  [technical-api](https://github.com/abap-util/technical-api) reads and
+  decides them (`wf_get_worklist`, `wf_get_detail`, `wf_decide`).
 - **In the launchpad.** A worklist is a typical tile. The number of open items
   can be the tile's KPI - see [Launchpad](/configuration/launchpad).
 

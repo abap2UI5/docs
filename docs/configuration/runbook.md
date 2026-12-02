@@ -148,6 +148,13 @@ The monitor records every failed roundtrip with its exception chain and
 class when it is switched on, which is the record that outlives the browser
 tab.
 
+Where SAP GUI is not at hand, the
+[system cockpit add-on](https://github.com/abap2UI5-addons/app-system-cockpit) has three of these lists as apps in the
+browser: the short dumps of a date range and user (the list of ST22 - the long
+text of a dump stays there), the tRFC and qRFC monitor (SM58, SMQ1, SMQ2) and
+the IDocs with their status records (WE02). All three are read-only, and its
+README states them for Standard ABAP only.
+
 ## Static Checks
 
 The framework's own CI lints the package with abaplint under three rule sets
