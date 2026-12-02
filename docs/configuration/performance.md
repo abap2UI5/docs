@@ -1,6 +1,6 @@
 ---
 outline: [2, 4]
-description: What one abap2UI5 roundtrip costs - draft, main( ), serialization, model delta - the figures the framework documents, and what an app does about it - view_display( ) once, small instances, windowed tables, events without a roundtrip, keystroke events, stateful sessions, the draft table - and how to measure with the roundtrip monitor.
+description: What one abap2UI5 roundtrip costs - draft, main( ), serialization, model delta - the figures the framework documents, and what an app does about it - view_display( ) once, small instances, paged tables, events without a roundtrip, keystroke events, stateful sessions, the draft table - and how to measure with the roundtrip monitor.
 ---
 # Performance
 
@@ -141,12 +141,11 @@ other tools exist:
   Raising it with `cs_event-set_size_limit`
   ([More than 100 Rows](/cookbook/model/size_limit)) shows more, but every row
   is still sent, parsed and held by the browser.
-- **A windowed table.** `client->window_bind_tab( )` binds only the rows the
-  app has loaded, plus the total, and the browser asks the app for more as
-  the user scrolls, sorts or filters
-  ([Windowed Tables](/cookbook/model/windowed_tables)). The app reads a window
-  from the database the way an OData service does, so neither the model nor
-  the draft holds more than the rows the user has seen.
+- **Paging in the app.** Bind only the rows on screen and read the next
+  page on an event - a *More* button, or *Previous* and *Next*
+  ([Paging in the App](/cookbook/model/tables#paging-in-the-app)). The app
+  reads a page from the database the way an OData service does, so neither
+  the model nor the draft holds more than the rows the user has seen.
 
 For a list the user has to search rather than scroll, a filtered read per
 search is still the cheapest table of all: the rows that match, and no

@@ -28,7 +28,7 @@ every line of the internal table.
 | let the user select rows, add and delete rows | [Selection](#selection) |
 | sort or filter | [Sorting and Filtering](#sorting-and-filtering) |
 | show a long table | [Growing](#growing) |
-| show a table too large to send whole | [Windowed Tables](/cookbook/model/windowed_tables) |
+| show a table too large to send whole | [Paging in the App](#paging-in-the-app) |
 
 ## Basic Table
 The example below binds a simple table to a UI5 control:
@@ -383,9 +383,47 @@ The binding itself stops at 100 rows regardless of `growing` — that is the
 UI5 model's size limit, raised per view slot with `cs_event-set_size_limit`;
 see [More than 100 Rows](/cookbook/model/size_limit).
 
-For a table too large to send whole, bind it with `window_bind_tab( )`
-instead: the app loads a window of the rows and the browser asks the app for
-the next one as the table grows - [Windowed Tables](/cookbook/model/windowed_tables).
+### Paging in the App
+
+A table too large to send whole - thousands of rows from the database - is
+paged by the app. Bind only the rows on screen, read them a page at a time,
+and let a button ask for the next page with an ordinary event:
+
+```abap
+)->ele( `Table`
+    )->a( n = `items` v = client->_bind( mt_rows )
+    )->ele( `headerToolbar`
+        )->ele( `OverflowToolbar`
+            )->tag( `ObjectNumber`
+                )->a( n = `number` v = client->_bind( mv_total )
+                )->a( n = `unit`   v = `rows`
+            )->tag( `ToolbarSpacer`
+            )->tag( `Button`
+                )->a( n = `text`    v = `More`
+                )->a( n = `enabled` v = client->_bind( mv_more )
+                )->a( n = `press`   v = client->_event( `MORE` )
+```
+
+The handler appends the next page and the framework pushes the new rows:
+
+```abap
+ELSEIF client->check_on_event( `MORE` ).
+  SELECT carrid, connid, cityfrom, cityto
+    FROM spfli
+    ORDER BY carrid, connid
+    INTO TABLE @DATA(lt_page)
+    OFFSET @( lines( mt_rows ) )
+    UP TO 50 ROWS.
+  INSERT LINES OF lt_page INTO TABLE mt_rows.
+  mv_more = xsdbool( lines( mt_rows ) < mv_total ).
+ENDIF.
+```
+
+`mv_total` comes from a `SELECT COUNT( * )` when the app starts. A sort or a
+filter is the same again: an event, the first page read in the new order, the
+total counted anew. For fixed pages instead of a growing list, replace the
+rows in the handler and offer *Previous* and *Next*. The browser never holds
+more than the rows the user asked for, and neither does the draft.
 
 ## Sorting and Filtering
 
