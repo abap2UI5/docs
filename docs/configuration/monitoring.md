@@ -411,7 +411,7 @@ the host's choice and bypasses the switch.
 - [Performance](/configuration/performance) — what to do about a slow p95
 - [Agent-Operable Apps](/advanced/agents) — the same roundtrip, driven by an AI
   agent instead of a browser
-- The [system cockpit](https://github.com/abap2UI5-addons/app-system-cockpit) — another add-on, for the system around the
+- The [basis tools](https://github.com/abap2UI5-addons/app-basis-tools) — another add-on, for the system around the
   apps and not for abap2UI5 itself: background jobs and, on Standard ABAP,
   read-only lists of tRFC and qRFC, IDocs and short dumps
   ([Basis Runbook](/configuration/runbook#when-something-breaks))

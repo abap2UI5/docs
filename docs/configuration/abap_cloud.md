@@ -173,7 +173,7 @@ the pages of this site meet:
   [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) add-on:
   transport requests work on-premise only, and the search help does not run
   on ABAP Cloud yet. The
-  [system cockpit](https://github.com/abap2UI5-addons/app-system-cockpit):
+  [basis tools add-on](https://github.com/abap2UI5-addons/app-basis-tools):
   the table display, the maintenance, the table transfer, the application
   log, the change documents and the background jobs run on ABAP Cloud - the
   jobs as the application jobs scheduled through the job popup of ui-toolkit.
