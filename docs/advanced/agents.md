@@ -8,7 +8,7 @@ description: AI agents operating abap2UI5 apps - four tools read an app's screen
 The four tools ship in the [MCP server](/advanced/mcp_server) since
 `@abap2ui5/mcp-server` 1.0.0, in the [VS Code extension](/advanced/vscode)
 since 0.31.0 and in cap2UI5's `@cap2ui5/cds-plugin` since 0.5.0. The agent
-add-on, abap2UI5-addons/abap-agent-runtime, is on its `main` branch and the
+add-on, abap2UI5-addons/mcp-app-endpoint, is on its `main` branch and the
 generated `standard` / `cloud` branches and not in a release yet — its API may
 still change before 1.0, and its CHANGELOG says when it does.
 :::
@@ -40,7 +40,7 @@ This page serves four readers. Go straight to your part:
 | anyone who builds a client | the data format, the four tools and their limits | [The snapshot](#what-an-agent-sees-the-snapshot), [The four tools](#the-four-tools), [What the snapshot cannot see](#what-the-snapshot-cannot-see) |
 
 The page calls the ABAP add-on in the SAP system *the agent add-on*
-everywhere; its repository is named abap-agent-runtime.
+everywhere; its repository is named mcp-app-endpoint.
 
 ## Four Places, One Set of Tools
 
@@ -223,7 +223,7 @@ listed and answer with how to switch them on, without contacting the system.
 
 ## In production: the agent add-on
 
-[**abap2UI5-addons/abap-agent-runtime**](https://github.com/abap2UI5-addons/abap-agent-runtime)
+[**abap2UI5-addons/mcp-app-endpoint**](https://github.com/abap2UI5-addons/mcp-app-endpoint)
 puts an MCP endpoint into the SAP system itself, written in ABAP. It is not in a
 release yet (see the note at the top of this page). It was pulled into a 7.5x
 on-premise system and has not yet run in production. Its ABAP Cloud setup is

@@ -36,10 +36,10 @@ when to use it, the classes an app calls and what it depends on.
 | [custom-controls](https://github.com/abap2UI5-addons/custom-controls) | [Custom Controls](/advanced/extensibility/custom_control) |
 | [connector-http](https://github.com/abap2UI5-addons/connector-http) | [HTTP Connector](/advanced/http) |
 | [connector-rfc](https://github.com/abap2UI5-addons/connector-rfc) | [RFC Connector](/advanced/rfc) |
-| [connector-launchpad-kpi](https://github.com/abap2UI5-addons/connector-launchpad-kpi) | [Fiori Launchpad](/configuration/launchpad) |
-| [rap-ext](https://github.com/abap2UI5-addons/rap-ext) | [RAP](/cookbook/eml_cds_sql/rap) |
+| [launchpad-kpi](https://github.com/abap2UI5-addons/launchpad-kpi) | [Fiori Launchpad](/configuration/launchpad) |
+| [rap-runtime](https://github.com/abap2UI5-addons/rap-runtime) | [RAP](/cookbook/eml_cds_sql/rap) |
 | [app-admin-cockpit](https://github.com/abap2UI5-addons/app-admin-cockpit) | [Monitoring](/configuration/monitoring) |
-| [abap-agent-runtime](https://github.com/abap2UI5-addons/abap-agent-runtime) | [Agent-Operable Apps](/advanced/agents) |
+| [mcp-app-endpoint](https://github.com/abap2UI5-addons/mcp-app-endpoint) | [Agent-Operable Apps](/advanced/agents) |
 | [abap-cloud-gui](https://abap2ui5-addons.github.io/abap-cloud-gui/){target="_self"} | [Apps Written Like Reports](/advanced/report_style), [Migrating Classic Reports](/advanced/report_migration) |
 | [lock-manager](https://github.com/abap2UI5-addons/lock-manager) | [Lock](/cookbook/expert_more/lock) |
 
