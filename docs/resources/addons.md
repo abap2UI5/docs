@@ -50,7 +50,7 @@ Four more have no chapter here and answer questions that come up often:
   `.csv` file into an internal table (`z2ui5_cl_utk_pop_import`) and "execute
   in background" (`z2ui5_cl_utk_pop_job`; on ABAP Cloud the application job of
   a job template).
-- [`app-system-cockpit`](https://github.com/abap2UI5-addons/app-system-cockpit) —
+- [`app-basis-tools`](https://github.com/abap2UI5-addons/app-basis-tools) —
   the admin tools of SAP GUI in the browser: tables, application log, jobs,
   change documents, number ranges, locks, and on Standard ABAP the tRFC and
   qRFC monitor, IDocs, short dumps and the approval inbox of the workflow.

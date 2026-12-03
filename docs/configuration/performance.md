@@ -245,7 +245,7 @@ client->nav_app_call( z2ui5_cl_utk_pop_job=>factory(
   scheduled another way is not in that list.
 
 To look at the jobs afterwards, the
-[system cockpit add-on](https://github.com/abap2UI5-addons/app-system-cockpit) has a Background Jobs tool
+[basis tools add-on](https://github.com/abap2UI5-addons/app-basis-tools) has a Background Jobs tool
 (`?app_start=z2ui5_cl_asc_app_job`): on Standard ABAP the jobs of a name,
 user, status and time span with their job log, as in SM37; on ABAP Cloud the
 application jobs scheduled through the popup, with their status. Both add-ons

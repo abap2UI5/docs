@@ -118,7 +118,7 @@ someone else made in the meantime.
 - **Workflow items instead of actions.** When the approvals are work items of
   SAP Business Workflow and not actions of a business object, the list is the
   user's workflow inbox (SBWP in SAP GUI). The
-  [system cockpit add-on](https://github.com/abap2UI5-addons/app-system-cockpit)
+  [basis tools add-on](https://github.com/abap2UI5-addons/app-basis-tools)
   has it as an app, the Approval Inbox
   (`?app_start=z2ui5_cl_asc_app_inbox`): your own work items with
   description, container and attached objects, to decide, complete, reserve,
