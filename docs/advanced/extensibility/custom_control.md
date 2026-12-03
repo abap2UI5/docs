@@ -14,7 +14,7 @@ to its `manifest.json`, both of which the next update would overwrite.
 
 | Root | Served from | For |
 |---|---|---|
-| `z2ui5_ccc` | the BSP `Z2UI5_CCC` | your own controls, icon fonts and CSS — start from the [custom-controls-customer](https://github.com/abap2UI5-addons/custom-controls-customer) template |
+| `z2ui5_ccc` | the BSP `Z2UI5_CCC` | your own controls, icon fonts and CSS — start from the [customer-frontend-extension](https://github.com/abap2UI5-addons/customer-frontend-extension) template |
 | `z2ui5_cci` | the abap2UI5 endpoint itself, out of ABAP classes | the community controls of the [custom-controls](https://github.com/abap2UI5-addons/custom-controls) add-on, where a control that is useful to others belongs |
 
 In the template, `app/webapp/cc/Example.js` defines the control

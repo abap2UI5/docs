@@ -258,7 +258,7 @@ in a project.
 
 ## 7. Agent add-on: apps operated by agents in the system
 
-[**abap2UI5-addons/abap-agent-runtime**](https://github.com/abap2UI5-addons/abap-agent-runtime)
+[**abap2UI5-addons/mcp-app-endpoint**](https://github.com/abap2UI5-addons/mcp-app-endpoint)
 — an MCP endpoint inside the SAP system itself, written in ABAP. Any MCP client
 that connects to a remote server over HTTP calls `/sap/bc/z2ui5_agent`. Through
 it the client reads the screen of an abap2UI5 app as structured data, fills its

@@ -69,7 +69,7 @@ prefix alone would let them collide; the segment is what keeps them apart.
 | `utk` | [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) — the popups, layouts and select-options [add-on](/resources/addons) |
 | `popup` | [legacy-popups](https://github.com/abap2UI5-addons/legacy-popups) — the popups add-on ui-toolkit replaced, see [Deprecations](/resources/deprecations) |
 | `cci` | [custom-controls](https://github.com/abap2UI5-addons/custom-controls) — custom controls shared with the community |
-| `ccc` | [custom-controls-customer](https://github.com/abap2UI5-addons/custom-controls-customer) — the template for **your own** frontend artifacts |
+| `ccc` | [customer-frontend-extension](https://github.com/abap2UI5-addons/customer-frontend-extension) — the template for **your own** frontend artifacts |
 
 The two tables share one rule and one exception. The rule: an object's segment
 tells you which repository it was pulled from. The exception: frozen code keeps
