@@ -17,6 +17,15 @@ No system at hand? Two ways to see abap2UI5 run before anything is installed:
 
 Both are also where to send a colleague who wants to see it before reading on.
 
+If you edit an example in the playground, use **Export** → **Share & embed…**
+to share it. Keep the whole address, including the part after `#`, which
+carries the files open in the editor. Open the link in a fresh browser
+profile and check that the edited app runs there. A saved draft in your
+usual profile can make an incomplete link seem to work. You can keep the
+editor open and test the link in
+[a separate Chrome desktop](https://cloudbrowser.tv/browser-in-browser).
+Share only the code you intend the recipient to see.
+
 ## Before You Start
 
 Four things the three steps below assume:
