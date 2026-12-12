@@ -317,6 +317,24 @@ For anything the snapshot cannot know yet,
 [ui5.sap.com/#/api/deprecated](https://ui5.sap.com/#/api/deprecated) is SAP's
 always-current index.
 
+### Which abap2UI5?
+
+`--abap2ui5 <release>` (config `abap2ui5`) is the abap2UI5 release your system
+runs — the `version` constant of `z2ui5_if_app` there. A name added after it is
+an `abap2ui5-api-too-new` error, because the class would not activate: a
+`client->` method or `cs_event` constant, a parameter a client method gained, a
+static of the view builder (`factory( )`, `component_path( )`) or a parameter a
+builder method gained (`a( t = )`). Without the setting the rule stays silent,
+and the summary's `abap2UI5` row still names the release the sources need.
+
+The closed sets the wire rules judge against — frontend actions, formatters,
+companion controls and their events, released objects — are abap2UI5's own,
+from the manifest the framework generates, and each linter release bundles a
+copy. An app on a framework commit newer than that copy names the framework's
+manifest with `--abap2ui5-manifest <file>` (config `abap2ui5Manifest`, relative
+to the config). Its sets replace the bundled ones for that run, so a name it
+dropped is unknown too, and a file of another format fails the run.
+
 ## The configuration file
 
 Pin the settings in the repository instead of repeating CLI flags — the same
@@ -399,16 +417,30 @@ judged or the reconstruction quietly produced empty views. So a run over more
 than one file closes with what it **looked at**:
 
 ```
-sources    148 app classes
-views      172 documents reconstructed, nested 11 deep, 7 classes produced none
-judged     2,176 controls of 106 types, 548 bindings, 69 icons, 4,164 attributes
-gates      properties 148 files, render 172 documents
-baselined  476 findings suppressed by abap2ui5lint-baseline.json
+sources       148 app classes
+views         172 documents reconstructed, nested 11 deep, 7 classes produced none
+judged        2,176 controls of 106 types, 548 bindings, 69 icons, 4,164 attributes
+read in part  10 sources with 17 values or calls the reconstructor could not read
+abap2UI5      1.151.0 or later - window_bind_tab( event = ) and window_bind_tab( total = )
+gates         properties 148 files, render 172 documents
+baselined     476 findings suppressed by abap2ui5lint-baseline.json
 ```
 
 `7 classes produced none` and a `judged` line of zeroes are the two readings
 that say the gate is not seeing your corpus — the failure mode a green run
-otherwise hides.
+otherwise hides. `read in part` is the quieter one: a value or a call the
+linter could not read (a method result, a value filled at runtime) is
+missing from the view every rule judged. `--verbose` lists each with its line
+and column, `--format json` and SARIF carry them as notes, not findings, and
+`--fail-on-unresolved` (config `failOnUnresolved`) fails the run on them and on
+an app class that opened a builder and produced no view — not under
+`--advisory`.
+
+The `abap2UI5` row is the oldest framework release the sources need: the newest
+release among the dated names they use, with the names that need exactly that
+one, or `abap2UI5's main - in no release yet` for a name no release has. A class
+that calls such a name does not activate on an older system. `--format json`
+carries it as `stats.abap2ui5`.
 
 ## As a library
 
