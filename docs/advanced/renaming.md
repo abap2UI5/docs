@@ -1,6 +1,6 @@
 ---
 outline: [2, 4]
-description: The Z2UI5_ prefix and the naming scheme of every object abap2UI5 and its add-ons install, and the package layout. How the build-rename workflow installs the framework a second time under a prefix or registered namespace of your own. The 7.02 variant the same run builds, the manual way for ABAP Cloud, and two installations in one launchpad.
+description: The Z2UI5_ prefix and the naming scheme of every object abap2UI5 and its add-ons install, and the package layout. How the build-rename workflow installs the framework a second time under a prefix or registered namespace of your own. The 7.02 and ABAP Cloud variants the same run builds, the /Z2UI5/ branches built on every push, and two installations in one launchpad.
 ---
 # Namespaces, Renaming
 
@@ -222,21 +222,32 @@ the result as a ready-to-install branch. Renaming abap2UI5 takes just two steps:
 2. **Run the Action** — in your fork, open the *Actions* tab (enable workflows
    when asked) and select the **build-rename** workflow. Start it with your new
    namespace, e.g., `ZMYUI5`: a letter followed by letters, digits or
-   underscores, max. 10 characters. The second input, `with_702`, is on by
-   default and also builds the 7.02 variant; switch it off if you do not need
-   one
+   underscores, max. 10 characters. The inputs `with_702` and `with_cloud`
+   are on by default and also build the 7.02 and the ABAP Cloud variant;
+   switch off what you do not need
 
 The workflow runs `abaplint --rename` with the checked-in configuration
-`.github/abaplint/rename.jsonc` and pushes two branches:
+`.github/abaplint/rename.jsonc` and pushes up to three branches:
 
 | Branch | For | Contents |
 |---|---|---|
 | `rename_<name>` (e.g., `rename_zmyui5`) | Standard ABAP from 7.50 | the complete renamed `src` tree with a matching `.abapgit.xml`. The ICF node, its handler and the BSP of `src/03` are renamed with the rest, so the branch is a whole installation |
 | `rename_<name>_702` | NetWeaver 7.02 to 7.4x | the same renamed tree, run through the downport that builds the branch `702` and linted with the 7.02 rules before it is pushed. No BSP, as on `702` ([Downporting](/advanced/downporting)) |
+| `rename_<name>_cloud` | ABAP Cloud | the tree of the branch `cloud`, renamed: the HTTP service, its inbound service and IAM app follow the name ([ABAP Cloud](#abap-cloud-and-7-02) below) |
 
 **Pull the one that fits your system with abapGit** for a parallel installation
 next to the original. For ABAP Cloud see [ABAP Cloud](#abap-cloud-and-7-02)
 below.
+
+**The namespace `/Z2UI5/` is built already.** abap2UI5 and its add-ons run
+the same rename with the registered namespace `/Z2UI5/` on every push to
+`main`, so you need no fork for it: each repository has the branches
+`standard-#z2ui5#` (Standard ABAP), `702-#z2ui5#` (7.02) and
+`cloud-#z2ui5#` (ABAP Cloud), as far as it has that variant. abapGit writes
+the slashes of a namespace as `#`. `z2ui5_cl_ui5_client` becomes
+`/z2ui5/cl_ui5_client` and the ICF node moves to `/sap/bc/z2ui5/ui5`. The
+`/Z2UI5/` installation and the original cannot be installed in the same system:
+the two share the ICF node `/sap/bc/z2ui5`.
 
 **Rename the add-ons with the same name.** An add-on with a `build-rename`
 workflow of its own, such as custom-controls, renames every reference to
@@ -251,34 +262,26 @@ nothing is pushed when there are no content changes. Then pull again with
 abapGit.
 
 ### ABAP Cloud {#abap-cloud-and-7-02}
-There is no renamed build of the branch `cloud`: its service package holds an
-HTTP service, a communication scenario and IAM objects, and the rename does not
-cover these types. The packages `src/00` to `src/02` are the same on `cloud` as
-on `main`, and the rename handles them. The service objects are created in ADT
-anyway, so you create them yourself:
+The branch `rename_<name>_cloud` is the tree of the branch `cloud` with every
+object renamed, the service package included: the handler
+`<name>_cl_ui5_icf_handler`, the HTTP service `<NAME>` (for a namespace
+`<NAMESPACE>UI5`, e.g. `/Z2UI5/UI5`, since a namespace alone is no object
+name), its inbound service `<NAME>_HTTP` (SCO2) and that one's IAM app
+`<NAME>_HTTP_IBS` (SIA6). Pull it with abapGit for Eclipse, as on
+[ABAP Cloud](/configuration/abap_cloud#installation). Two things of the branch
+`cloud` are not in it, and you create them in the system:
 
-1. Run `build-rename` as described above.
-2. Take `src/00`, `src/01` and `src/02` of the branch `rename_<name>`, without
-   `src/03`: that is the Standard ABAP service and does not activate on ABAP
-   Cloud. Push them to a branch of your fork and pull that branch with abapGit
-   for Eclipse, as on [ABAP Cloud](/configuration/abap_cloud#installation).
-3. In ADT, create the objects of `src/03` of the branch `cloud` under your name,
-   in a package of your own:
-
-| On the branch `cloud` | Object type | Create as |
+| On the branch `cloud` | Object type | Why it is left out |
 |---|---|---|
-| `z2ui5_cl_ui5_icf_handler` | Class implementing `if_http_service_extension` | `<name>_cl_ui5_icf_handler`, calling `<name>_cl_ui5_http_handler=>run( )` ([The Handler](/configuration/abap_cloud#the-handler)) |
-| `Z2UI5` | HTTP service, with its authorization default values (SUSH) | `<NAME>`, handler `<name>_cl_ui5_icf_handler` |
-| `Z2UI5_HTTP` | Communication scenario (SCO2) with its inbound service `Z2UI5_HTTP_IBS` (SIA6) | `<NAME>_HTTP` |
-| `Z2UI5_IAM_EXT` | IAM app (SIA6) for the HTTP service | `<NAME>_IAM_EXT` |
-| `Z2UI5_BC` | Business catalog (SIA1) | `<NAME>_BC` |
-| `Z2UI5_BC_0001` | Business catalog app assignment (SIA7) of the IAM app | `<NAME>_BC_0001` |
+| the SUSH of `Z2UI5` | Authorization default values of the HTTP service | its name is a hash the system derives from the service - it creates the SUSH with the renamed service |
+| `Z2UI5_IAM_EXT`, `Z2UI5_BC`, `Z2UI5_BC_0001` (`src/03/02`) | IAM app (SIA6), business catalog (SIA1) and its app assignment (SIA7) for the launchpad | they name that hash and the deployed Fiori app of the original, neither of which exists renamed |
 
-The IAM app on `cloud` also names the deployed launchpad app. If business users
-reach the renamed installation through a tile, deploy the folder `app` under a
-name of your own, with its data source pointing at the renamed HTTP service, and
-read [The Frontend Namespace](#the-frontend-namespace) about two installations
-in one launchpad first.
+The renamed installation runs as an HTTP service without them. If business users
+reach it through a tile, deploy the folder `app` under a name of your own, with
+its data source pointing at the renamed HTTP service, create the IAM app and
+business catalog for it, and read
+[The Frontend Namespace](#the-frontend-namespace) about two installations in
+one launchpad first.
 
 ### What Renaming Does Not Cover
 abaplint rewrites object names and every reference the compiler can see: a
