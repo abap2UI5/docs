@@ -20,6 +20,8 @@ abap2UI5 apps run directly behind an HTTP service. That is the simplest setup, a
 
 `X.Y.Z` is the number of the newest release; the [Quickstart](/get_started/quickstart#_1-install-the-framework-via-abapgit) says how to find it. The branch `cloud` has no release tags of its own ([below](#frontend-branches)).
 
+Every one of these is also published in the registered namespace `/Z2UI5/`, on the branches `standard-#z2ui5#`, `702-#z2ui5#` and `cloud-#z2ui5#`: see [Namespace /Z2UI5/](/configuration/namespace).
+
 ## What a Pull Brings {#frontend-branches}
 
 One pull of abap2UI5 is a running installation. From 1.151.0 (2026-11-25) on, the ICF node `/sap/bc/z2ui5`, its handler `z2ui5_cl_ui5_icf_handler` and the BSP `Z2UI5` for the launchpad are part of abap2UI5 itself (its package `src/03`). There is no second repository to pull.

@@ -529,6 +529,9 @@ export default defineConfig({
           // and it links every other page of the chapter
           { text: "Go-Live Checklist", link: "/configuration/productive_usage" },
           { text: "Deployment Scenarios", link: "/configuration/installation" },
+          // the same installation in the registered namespace: its own
+          // branches and the namespace entry in SE03 before the pull
+          { text: "Namespace /Z2UI5/", link: "/configuration/namespace" },
           // The two ABAP Cloud pages stand directly under Deployment
           // Scenarios, which sends a reader to them: where to install comes
           // before how to configure. They stood last, after Logout and

@@ -247,7 +247,9 @@ the same rename with the registered namespace `/Z2UI5/` on every push to
 the slashes of a namespace as `#`. `z2ui5_cl_ui5_client` becomes
 `/z2ui5/cl_ui5_client` and the ICF node moves to `/sap/bc/z2ui5/ui5`. The
 `/Z2UI5/` installation and the original cannot be installed in the same system:
-the two share the ICF node `/sap/bc/z2ui5`.
+the two share the ICF node `/sap/bc/z2ui5`. The installation, with the
+namespace entry and its repair license, is on
+[Namespace /Z2UI5/](/configuration/namespace).
 
 **Rename the add-ons with the same name.** An add-on with a `build-rename`
 workflow of its own, such as custom-controls, renames every reference to
