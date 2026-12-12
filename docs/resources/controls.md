@@ -93,7 +93,7 @@ No events of its own.
 
 ## `z2ui5:ExcelBridge`
 
-Bridge between an abap2UI5 app and the Excel workbook it runs next to, for an app shown in the task pane of an Excel add-in.
+OBSOLETE: replaced by z2ui5_cci.cc.ExcelBridge of abap2UI5-addons/custom-controls (same properties and events, change the namespace; #3201) - kept for backward compatibility, leaves the core in a later release.
 
 Module `z2ui5.cc.ExcelBridge` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/ExcelBridge.js)). Extends `sap.ui.core.Control`.
 
@@ -244,7 +244,7 @@ Module `z2ui5.cc.MultiInputExt` ([source](https://github.com/abap2UI5/abap2UI5/b
 
 ## `z2ui5:NativeBridgeScan`
 
-Scan button for an app running inside the abap2UI5 native mobile shell (abap2UI5-addons/embed-mobile).
+OBSOLETE: replaced by z2ui5_cci.cc.NativeBridgeScan of abap2UI5-addons/custom-controls (same properties and events, change the namespace; #3201) - kept for backward compatibility, leaves the core in a later release.
 
 Module `z2ui5.cc.NativeBridgeScan` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/NativeBridgeScan.js)). Extends `sap.ui.core.Control`.
 
