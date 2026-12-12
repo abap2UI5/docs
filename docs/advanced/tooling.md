@@ -220,13 +220,13 @@ codebase that already exists.
 
 [**abap2UI5/headless-frontend**](https://github.com/abap2UI5/headless-frontend)
 — an abap2UI5 app's whole conversation with the outside world is one JSON
-request in and one JSON response out. `z2ui5_cl_frontend_simulator` plays the
+request in and one JSON response out. `z2ui5_cl_frontend_sim` plays the
 browser's side of that conversation inside ABAP. It builds the request the UI5
 frontend builds, hands it to the framework and replays the response. All of that
 happens in the same session, in the same call stack, in a plain ABAP Unit test.
 
 ```abap
-DATA(sim) = z2ui5_cl_frontend_simulator=>start( `Z2UI5_CL_FRONTEND_SIM_EXAMPLE` ).
+DATA(sim) = z2ui5_cl_frontend_sim=>start( `Z2UI5_CL_FRONTEND_EXAMPLE` ).
 
 sim->set_value( name = `MV_NAME` value = `World` ).
 sim->click( `GREET` ).
@@ -249,12 +249,13 @@ covered.
 by Playwright. It covers the whole roundtrip without the browser, and your own
 bugs are not in the browser. Install it with abapGit next to the framework.
 
-The framework itself brings a harness of the same kind, `z2ui5_cl_ui5_test`:
-`start( )`, `set_model( )`, `event( )`, `timer( )` and `leave( )` drive the
-app through the real framework, `view_xml( )`, `model( )` and `messages( )`
-read what the browser would show, and nothing else has to be installed.
-[Step 12](/tutorials/step-12#testing-the-roundtrip) of the walkthrough shows it
-in a project.
+An app instance the test prepared - a local test class, or an app given a
+constructor parameter - starts with `start_instance( NEW zcl_my_app( ) )`
+instead of a class name. [Step 12](/tutorials/step-12#testing-the-roundtrip)
+of the walkthrough shows such a test in a project. The simulator needs
+abap2UI5 1.152.0 or later. It is the test harness for abap2UI5 apps: the
+core's own `z2ui5_cl_ui5_test` is deprecated in its favor
+([Deprecations](/resources/deprecations#ui5-test)).
 
 ## 7. Agent add-on: apps operated by agents in the system
 

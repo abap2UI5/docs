@@ -46,9 +46,12 @@ What it cannot decide it leaves alone and reports, so a run is safe to repeat.
 
 The released version is **1.152.0**. An entry marked *next release* is already
 on `main` but not in a release yet - it matters if you pull `main`, and it
-tells you what is coming if you do not. One entry is *next release*:
-[windowed tables](#windowed-tables), removed on `main` and listed under
-1.153.0.
+tells you what is coming if you do not. Four entries are *next release*,
+all listed under 1.153.0: [windowed tables](#windowed-tables), removed on
+`main`, and three deprecations that still compile - the
+[app test harness](#ui5-test) `z2ui5_cl_ui5_test`, the
+[Excel and scan controls](#bridge-controls) and the
+[outbound HTTP client](#http-client) of `z2ui5_cl_ui5_util_http`.
 
 The rule behind the statuses: **deprecate first, remove in a later release.**
 The deprecating release marks the name obsolete in the code, lists it here and
@@ -74,6 +77,9 @@ as data, for tools:
 |---|---|---|
 | `window_bind_tab( )` | `_bind( )` on the rows on screen, and an event that reads the next page - see [Paging in the App](../cookbook/model/tables#paging-in-the-app) | **removed**, 1.153.0 |
 | the types and the constant of a window request: `ty_s_window_request`, `cs_window_reason`, `ty_t_bind_tab_sort`, `ty_t_bind_tab_filter` | nothing - they go with `window_bind_tab( )` | **removed**, 1.153.0 |
+| `z2ui5_cl_ui5_test` | `z2ui5_cl_frontend_sim` of [headless-frontend](https://github.com/abap2UI5/headless-frontend), installed with abapGit next to abap2UI5 - see [App test harness](#ui5-test) | 1.153.0 |
+| the custom controls `z2ui5.cc.ExcelBridge` and `z2ui5.cc.NativeBridgeScan` | `z2ui5_cci.cc.ExcelBridge` / `z2ui5_cci.cc.NativeBridgeScan` of [custom-controls](https://github.com/abap2UI5-addons/custom-controls) - same properties and events, a new namespace - see [Excel and scan controls](#bridge-controls) | 1.153.0 |
+| the outbound HTTP client of `z2ui5_cl_ui5_util_http`: `client_create( )`, `client_call( )`, `client_request( )` | a client of your own (`cl_http_client`, `cl_web_http_client_manager`), or the same methods of [abap-util](https://github.com/abap-util/technical-api) or [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) - see [Outbound HTTP client](#http-client) | 1.153.0 |
 | `window_bind_tab( t_sort = … t_filter = … )` | `window_bind_tab( val total event )` - the app loads, sorts and filters on the event | **removed**, 1.151.0 |
 | `window_get_row( )` | the index of the row on screen is its index in the table | **removed**, 1.151.0 |
 | `cs_event-offline_queue` | delete the call - an event without a network ends in the error dialog with *Retry* | **removed**, 1.151.0 |
@@ -120,11 +126,139 @@ as data, for tools:
 
 ## Still in the core: compiles {#obsolete-still-compiles}
 
-Marked obsolete in `z2ui5_if_client`, still shipped and still evaluated. Code
-that uses one of these activates on 1.151.0 with nothing else installed.
+Marked obsolete in the code, still shipped and still working. Code that uses
+one of these activates on 1.152.0 with nothing else installed. Each entry
+names the issue that tracks it; the removal comes in a later release, and only
+once what that issue lists is done.
 
-Nothing is in this state on `main` right now: the last entry,
-[`_event_client( )`](#event-client), was removed with 1.152.0.
+Three entries are in this state on `main`, all deprecated with the next
+release, 1.153.0.
+
+### App test harness: `z2ui5_cl_ui5_test` → headless-frontend {#ui5-test}
+
+*Next release* - deprecated on `main`
+([#3185](https://github.com/abap2UI5/abap2UI5/issues/3185)), released since
+1.151.0 and still part of `src/02`. The core is to carry no test tooling of
+its own: driving an app from ABAP Unit is the job of
+[abap2UI5/headless-frontend](https://github.com/abap2UI5/headless-frontend),
+installed with abapGit next to abap2UI5 (1.152.0 or later). Its
+`z2ui5_cl_frontend_sim` plays the browser's side of the protocol and runs
+every roundtrip through the released `z2ui5_cl_ui5_headless`.
+
+```abap
+" old
+DATA(test) = z2ui5_cl_ui5_test=>start( NEW zcl_my_app( ) ).
+test->set_model( path = `/NAME` val = `World` ).
+test->event( `POST` ).
+DATA(messages) = test->messages( ).
+cl_abap_unit_assert=>assert_equals( exp = `Hello World`
+                                    act = messages[ 1 ]-text ).
+
+" new
+DATA(sim) = z2ui5_cl_frontend_sim=>start_instance( NEW zcl_my_app( ) ).
+sim->set_value( name = `NAME` value = `World` ).
+sim->click( `POST` ).
+DATA(messages) = sim->get_messages( ).
+cl_abap_unit_assert=>assert_equals( exp = `Hello World`
+                                    act = messages[ 1 ]-text ).
+```
+
+| `z2ui5_cl_ui5_test` | `z2ui5_cl_frontend_sim` |
+|---|---|
+| `start( NEW zcl_app( ) )` | `start_instance( NEW zcl_app( ) )`, or `start( )` with the class name |
+| `set_model( path = … val = … )` | `set_value( name = … value = … )`; `set_json( )`, `set_bool( )`, `set_cell( )` and `set_row( )` for a value that is not text |
+| `event( )` | `click( )` |
+| `view_xml( )`, `popup_xml( )`, `popover_xml( )`, `nest_xml( )` | `get_view( )` (optionally with a `layer`), `get_popup( )`, `get_popover( )`, `get_layers( )` |
+| `model( )` | `get_model( )`, `get_value( )` |
+| `messages( )`, `actions( )` | `get_messages( )`, `get_actions( )` |
+| `restore( )` | `resume( )` with the draft id, the state and `refresh` |
+| `app( )` | `get_app( )` answers the class name - the instance itself has no counterpart yet |
+
+Two differences to watch while moving a test over. `set_model( )` and
+`model( )` take a binding path with table rows counted from 0
+(`/MT_TAB/0/NAME`); `get_value( )` counts rows from 1, as `set_cell( )`
+does (`MT_TAB/1/NAME`). And `z2ui5_cl_ui5_test` keeps its drafts in memory,
+while the simulator's roundtrips write them into the draft table, as a browser
+session does - a test class that drives it says `RISK LEVEL DANGEROUS`.
+
+Not in the simulator yet: `start_called( )` (an app as the target of a
+`nav_app_call( )`), `nav_called( )` and `nav_left( )`, reading the app
+instance through `app( )`, and a `timer( )` that fires the armed timer by
+itself - the simulator sends a tick as `click( )` with the event and
+`timer = abap_true`. A test that needs one of the others stays on
+`z2ui5_cl_ui5_test` until it is there; the class is not removed before then.
+
+### `z2ui5.cc.ExcelBridge` and `z2ui5.cc.NativeBridgeScan` → custom-controls {#bridge-controls}
+
+*Next release* - deprecated on `main`
+([#3201](https://github.com/abap2UI5/abap2UI5/issues/3201)), still served by
+1.152.0. Each of the two works only next to one addon - `ExcelBridge` in the
+task pane of [embed-excel](https://github.com/abap2UI5-addons/embed-excel),
+`NativeBridgeScan` in the shell of
+[embed-mobile](https://github.com/abap2UI5-addons/embed-mobile) - and the core
+is to carry no control that needs a particular addon.
+[abap2UI5-addons/custom-controls](https://github.com/abap2UI5-addons/custom-controls)
+takes both over under its namespace `z2ui5_cci.cc`, with the same properties
+and events and the same behavior outside the add-in or the shell (an
+invisible placeholder). The core serves them from the addon's classes
+(`?z2ui5-bundle=cci`), so no BSP is needed.
+
+Install custom-controls with abapGit next to abap2UI5 and change the
+namespace:
+
+```xml
+<!-- old -->
+<mvc:View xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:z2ui5="z2ui5.cc">
+    <z2ui5:ExcelBridge id="excel" rows="{/MT_ROWS}"/>
+    <z2ui5:NativeBridgeScan value="{/MV_CODE}"/>
+</mvc:View>
+
+<!-- new -->
+<mvc:View xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:cci="z2ui5_cci.cc">
+    <cci:ExcelBridge id="excel" rows="{/MT_ROWS}"/>
+    <cci:NativeBridgeScan value="{/MV_CODE}"/>
+</mvc:View>
+```
+
+With the view builder the same two changes are the `xmlns:` attribute on the
+root, ``a( n = `xmlns:cci` v = `z2ui5_cci.cc` )``, and the `ns` of the
+control, ``ns = `cci` ``. Nothing else in the view or the app changes.
+
+### The outbound HTTP client of `z2ui5_cl_ui5_util_http` {#http-client}
+
+*Next release* - deprecated on `main`
+([#3202](https://github.com/abap2UI5/abap2UI5/issues/3202)), still in
+1.152.0. `client_create( )`, `client_call( )` and `client_request( )`, with
+their helpers, are the outbound half of the class. The framework never sends
+an outbound request itself; the methods came in for the language model
+providers, which left the core with 1.151.0. The class is not released API
+(it is in `src/00`, not `src/02`), but its comment offered these methods to
+app code, so they go through a deprecation release.
+
+What to call instead:
+
+- A client of your own: `cl_http_client` on Standard ABAP,
+  `cl_web_http_client_manager` on ABAP Cloud.
+- Or the same methods with the same signatures from
+  [abap-util](https://github.com/abap-util/technical-api)
+  (`zabaputil_cl_util_util_http`, the original this class is copied from) or
+  from [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit)
+  (`z2ui5_cl_utk_util_http`).
+
+```abap
+" old
+DATA(response) = z2ui5_cl_ui5_util_http=>client_call( method = `GET`
+                                                     url    = lv_url ).
+
+" new - the same call from ui-toolkit
+DATA(response) = z2ui5_cl_utk_util_http=>client_call( method = `GET`
+                                                     url    = lv_url ).
+```
+
+The server half of the class stays: `factory( )`, `factory_cloud( )`,
+`get_req_info( )`, `get_header_field( )`, `set_cdata( )`,
+`set_header_field( )`, `set_status( )`, the cookies and
+`set_session_stateful( )` - the connector addons use it.
 
 ## Moved to abap2UI5-ext: compiles with it installed {#moved-to-abap2ui5-ext}
 

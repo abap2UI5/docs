@@ -7,7 +7,7 @@ description: The custom controls abap2UI5 ships under the z2ui5 namespace - ever
 
 Besides the UI5 library controls, a view can use the controls the abap2UI5
 frontend ships itself: a camera, a file upload, the device position, a
-WebSocket, the Excel bridge, a dirty flag. Each is a UI5 control under the
+WebSocket, a dirty flag. Each is a UI5 control under the
 module namespace `z2ui5.cc`, so a view declares the namespace once and
 writes the control like any other:
 
@@ -33,6 +33,11 @@ does and when to use it is on the cookbook page its section links. This page
 control's own metadata on the framework's `main` branch by
 `npm run generate:controls`, and `check:controls` holds it fresh. Edit the
 intro, never the block.
+
+Two controls in the list, `ExcelBridge` and `NativeBridgeScan`, are
+deprecated: their successors are in
+[custom-controls](https://github.com/abap2UI5-addons/custom-controls)
+([Deprecations](/resources/deprecations#bridge-controls)).
 
 How to write a control of your own, and ship it with an app, is on
 [Custom Controls](/advanced/extensibility/custom_control) under
@@ -243,7 +248,7 @@ Scan button for an app running inside the abap2UI5 native mobile shell (abap2UI5
 
 Module `z2ui5.cc.NativeBridgeScan` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/NativeBridgeScan.js)). Extends `sap.ui.core.Control`.
 
-Used on [Barcode Scanning](/cookbook/device_capabilities/barcode_scanning), [Native Mobile Shell](/integration/mobile_shell).
+Used on [Native Mobile Shell](/integration/mobile_shell).
 
 | Property | Type | Default |
 |---|---|---|
