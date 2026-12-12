@@ -17,7 +17,7 @@ pages that cover each step in detail.
 | install it | [Installation](#installation) |
 | write the handler | [The Handler](#the-handler) |
 | know why the page loads UI5 from ui5.sap.com | [The UI5 Bootstrap](#the-ui5-bootstrap) |
-| call an external service, a language model | [Outbound HTTP](#outbound-http) |
+| call an external service | [Outbound HTTP](#outbound-http) |
 | know what does not work there | [What Is Not Available](#what-is-not-available) |
 | put an app in front of business users | [Launchpad and Work Zone](#launchpad-and-work-zone) |
 
@@ -42,12 +42,10 @@ released CDS view, not on a classic table.
 The framework is one code base for both. Where the two differ it asks
 `z2ui5_cl_ui5_util_context=>check_abap_cloud( )`, which answers `abap_true`
 when the classic table `T100` cannot be described by RTTI - which is the case
-under ABAP for Cloud Development. Four things depend on the answer:
+under ABAP for Cloud Development. Three things depend on the answer:
 
 - **The default bootstrap** of the user exit: `ui5.sap.com` instead of
   `sdk.openui5.org` ([below](#the-ui5-bootstrap)).
-- **The outbound HTTP client**: `CL_WEB_HTTP_CLIENT_MANAGER` instead of
-  `CL_HTTP_CLIENT` ([below](#outbound-http)).
 - **Finding the classes of an installation**: the user exit and the
   [roundtrip monitor](/configuration/monitoring#the-roundtrip-monitor) are
   found as implementations of an interface, through the XCO library
@@ -131,21 +129,24 @@ a custom theme on another host ([Theme](/configuration/setup/theme)).
 
 ## Outbound HTTP
 
-The framework's outbound HTTP - `z2ui5_cl_ui5_util_http`, which the
-[HTTP connector](https://github.com/abap2UI5-addons/connector-http) calls -
-uses `CL_WEB_HTTP_CLIENT_MANAGER` on ABAP Cloud. The
-`destination` parameter is read in three ways:
+The framework sends no outbound request of its own. An app that calls another
+service creates its client with the released `cl_web_http_client_manager`,
+from a destination `cl_http_destination_provider` builds in one of three ways:
 
-| `destination` | What the framework creates |
+| Destination from | Method of `cl_http_destination_provider` |
 | --- | --- |
-| empty | a destination from the URL itself - the host then needs an outbound communication arrangement |
-| `SCENARIO/SERVICE_ID` or `SCENARIO/SERVICE_ID/COMM_SYSTEM` | a destination from a communication arrangement - the slash tells it apart |
-| any other name | a destination of the BTP destination service, used as the system, not as the user in front of the screen |
+| the URL itself | `create_by_url( )` - the host then needs an outbound communication arrangement |
+| a communication arrangement | `create_by_comm_arrangement( )` with the scenario, the service id and optionally the communication system |
+| a destination of the BTP destination service | `create_by_cloud_destination( )`, with an authentication mode that says whether the destination's own logon or the user in front of the screen is sent |
 
-The key, the model and the endpoint come from the app; nothing is written
-into the framework. A request that could not be sent, or got no answer in
-time, can be retried on ABAP Cloud as on Standard ABAP; a missing or forbidden
-destination cannot ([Release Notes](/resources/changelog#_1-149-0)).
+[abap-util](https://github.com/abap-util/technical-api) and
+[ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) carry
+`client_call( )` and `client_request( )`, which pick the client by platform -
+`cl_http_client` on Standard ABAP, `cl_web_http_client_manager` on ABAP Cloud -
+and read a destination name in those three ways - a destination of the
+destination service with its own logon, not as the user in front of the
+screen. The copy of them in the core
+is deprecated ([Deprecations](/resources/deprecations#http-client)).
 
 ## What Is Not Available
 

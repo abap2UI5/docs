@@ -11,6 +11,13 @@
       "since": "1.153.0"
     },
     {
+      "name": "z2ui5_cl_ui5_test",
+      "kind": "class",
+      "status": "deprecated",
+      "replacement": "z2ui5_cl_frontend_sim of headless-frontend (https://github.com/abap2UI5/headless-frontend), installed with abapGit next to abap2UI5 - see App test harness (https://abap2ui5.github.io/docs/resources/deprecations#ui5-test)",
+      "since": "1.153.0"
+    },
+    {
       "name": "t_sort",
       "kind": "parameter",
       "of": "window_bind_tab",

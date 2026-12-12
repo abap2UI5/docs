@@ -50,13 +50,15 @@ falls back to what the browser can do.
 
 ## Scanning From ABAP
 
-The framework ships the custom control `z2ui5.cc.NativeBridgeScan` for the
-scanner: a button that calls the shell's scanner, writes the result into its
-bound `value` and fires `OnScan`; a canceled or failed scan fires
+The custom control `NativeBridgeScan` of
+[custom-controls](https://github.com/abap2UI5-addons/custom-controls)
+(`z2ui5_cci.cc.NativeBridgeScan`, installed with abapGit next to abap2UI5) is
+made for the scanner: a button that calls the shell's scanner, writes the result
+into its bound `value` and fires `OnScan`; a canceled or failed scan fires
 `OnError`. Outside the shell it renders an invisible placeholder, so the same
-view runs unchanged in a browser - `showInBrowser` shows the button anyway,
-and a press then fires `OnError`. The control ships with abap2UI5 1.147.0
-and later.
+view runs unchanged in a browser - `showInBrowser` shows the button anyway, and
+a press then fires `OnError`. The core's own `z2ui5.cc.NativeBridgeScan` is
+deprecated ([Deprecations](/resources/deprecations#bridge-controls)).
 
 The sample app in the repository's `abap/src` is the worked example.
 

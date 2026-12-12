@@ -64,7 +64,7 @@ This feature needs SAPUI5 - OpenUI5 does not ship the barcode scanner.
 
 ## Native Mobile Shell
 
-Inside the [native mobile shell](/integration/mobile_shell), the framework's own `z2ui5:NativeBridgeScan` control calls the phone's scanner through the shell's bridge and hands the code back in `OnScan`. In a plain browser it renders nothing, so the same view runs in both places. The control and the shell are described on that page.
+Inside the [native mobile shell](/integration/mobile_shell), the `NativeBridgeScan` control of [custom-controls](https://github.com/abap2UI5-addons/custom-controls) (`z2ui5_cci.cc.NativeBridgeScan`) calls the phone's scanner through the shell's bridge and hands the code back in `OnScan`. In a plain browser it renders nothing, so the same view runs in both places. The control and the shell are described on that page.
 
 ## Focus Handling
 Most scanner devices emulate a keyboard. In that case, add an input field and move the focus from the backend — the scanned data flows into the input as if typed. After each Enter key press, the handler fires the `set_focus` frontend action for the next field:
