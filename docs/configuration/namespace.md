@@ -132,13 +132,6 @@ add-on that builds on another one, such as the apps on
 [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit), needs that one
 from its namespace branch too.
 
-### Everything in One Pull
-
-[abap2UI5/distributions](https://github.com/abap2UI5/distributions) holds the
-framework and three add-ons in one repository, already renamed. Its branches
-`#z2ui5#-standard` and `#z2ui5#-cloud` are the same `/Z2UI5/` installation
-in a single pull; the namespace entry of step 1 is needed for them as well.
-
 ## One or the Other
 
 The `/Z2UI5/` installation and the original cannot be installed in the same
