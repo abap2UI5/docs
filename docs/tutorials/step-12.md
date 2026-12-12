@@ -371,33 +371,73 @@ view from the builder chain and validates it against UI5. The
 
 The tests above stop at the class on purpose: they call the data methods and
 never go through `main( )`. A test can also cover the whole user session: the
-typed value, the event, the framework's dispatch, the draft. The framework
-brings a harness for that, `z2ui5_cl_ui5_test`. It drives the app through the
-real framework, one roundtrip per call, without a browser, HTTP or a test
-double of the client:
+typed value, the event, the framework's dispatch, the draft, the popup.
+[abap2UI5/headless-frontend](https://github.com/abap2UI5/headless-frontend)
+brings the tool for that, `z2ui5_cl_frontend_sim`. It plays the browser's side
+of the protocol inside ABAP and drives the app through the real framework, one
+roundtrip per call, without a browser, HTTP or a test double of the client.
+Install it with abapGit next to abap2UI5 (1.152.0 or later), like the
+framework itself. The test goes into the same *Test Classes* include, in a
+class of its own:
 
 ```abap
-  METHOD search_by_supplier.
+CLASS ltcl_walkthrough_roundtrip DEFINITION FINAL
+  FOR TESTING RISK LEVEL DANGEROUS DURATION SHORT.
 
-    DATA(test) = z2ui5_cl_ui5_test=>start( NEW zcl_app_walkthrough( ) ).
-    test->set_model( path = `/S_SEARCH/SUPPLIER` val = `Green Growers` ).
-    test->event( `READ` ).
+  PRIVATE SECTION.
+    METHODS edit_delivery_date FOR TESTING.
 
-    DATA(cut) = CAST zcl_app_walkthrough( test->app( ) ).
+ENDCLASS.
+
+CLASS ltcl_walkthrough_roundtrip IMPLEMENTATION.
+
+  METHOD edit_delivery_date.
+
+    DATA(sim) = z2ui5_cl_frontend_sim=>start_instance( NEW zcl_app_walkthrough( ) ).
+
+    sim->set_value( name = `S_SEARCH/SUPPLIER` value = `Green Growers` ).
+    sim->click( `READ` ).
     cl_abap_unit_assert=>assert_equals(
-        act = lines( cut->t_invoices )
-        exp = 2 ).
+        act = sim->get_value( `T_INVOICES/1/PRODUCT` )
+        exp = `Milk` ).
+
+    sim->click( event = `EDIT` t_arg = VALUE #( ( `Milk` ) ) ).
+    sim->set_value( name = `S_EDIT/DELIVERY_DATE` value = `2026-09-01` ).
+    sim->click( `SAVE` ).
+
+    DATA(messages) = sim->get_messages( only_last = abap_true ).
+    cl_abap_unit_assert=>assert_equals(
+        act = messages[ 1 ]-text
+        exp = `Milk updated.` ).
+    cl_abap_unit_assert=>assert_initial( sim->get_popup( ) ).
+    cl_abap_unit_assert=>assert_equals(
+        act = sim->get_value( `T_INVOICES/1/DELIVERY_DATE` )
+        exp = `2026-09-01` ).
 
   ENDMETHOD.
+
+ENDCLASS.
 ```
 
-`start( )` is the first roundtrip, `set_model( )` is what the user types into
-the bound control, written as the binding path, and `event( )` is a press of a
-control wired with `_event( )`. Every roundtrip saves the app as a draft and
-the next one restores it from there, so `app( )` answers the instance of the
-last roundtrip - read it again after every step. `view_xml( )`,
-`popup_xml( )`, `model( )` and `messages( )` read what the browser would show.
-The drafts stay in memory; nothing reaches the draft table.
+`start_instance( )` is the first roundtrip, run on the instance the test
+created. `set_value( )` is what the user types into a bound control, named by
+its model path, and `click( )` is a press of a control wired with `_event( )` -
+`t_arg` carries what the `arg` of `EDIT` would send, here the product of the
+row. The value typed after `EDIT` goes into the popup, because the popup is
+the layer on top, and `SAVE` is fired from there.
+
+The test holds no instance after the start: every roundtrip saves the app as a
+draft and the next one restores it from there, as in the browser. So it
+asserts on what the browser would show. `get_value( )` reads the model the
+screen holds, table rows counted from 1, and `get_messages( )` the toasts and
+message boxes; `get_view( )` and `get_popup( )` answer the XML of the open
+views, and `cl_abap_unit_assert=>assert_initial( sim->check_view( ) )` after a
+step checks them against the rules UI5 would refuse.
+
+Unlike the unit tests above, these roundtrips write their drafts into the draft
+table, as a browser session does - which is why the class is its own and says
+`RISK LEVEL DANGEROUS`. The drafts expire like every other
+([Draft Table Growth](/configuration/sizing#draft-table-growth)).
 
 ## What to Take Away
 

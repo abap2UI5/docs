@@ -7,15 +7,19 @@ description: abap2UI5 apps in the task pane of Microsoft Excel with the Excel Ad
 An abap2UI5 app can run in the task pane of Excel, the panel on the right of
 the workbook, and it can read and write that workbook. The app stays an ABAP
 class: it puts an ABAP table into a sheet, or takes the cells the user has
-selected back into the app, with the custom control `z2ui5.cc.ExcelBridge`.
+selected back into the app, with the custom control `ExcelBridge` of
+[custom-controls](https://github.com/abap2UI5-addons/custom-controls)
+(`z2ui5_cci.cc.ExcelBridge`).
 The Excel Add-in around it is [`abap2UI5-addons/embed-excel`](https://github.com/abap2UI5-addons/embed-excel):
 a host page you pull into your system with abapGit, and a manifest that tells
 Excel where it is.
 
 ::: info Preview — proof of concept
 The add-in is checked by CI against a stand-in for Office.js, and nobody has
-run it in a real Excel yet. `z2ui5.cc.ExcelBridge` ships with abap2UI5
-1.147.0 and later.
+run it in a real Excel yet. The control comes with
+[custom-controls](https://github.com/abap2UI5-addons/custom-controls),
+installed next to abap2UI5; the core's own `z2ui5.cc.ExcelBridge` is
+deprecated ([Deprecations](/resources/deprecations#bridge-controls)).
 :::
 
 ## How It Works
@@ -28,10 +32,11 @@ Excel ── task pane
           ├─ Office.js              from Microsoft's CDN
           ├─ UI5                    the system's own
           └─ z2ui5.embed.Container  the abap2UI5 app, embedded
-                │  GET  /sap/bc/z2ui5?z2ui5-bundle   the abap2UI5 frontend
-                │  POST /sap/bc/z2ui5                the roundtrips
+                │  GET  /sap/bc/z2ui5?z2ui5-bundle       the abap2UI5 frontend
+                │  GET  /sap/bc/z2ui5?z2ui5-bundle=cci   the custom controls
+                │  POST /sap/bc/z2ui5                    the roundtrips
                 ▼
-              your app ── z2ui5.cc.ExcelBridge ── the workbook
+              your app ── z2ui5_cci.cc.ExcelBridge ── the workbook
 ```
 
 Office.js only works in the top page of the task pane, and abap2UI5's own
@@ -39,7 +44,7 @@ page neither loads foreign scripts nor lets itself be framed. So the add-in
 brings a page of its own: it loads Office.js and embeds the abap2UI5 app with
 the [embed control](/advanced/fiori), the same one a Fiori elements page
 uses. The app then runs in the same window as Office.js, which is what lets
-`z2ui5.cc.ExcelBridge` reach the workbook.
+`ExcelBridge` reach the workbook.
 
 The host page and the abap2UI5 service share one origin, because abap2UI5
 refuses a request from another one. That is why the page is a BSP of the same
@@ -48,8 +53,10 @@ proxy that puts both under one host.
 
 ## Requirements
 
-- **abap2UI5 with `z2ui5.cc.ExcelBridge`** - see the note above. The embed
-  control itself needs 1.145.0 or later.
+- **abap2UI5 1.145.0 or later** for the embed control, and
+  **[custom-controls](https://github.com/abap2UI5-addons/custom-controls)**
+  next to it for `ExcelBridge` - its README names the abap2UI5 release it
+  needs.
 - **UI5 1.71 or later** on the system. The host page asks for the theme
   `sap_horizon`, which needs UI5 1.102; below that, write the manifest with
   `--theme sap_fiori_3`.
@@ -131,8 +138,9 @@ two things that do not matter on the desktop decide there:
 ## Apps That Use the Workbook
 
 Any abap2UI5 app runs in the task pane. To talk to the workbook, the view
-carries a `z2ui5.cc.ExcelBridge` (it renders nothing), with an `id` and the
-bindings it works with:
+declares the namespace `z2ui5_cci.cc` (`xmlns:cci="z2ui5_cci.cc"`) and carries
+a `cci:ExcelBridge` (it renders nothing), with an `id` and the bindings it
+works with:
 
 | Property | |
 |---|---|
@@ -176,7 +184,7 @@ selection* switch.
 
 ## Word, PowerPoint, Outlook
 
-The add-in is built for Excel, and `z2ui5.cc.ExcelBridge` speaks to Excel
+The add-in is built for Excel, and `ExcelBridge` speaks to Excel
 only. The approach itself - a host page with Office.js and the embed control
 - would carry an abap2UI5 app into the task pane of Word, PowerPoint or
 Outlook as well, with a manifest for that host and without access to the
