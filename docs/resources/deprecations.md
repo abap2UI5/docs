@@ -172,7 +172,11 @@ cl_abap_unit_assert=>assert_equals( exp = `Hello World`
 | `model( )` | `get_model( )`, `get_value( )` |
 | `messages( )`, `actions( )` | `get_messages( )`, `get_actions( )` |
 | `restore( )` | `resume( )` with the draft id, the state and `refresh` |
-| `app( )` | `get_app( )` answers the class name - the instance itself has no counterpart yet |
+| `app( )` | `get_app_instance( )`; `get_app( )` answers the class name |
+| `start_called( NEW zcl_app( ) )` | `start_called( NEW zcl_app( ) )` - the app is the target of a `nav_app_call( )` |
+| `nav_called( )`, `nav_left( )` | `get_nav_called( )`, `get_nav_left( )` |
+| `timer( )`, `timer_event( )` | `tick( )`, `get_timer( )-event` |
+| `leave( )` | `leave( )` |
 
 Two differences to watch while moving a test over. `set_model( )` and
 `model( )` take a binding path with table rows counted from 0
@@ -181,12 +185,12 @@ does (`MT_TAB/1/NAME`). And `z2ui5_cl_ui5_test` keeps its drafts in memory,
 while the simulator's roundtrips write them into the draft table, as a browser
 session does - a test class that drives it says `RISK LEVEL DANGEROUS`.
 
-Not in the simulator yet: `start_called( )` (an app as the target of a
-`nav_app_call( )`), `nav_called( )` and `nav_left( )`, reading the app
-instance through `app( )`, and a `timer( )` that fires the armed timer by
-itself - the simulator sends a tick as `click( )` with the event and
-`timer = abap_true`. A test that needs one of the others stays on
-`z2ui5_cl_ui5_test` until it is there; the class is not removed before then.
+One answer differs: `get_nav_left( )` after an app left back to an app of
+the test's own (not one started with `start_called( )`) returns the app that
+left as it answered its previous roundtrip, so a change its `main( )` made
+right before `nav_app_leave( )` is missing for a draft-based app. A test that
+reads exactly that stays on `z2ui5_cl_ui5_test` for now; the class is not
+removed before the simulator can answer it.
 
 ### `z2ui5.cc.ExcelBridge` and `z2ui5.cc.NativeBridgeScan` → custom-controls {#bridge-controls}
 
