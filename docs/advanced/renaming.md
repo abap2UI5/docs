@@ -258,6 +258,23 @@ that name. The renamed endpoint asks for the community controls under its own
 prefix as well: `zmyui5_cl_cci_bundle` in `ZMYUI5`, `/ca2ui5/cl_cci_bundle` in
 `/CA2UI5/`.
 
+**The samples rename with the same name, too.** The three sample
+repositories - [samples](https://github.com/abap2UI5/samples),
+[samples-controls](https://github.com/abap2UI5/samples-controls) and
+[samples-stack](https://github.com/abap2UI5/samples-stack) - have the same
+`build-rename` workflow: start it in your fork of each with the name you gave
+abap2UI5, and its branch `rename_<name>` runs on that renamed installation.
+Their `/Z2UI5/` branches are built on every push, like the framework's.
+samples and samples-controls are renamed whole - the sample that starts its
+sub-apps by class name included, since abaplint renames the names in string
+literals as well. samples-stack leaves its RAP, AMC/APC and MIME packages
+out, and each run lists them with the reason: the rename script does not hand
+the object types they hold - CDS entities, behavior and service definitions,
+push and messaging channels, MIME objects - to abaplint yet, and the database
+tables of the RAP packages have 16 characters already, the most a table name
+may have, so a renamed name would not fit. The rest of samples-stack is in the
+branch, renamed.
+
 To upgrade an installation later, sync your fork with upstream and re-run the
 workflow with the same name. The branches are updated to the current state;
 nothing is pushed when there are no content changes. Then pull again with

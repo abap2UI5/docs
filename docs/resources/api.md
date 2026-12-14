@@ -381,15 +381,15 @@ Returns `REF TO z2ui5_if_app`.
 
 ### `app_state_set_active`
 
-The app-state hash: while active, the URL carries the id of the CURRENT app state (`#/z2ui5-xapp-state=<id>`), advanced on every roundtrip - a reload or a bookmark restores the exact state (the draft the framework persists anyway is the state container, nothing extra is stored). A draft belongs to the user who created it and lives a few hours: opened by another user, or once it expired, the link starts fresh with a toast saying so. abap_false switches the URL tracking off again. Mutually exclusive with hash_routing and hash_attach_changed - each claims the whole app hash.
+The app state in the URL: while active, the URL carries the id of the CURRENT app state, advanced on every roundtrip - a reload or a bookmark restores the exact state (the draft the framework persists anyway is the state container, nothing extra is stored). It is hash routing in mode cs_nav_mode-keep - the URL is the route `#/app/<CLASS>/<DRAFT>` - with one addition: the drafts of the app are kept until they expire, because any URL it showed may be a bookmark. A draft belongs to the user who created it and lives a few hours: opened by another user, or once it expired, the link starts fresh with a toast saying so. abap_false switches routing off again (cs_nav_mode-default). Links of the former format `#/z2ui5-xapp-state=<id>` (up to 1.152.0) start the app fresh. Mutually exclusive with hash_attach_changed - both claim the whole app hash.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `val` | `abap_bool` | `abap_true` | abap_true (the default) switches the tracking on, abap_false switches it off. |
+| `val` | `abap_bool` | `abap_true` | abap_true (the default) switches it on, abap_false switches it off. |
 
 ### `app_state_get_href`
 
-The absolute URL of the CURRENT app state - the link that restores exactly this roundtrip's state for the same user while its draft lives (see app_state_set_active - another user starts fresh), FLP-safe: the shell hash of the page survives in the link, so it lands in this app instead of on the launchpad home page. Composed from the browser's own location (origin/pathname/search ride with the requests) plus this response's draft id. The app owns the string: copy it with cs_event-clipboard_copy, show it in an Input, mail it, render it as a QR code.
+The absolute URL of the CURRENT app state - the link that restores exactly this roundtrip's state for the same user while its draft lives (see app_state_set_active - another user starts fresh). It is the KEEP route of this app and draft, `#/app/<CLASS>/<DRAFT>`, and works whether or not the app routes itself. FLP-safe: the shell hash of the page survives in the link, so it lands in this app instead of on the launchpad home page. Composed from the browser's own location (origin/pathname/search ride with the requests) plus this response's draft id. The app owns the string: copy it with cs_event-clipboard_copy, show it in an Input, mail it, render it as a QR code.
 
 Returns `string`.
 
@@ -558,7 +558,7 @@ about the device, `cs_nav_mode` the routing modes.
 
 ### `cs_nav_mode`
 
-Hash-based app routing modes, switched on with follow_up_action( cs_event-hash_routing ), the mode as its t_arg. The mode decides how much of the running app the URL hash carries, and therefore what the browser Back/Forward buttons (and a reload / bookmark) restore: default - no routing: the hash is left untouched. Back/Forward leave the abap2UI5 page (framework default). fresh   - route '#/app/&lt;CLASS>' (class only): Back/Forward/reload/bookmark start the app FRESH (a clean instance, no preserved input). keep    - route '#/app/&lt;CLASS>/&lt;DRAFT>' (class + server draft): the exact preserved state is restored (all user input), falling back to a fresh start once the draft has expired.
+Hash-based app routing modes, switched on with follow_up_action( cs_event-hash_routing ), the mode as its t_arg. The mode decides how much of the running app the URL hash carries, and therefore what the browser Back/Forward buttons (and a reload / bookmark) restore: default - no routing: the hash is left untouched. Back/Forward leave the abap2UI5 page (framework default). fresh   - route '#/app/&lt;CLASS>' (class only): Back/Forward/reload/bookmark start the app FRESH (a clean instance, no preserved input). keep    - route '#/app/&lt;CLASS>/&lt;DRAFT>' (class + server draft): the exact preserved state is restored (all user input), falling back to a fresh start once the draft has expired. app_state_set_active( ) switches this mode on as well.
 
 | Constant | Value |
 |---|---|
