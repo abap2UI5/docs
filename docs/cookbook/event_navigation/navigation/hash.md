@@ -16,7 +16,7 @@ page is about:
 |---|---|---|
 | **the framework's router** | `cs_event-hash_routing` | `#/app/<CLASS>` — one route per app on the stack |
 | **your app** | `cs_event-hash_attach_changed` | whatever you write with `hash_set( )` — `#/detail`, a state of your own naming |
-| **the app state** | `client->app_state_set_active( )` | the id of the current state — see [App State](/cookbook/event_navigation/navigation/app_state) |
+| **the app state** | `client->app_state_set_active( )` | `#/app/<CLASS>/<DRAFT>` — the router in mode `keep`, its drafts kept until they expire; see [App State](/cookbook/event_navigation/navigation/app_state) |
 
 They are not additive: each writes the same hash, so a second one turned on
 takes the first one's meaning away. Decide once, per app.
@@ -214,8 +214,9 @@ All three write the same hash, so the question is only who should own it:
 - **screens inside one app** — `cs_event-hash_attach_changed` plus
   `hash_set( )` / `hash_replace( )` / `cs_event-hash_back`. The framework stays
   out of the way and the hash means whatever you decide it means.
-- **one link that restores exactly this screen** — neither; that is
-  [App State](/cookbook/event_navigation/navigation/app_state), and it claims the hash too.
+- **one link that restores exactly this screen** — the router in mode `keep`,
+  through [App State](/cookbook/event_navigation/navigation/app_state), which
+  also keeps every app draft the URL showed until it expires.
 
 Prefer routing for app-to-app navigation, and the app-owned hash for
 fine-grained in-app states.
