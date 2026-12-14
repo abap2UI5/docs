@@ -264,21 +264,19 @@ repositories - [samples](https://github.com/abap2UI5/samples),
 [samples-stack](https://github.com/abap2UI5/samples-stack) - have the same
 `build-rename` workflow: start it in your fork of each with the name you gave
 abap2UI5, and its branch `rename_<name>` runs on that renamed installation.
-Their `/Z2UI5/` branches are built on every push, like the framework's. Two
-parts are not in a renamed branch yet, and each run lists them with the reason:
+Their `/Z2UI5/` branches are built on every push, like the framework's.
+samples and samples-controls are renamed whole - the sample that starts its
+sub-apps by class name included, since abaplint renames the names in string
+literals as well. samples-stack leaves two kinds of package out, and each run
+lists them with the reason:
 
-- **samples:** `z2ui5_cl_smp_app_104` starts its two sub-apps by class name, in
-  a string literal - the dynamic call is what the sample teaches. The rename
-  leaves the literals as they are, so in a renamed installation the sample
-  opens, but its two sub-apps do not start.
-- **samples-stack:** the packages that need an object type abaplint cannot
-  rename yet are left out - RAP and the business events (CDS entities,
-  behavior definitions, service definition and binding, event binding), the
-  AMC/APC sample (push channel, messaging channel and their authorization
-  defaults) and the MIME sample. The rest of the corpus is in the branch,
-  renamed.
+- **RAP:** abaplint renames the CDS entities, behavior and service objects,
+  but the database tables of these packages have 16 characters already, the
+  most a table name may have, so a renamed name does not fit.
+- **AMC/APC:** the authorization defaults of the push channel get their name
+  from the system, so no rename can give them one.
 
-samples-controls is renamed whole.
+The rest of samples-stack is in the branch, renamed.
 
 To upgrade an installation later, sync your fork with upstream and re-run the
 workflow with the same name. The branches are updated to the current state;
