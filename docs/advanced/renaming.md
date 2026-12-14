@@ -267,16 +267,13 @@ abap2UI5, and its branch `rename_<name>` runs on that renamed installation.
 Their `/Z2UI5/` branches are built on every push, like the framework's.
 samples and samples-controls are renamed whole - the sample that starts its
 sub-apps by class name included, since abaplint renames the names in string
-literals as well. samples-stack leaves two kinds of package out, and each run
-lists them with the reason:
-
-- **RAP:** abaplint renames the CDS entities, behavior and service objects,
-  but the database tables of these packages have 16 characters already, the
-  most a table name may have, so a renamed name does not fit.
-- **AMC/APC:** the authorization defaults of the push channel get their name
-  from the system, so no rename can give them one.
-
-The rest of samples-stack is in the branch, renamed.
+literals as well. samples-stack leaves its RAP, AMC/APC and MIME packages
+out, and each run lists them with the reason: the rename script does not hand
+the object types they hold - CDS entities, behavior and service definitions,
+push and messaging channels, MIME objects - to abaplint yet, and the database
+tables of the RAP packages have 16 characters already, the most a table name
+may have, so a renamed name would not fit. The rest of samples-stack is in the
+branch, renamed.
 
 To upgrade an installation later, sync your fork with upstream and re-run the
 workflow with the same name. The branches are updated to the current state;
