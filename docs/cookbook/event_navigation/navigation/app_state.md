@@ -36,8 +36,8 @@ again.
 An example URL: <br>
 `.../sap/bc/z2ui5?sap-client=001&app_start=z2ui5_cl_smp_app_004#/app/Z2UI5_CL_SMP_APP_004/024251849E5A1EDFB1DAE2C97C8CE8C2`
 
-Links of the former format, `#/z2ui5-xapp-state=<id>`, are still restored, and
-the app goes on with the route.
+A link of the former format, `#/z2ui5-xapp-state=<id>`, is read no more and
+starts the app fresh.
 
 **Nothing extra is stored for this.** The framework already saves the app
 draft between two roundtrips, as
