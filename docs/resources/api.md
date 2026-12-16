@@ -429,7 +429,7 @@ One start parameter of the page, by name - whichever way the app was started: st
 
 1. the URL query (get( )-s_config-search), including what the launchpad packs into `sap-startup-params`; 2. the launchpad startupParameters (get( )-t_comp_params - the first value of a parameter with several); 3. the query of the launchpad intent in the URL hash - the part in front of `&/` (the app's own route behind it is not read).
 
-The name is matched without regard to case (`LGN`, `lgn` and `Lgn` are one parameter); the value comes back exactly as the source carries it - not upper-cased, and in the URL not percent-decoded. Empty when no source has the parameter. Meant for main( ) of the first app; it stays readable on every later roundtrip and in every app the user navigates to, since the parameters belong to the page.
+The name is matched without regard to case (`LGN`, `lgn` and `Lgn` are one parameter); the value comes back exactly as the source carries it - not upper-cased, and in the URL not percent-decoded. Empty when no source has the parameter. Meant for main( ) of the first app; it stays readable on every later roundtrip and in every app the user navigates to, since the parameters belong to the page. An app embedded in a page it does not own (a host that did not hand it the page, ownsPage) has no URL of its own: only the startupParameters its host passes (the embed control's params) answer there.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
