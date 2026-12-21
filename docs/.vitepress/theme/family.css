@@ -1,4 +1,4 @@
-/* Shared audience switch. Each site ships its own copy. */
+/* Shared project navigation. Each site ships its own copy. */
 .family-switch {
   display: flex;
   align-items: center;
@@ -75,13 +75,14 @@
   color: inherit;
   text-decoration: none;
 }
-.family-panel a:first-child { margin-bottom: 10px; position: relative; }
-.family-panel a:first-child::after {
+.family-panel a:is(:first-child, :nth-child(4), :nth-child(6)) { margin-bottom: 10px; position: relative; }
+.family-panel a:is(:first-child, :nth-child(4), :nth-child(6))::after {
   content: "";
   position: absolute;
   inset: auto 7px -6px;
   border-bottom: 1px solid var(--family-line);
 }
+.family-panel a[target="_blank"]::after { content: "↗"; margin-left: auto; }
 .family-panel a:hover, .family-panel a:focus-visible,
 .family-panel a[aria-current] {
   color: var(--family-red);
