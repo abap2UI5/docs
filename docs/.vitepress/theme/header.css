@@ -1,0 +1,51 @@
+/* Fit the theme's search, version menu and display controls into the family bar.
+   Leave the article sidebar, local navigation and mobile screen to VitePress. */
+.VPNav .VPNavBar {
+  --family-ink: var(--vp-c-text-1);
+  --family-red: var(--vp-c-brand-1);
+  --family-bg: var(--vp-c-bg);
+  --family-line: var(--vp-c-divider);
+  background: var(--vp-c-bg);
+  box-shadow: 0 1px var(--vp-c-divider);
+}
+.VPNav .VPNavBar .wrapper { padding: 0; }
+.VPNav .VPNavBar .container { width: min(91%, 1140px); max-width: none; }
+.VPNav .VPNavBar .container > .title {
+  position: static;
+  width: auto;
+  padding: 0;
+}
+.VPNav .VPNavBar .container > .content { padding: 0; min-width: 0; }
+.VPNav .VPNavBar .content-body { background: transparent; gap: 0; }
+.VPNav .VPNavBarTitle .title {
+  border: 0;
+  font: 750 19px/1.5 Inter, system-ui, sans-serif;
+  letter-spacing: -.7px;
+}
+.VPNav .VPNavBarTitle .logo { height: 30px; width: 30px; margin-right: 10px; }
+.VPNav .VPNavBar .search { flex: none; padding: 0; order: 1; }
+.VPNav .VPNavBar .search .DocSearch-Button {
+  padding: 0;
+  width: 36px;
+  justify-content: center;
+  background: transparent;
+}
+.VPNav .VPNavBar .DocSearch-Button-Placeholder,
+.VPNav .VPNavBar .DocSearch-Button-Keys { display: none; }
+.VPNav .VPNavBar .social-links, .VPNav .VPNavBar .extra,
+.VPNav .VPNavBar .hamburger { order: 2; }
+.VPNav .VPNavBar .divider { display: none; }
+@media (max-width: 959px) {
+  .VPNav .VPNavBar .content-body > :is(.menu, .extra, .appearance, .social-links) { display: none; }
+  .VPNav .VPNavBar .hamburger { display: flex; }
+  .VPNav .VPNavScreen { display: block; }
+}
+@media (max-width: 600px) {
+  .VPNav .VPNavBarTitle .title { font-size: 16px; }
+  .VPNav .VPNavBarTitle .logo { height: 25px; width: 25px; margin-right: 6px; }
+  .VPNav .VPNavBar .hamburger { width: 36px; margin-right: -8px; }
+}
+@media (max-width: 375px) {
+  .VPNav .VPNavBar .search .DocSearch-Button { width: 26px; }
+  .VPNav .family-switch::before { margin: 0 5px; }
+}
