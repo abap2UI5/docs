@@ -23,6 +23,17 @@ export default defineConfig({
       tableScroll(md);
       playgroundButton(md);
       codeTitle(md);
+      // Keep tool links inside the current tab and bypass the docs router.
+      const renderLink = md.renderer.rules.link_open;
+      md.renderer.rules.link_open = (tokens, index, ...args) => {
+        const link = tokens[index];
+        const href = link.attrGet("href") || "";
+        if (/^https:\/\/abap2ui5\.github\.io\/browser-(playground|layout-editor)\//.test(href)
+            && !link.attrGet("target") && link.attrIndex("download") < 0) {
+          link.attrSet("target", "_self");
+        }
+        return renderLink(tokens, index, ...args);
+      };
     },
   },
   lastUpdated: {

@@ -1,0 +1,99 @@
+/* Shared project navigation. Each site ships its own copy. */
+.family-switch {
+  display: flex;
+  align-items: center;
+  height: 64px;
+  margin-right: auto;
+  color: var(--family-ink);
+  font: 650 15px/1.5 Inter, system-ui, sans-serif;
+  white-space: nowrap;
+}
+.family-switch::before {
+  content: "/";
+  margin: 0 20px;
+  color: #aab4c3;
+  font-size: 21px;
+  font-weight: 380;
+}
+.family-switch > button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.family-switch > button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--family-red);
+}
+.family-switch svg, .family-bar svg {
+  display: block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.family-switch > button svg { width: 16px; height: 16px; }
+.family-switch:has(:popover-open) > button svg { transform: rotate(180deg); }
+.family-switch:has(:popover-open) > button,
+.family-switch > button:hover { color: var(--family-red); }
+.family-panel {
+  position: fixed;
+  inset: 72px auto auto max(16px, calc((100% - 1140px) / 2 + 157px), calc(4.5% + 157px));
+  margin: 0;
+  padding: 7px;
+  width: min(244px, calc(100vw - 32px));
+  max-height: calc(100dvh - 88px);
+  overflow: auto;
+  color: var(--family-ink);
+  background: var(--family-bg);
+  border: 1px solid var(--family-line);
+  border-radius: 14px;
+  box-shadow: 0 14px 36px #101b3324, 0 2px 6px #101b3309;
+  font: 550 14px/1.5 Inter, system-ui, sans-serif;
+}
+.family-panel a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.family-panel a:is(:first-child, :nth-child(4), :nth-child(6)) { margin-bottom: 10px; position: relative; }
+.family-panel a:is(:first-child, :nth-child(4), :nth-child(6))::after {
+  content: "";
+  position: absolute;
+  inset: auto 7px -6px;
+  border-bottom: 1px solid var(--family-line);
+}
+.family-panel a:hover, .family-panel a:focus-visible,
+.family-panel a[aria-current] {
+  color: var(--family-red);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.family-panel a[aria-current] { font-weight: 650; }
+.family-panel svg { width: 18px; height: 18px; }
+.family-panel svg:last-child:not(:first-child) { margin-left: auto; }
+.family-switch :focus-visible { outline: 2px solid var(--family-red); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .family-switch { font-size: 13px; }
+  .family-switch::before { margin: 0 9px; font-size: 16px; }
+  .family-switch > button { gap: 3px; }
+  .family-panel { left: 4.5%; }
+}

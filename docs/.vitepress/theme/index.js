@@ -1,21 +1,24 @@
 // https://vitepress.dev/guide/custom-theme
 //
-// THE DEFAULT THEME, AS IT COMES. The bar, the search, the sidebar, the
-// outline and the home page are VitePress's own, so the manual reads like
-// every other VitePress site a developer already knows. What this repository
-// adds is the family's red (style.css) and the Run button under a runnable
-// ABAP example (playground.js) - nothing else.
-//
+// Keep VitePress navigation and local search. The audience switch lives
+// outside the linked logo, in the first slot of the navigation content.
 // Without its fonts: the theme's own fonts.css brings all fourteen Inter
 // subsets; this site serves the two Latin subsets it needs from
 // docs/public/fonts/ instead (style.css). Same typeface, fewer files.
 import DefaultTheme from 'vitepress/theme-without-fonts'
+import { h } from 'vue'
+import AudienceSwitch from './AudienceSwitch.vue'
 import './style.css'
+import './family.css'
+import './header.css'
 import { setUpPlayground } from './playground.js'
 
 /** @type {import('vitepress').Theme} */
 export default {
   extends: DefaultTheme,
+  Layout: () => h(DefaultTheme.Layout, null, {
+    'nav-bar-content-before': () => h(AudienceSwitch)
+  }),
 
   enhanceApp({ router }) {
     if (import.meta.env.SSR) return
