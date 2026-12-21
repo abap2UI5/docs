@@ -82,7 +82,6 @@
   inset: auto 7px -6px;
   border-bottom: 1px solid var(--family-line);
 }
-.family-panel a[target="_blank"]::after { content: "↗"; margin-left: auto; }
 .family-panel a:hover, .family-panel a:focus-visible,
 .family-panel a[aria-current] {
   color: var(--family-red);
