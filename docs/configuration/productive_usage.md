@@ -108,7 +108,7 @@ blocked script names the directive of the policy that refused it.
 
 | Object | What it is | Where it comes from |
 |---|---|---|
-| The framework package and its sub-packages | `src/00` external libraries, `src/01` the engine and the embedded frontend, `src/02` the released API, `src/03` the ICF node, its handler and the BSP | an abapGit pull of a [release tag](https://github.com/abap2UI5/abap2UI5/releases/), on ABAP Cloud of the branch `cloud` |
+| The framework package and its sub-packages | `src/00` external libraries, `src/01` the engine and the embedded frontend, `src/02` the released API, `src/03` the ICF node, its handler and the BSP | an abapGit pull of a [release tag](https://github.com/abap2UI5/abap2UI5/releases/), on ABAP Cloud the tag `X.Y.Z-cloud` |
 | Table `Z2UI5_T_01` | the table of the app drafts: the saved app instance between two roundtrips, client-dependent, one row per roundtrip | part of the package (`src/01/01`) |
 | An HTTP handler class and an ICF node | the node `/sap/bc/z2ui5` with its handler `z2ui5_cl_ui5_icf_handler`, or a class of yours calling `z2ui5_cl_ui5_http_handler=>run( )`, entered in the handler list of a node in `SICF` | part of the package (`src/03`, from 1.151.0 on), or created on each system - see the [Quickstart](/get_started/quickstart#a-node-of-your-own) |
 | A user exit class | a class of yours implementing `z2ui5_if_ui5_exit`, in a package of your own; it carries the production settings above | your package - see [User Exits](/advanced/extensibility/user_exits) |

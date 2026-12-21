@@ -54,26 +54,29 @@ all.** On an older system, or for anything you will keep, pull a release tag:
 | --- | --- |
 | ABAP 7.50 or newer, on premise or private cloud | The newest release tag, `X.Y.Z` |
 | ABAP 7.02 to 7.4x | The same release with the suffix `-702`, `X.Y.Z-702` |
-| BTP ABAP Environment or S/4 Public Cloud | The branch `cloud`, with abapGit for Eclipse |
+| BTP ABAP Environment or S/4 Public Cloud | The same release with the suffix `-cloud`, `X.Y.Z-cloud`, with abapGit for Eclipse |
 
 `X.Y.Z` is the number of the newest release. It is the version shown in the
-menu at the top of this page. The branch `cloud` has no tags of its own: it is
-generated from `main` on every push.
+menu at the top of this page. Every release is these three tags with the same
+number; the `-cloud` tag exists from 1.153.0 on.
 
 ::: details How to choose a tag, and why
 The newest release is at the top of the
 [releases page](https://github.com/abap2UI5/abap2UI5/releases/). Every release
-appears there twice, once with the suffix `-702` and once without. GitHub marks
-one of the two as *Latest*; that is only the one published last, not a newer
-version.
+appears there three times: without a suffix, with `-702` and with `-cloud`.
+GitHub marks one of them as *Latest*; that is only the one it treats as the
+newest, not a newer version.
 
 In abapGit a tag is chosen on the repository's page: *Branch* → *Switch* →
 *Tags*. You can also type the tag into the *Branch* field of the online
 repository.
 
 The `-702` tag is a downported build of the same release, with the same
-features: see [Downporting](/advanced/downporting). Why a tag and not `main`
-for a productive system: see [Versioning](/configuration/versioning) and
+features: see [Downporting](/advanced/downporting). The `-cloud` tag is the
+same release built for ABAP Cloud, with the HTTP service in place of the ICF
+node: see [Deployment Scenarios](/configuration/installation#frontend-branches).
+Why a tag and not `main` for a productive system: see
+[Versioning](/configuration/versioning) and
 [Go-Live Checklist](/configuration/productive_usage). The cloud systems have a
 page of their own: [S/4 Public Cloud](/configuration/s4_public_cloud).
 :::
@@ -85,7 +88,7 @@ from an earlier release, so some class names differ from today's.*
 
 ::: details ABAP Cloud
 On BTP ABAP Environment and S/4 Public Cloud, use abapGit for Eclipse (ADT),
-pull the branch `cloud` and mass-activate the pulled objects afterwards. The
+pull the tag `X.Y.Z-cloud` and mass-activate the pulled objects afterwards. The
 [S/4 Public Cloud](/configuration/s4_public_cloud) page shows every step with a
 screenshot, including the two link choices that cannot be changed later.
 
@@ -96,8 +99,8 @@ One pull is a running installation: besides the framework it brings the ICF
 node `/sap/bc/z2ui5` with its handler class `z2ui5_cl_ui5_icf_handler`, and
 the BSP `Z2UI5` for the [Fiori Launchpad](/configuration/launchpad#installation).
 The node serves the UI5 frontend itself, so there is no separate frontend to
-deploy. On ABAP Cloud the branch `cloud` brings the HTTP service `Z2UI5` in
-place of the node.
+deploy. On ABAP Cloud the tag `X.Y.Z-cloud` brings the HTTP service `Z2UI5`
+in place of the node.
 
 ## 2. Activate the HTTP Service
 

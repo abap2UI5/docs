@@ -12,14 +12,15 @@ page is the list of what has a successor, the
 
 ## Release Tags
 
-A release is two tags pushed together: `X.Y.Z` on `main` and `X.Y.Z-702` on
-the downported branch. The tag is the only thing in the repository that does
-not move - `main` is pulled by abapGit as it is on the day, the `702` branch is
-rebuilt from `main` whenever the ABAP sources change. An installation reads
-its own release from the constant `z2ui5_if_app=>version`, which abapGit shows
-and the delivered frontend is stamped with. The branch `cloud`, abap2UI5 for
-ABAP Cloud, is generated from `main` on every push and carries no tags. What
-each branch carries is on
+A release is three tags with the same number: `X.Y.Z` on `main`, `X.Y.Z-702`
+on the downported branch `702` and `X.Y.Z-cloud` on the branch `cloud`,
+abap2UI5 for ABAP Cloud. The `-cloud` tag exists from 1.153.0 on; before it,
+ABAP Cloud had the branch only. The tag is the only thing in the repository
+that does not move - `main` is pulled by abapGit as it is on the day, the `702`
+branch is rebuilt from `main` whenever the ABAP sources change, the branch
+`cloud` on every push. An installation reads its own release from the constant
+`z2ui5_if_app=>version`, which abapGit shows and the delivered frontend is
+stamped with. What each branch carries is on
 [Deployment Scenarios](/configuration/installation#frontend-branches).
 
 There is no fixed cadence. In 2026 the changelog lists eleven releases, from
@@ -101,9 +102,9 @@ it rewrites the mechanical part and reports the rest.
 3. **Pull the tag** on the development system: in abapGit, switch the
    repository to the new tag and pull. Pull a tag, not `main` - `main` may
    carry an API no release has yet. Which tag belongs to which system
-   (`X.Y.Z`, or `X.Y.Z-702` below 7.50) is the table in the
+   (`X.Y.Z`, `X.Y.Z-702` below 7.50, `X.Y.Z-cloud` on ABAP Cloud) is the
+   table in the
    [Quickstart](/get_started/quickstart#_1-install-the-framework-via-abapgit).
-   On ABAP Cloud pull the branch `cloud` again instead.
    A system that uses the legacy objects pulls
    [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) in the same step.
 4. **Nothing else to pull for the frontend.** It is embedded in the package

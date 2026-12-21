@@ -61,8 +61,8 @@ The steps, in order - each one is shown with screenshots on
 [S/4 Public Cloud](/configuration/s4_public_cloud), which covers the BTP ABAP
 Environment as well:
 
-1. **Pull with abapGit for Eclipse.** Pull the branch `cloud` of abap2UI5
-   into a package of your own - not a release tag
+1. **Pull with abapGit for Eclipse.** Pull the release tag `X.Y.Z-cloud` of
+   abap2UI5 into a package of your own - not the tag `X.Y.Z` without a suffix
    ([Deployment Scenarios](/configuration/installation#frontend-branches)
    says what each branch carries). Folder logic `PREFIX`, and a
    short package name: the sub-packages are derived from it, and a package
@@ -214,7 +214,7 @@ the HTTP service and a connector app forwards to it
   ([Monitoring](/configuration/monitoring#housekeeping-as-a-job)).
 - **Compression.** On ABAP Cloud the platform compresses the responses
   ([Basis Runbook](/configuration/runbook#icm-http)).
-- **Upgrades.** Pull the branch `cloud` again with abapGit for Eclipse and
+- **Upgrades.** Pull the next `X.Y.Z-cloud` tag with abapGit for Eclipse and
   activate what arrives inactive; the deployed app loads the frontend from the
   HTTP service and needs no new deployment
   ([Versioning, Upgrade](/configuration/versioning#how-to-upgrade)).

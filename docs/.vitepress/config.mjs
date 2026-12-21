@@ -230,7 +230,7 @@ export default defineConfig({
       { text: "Cookbook", link: "/cookbook/", activeMatch: "^/cookbook/" },
       { text: "API", link: "/resources/api", activeMatch: "^/resources/" },
       {
-        text: "1.152.0",
+        text: "1.153.0",
         items: [
           { text: "Release notes", link: "/resources/changelog" },
           { text: "Support", link: "/resources/support" },

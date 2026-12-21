@@ -7,6 +7,27 @@ description: The abap2UI5 release notes - every release with its changes, newest
 See [Deprecations](/resources/deprecations) for what is superseded but still
 shipping, and for the full removal list with migration notes.
 
+## 1.153.0
+2026-12-21
+- Releases: every release is three tags - `X.Y.Z`, `X.Y.Z-702` for 7.02 to 7.4x and, new, `X.Y.Z-cloud` for ABAP Cloud ([Quickstart](/get_started/quickstart#_1-install-the-framework-via-abapgit))
+- Content density: `follow_up_action( val = client->cs_event-set_content_density t_arg = VALUE #( ( `cozy` ) ) )` switches the page between compact and cozy, the touch size a handheld scanner needs
+- `z2ui5_if_ui5_monitor`: the roundtrip carries the request and response bodies (`body_request`, `body_response`), so a recorder needs no line in the HTTP handler
+- `check_hide_error_details` of the user exit reaches the frontend: the error dialog shows one plain sentence with Retry and Restart, and the developer tools stay closed. Where a Retry is offered it is the primary action of the dialog
+- Routing: the app state is KEEP routing - the URL of `app_state_set_active( )` is `#/app/<CLASS>/<DRAFT>`; a link of the former format starts the app fresh
+- Embedding: an app embedded without `ownsPage` no longer sends the host page's URL; a renamed installation gets a UI5 namespace of its own
+- Performance: a bound `SORTED` or `HASHED` table of flat rows is serialized directly, model roundtrips scan less, bulk table edits, clipboard copies and restored filters need less JavaScript, and every page loads about 17 KB less
+- Binding: row edits of a bound `SORTED` table keep the order, invalid dates and times and texts longer than their field are refused and listed in `t_model_skipped`, values behind a bound reference reach the browser; apps with a typed data reference run on a system again
+- Roundtrip and frontend: a stateful session survives `nav_app_call( )`, a failed stateful roundtrip is rolled back; fixes for `FileUploader`, message boxes, keyboard shortcuts, Ctrl+C on tables without bound items and a click during a view rebuild
+- `@abap2ui5/node-runtime`: `registerClass( )` and `outside( )` for hosts
+
+**Deprecated** - still shipped, removed in a later release ([Deprecations](/resources/deprecations))
+- `z2ui5_cl_ui5_test` - use `z2ui5_cl_frontend_sim` of [headless-frontend](https://github.com/abap2UI5/headless-frontend)
+- `z2ui5.cc.ExcelBridge` and `z2ui5.cc.NativeBridgeScan` - use `z2ui5_cci.cc.*` of [custom-controls](https://github.com/abap2UI5-addons/custom-controls)
+- the outbound HTTP client of `z2ui5_cl_ui5_util_http` - use a client of your own
+
+**Removed**
+- BREAKING: windowed tables - `window_bind_tab( )` and its types are gone; bind the rows on screen with `_bind( )` and page in the app ([Paging in the App](/cookbook/model/tables#paging-in-the-app))
+
 ## 1.152.0
 2026-12-01
 - `z2ui5_cl_ui5_headless`: one roundtrip without HTTP - `request( )` takes the JSON the frontend sends and answers the response JSON; an instance keeps a stateful app like a browser tab

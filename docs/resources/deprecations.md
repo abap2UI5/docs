@@ -44,13 +44,12 @@ What it cannot decide it leaves alone and reports, so a run is safe to repeat.
 
 ## Version status
 
-The released version is **1.152.0**. An entry marked *next release* is already
+The released version is **1.153.0**. An entry marked *next release* is already
 on `main` but not in a release yet - it matters if you pull `main`, and it
-tells you what is coming if you do not. Four entries are *next release*,
-all listed under 1.153.0: [windowed tables](#windowed-tables), removed on
-`main`, and three deprecations that still compile - the
-[app test harness](#ui5-test) `z2ui5_cl_ui5_test`, the
-[Excel and scan controls](#bridge-controls) and the
+tells you what is coming if you do not. No entry is *next release* right now.
+1.153.0 removed [windowed tables](#windowed-tables) and deprecated three names
+that still compile - the [app test harness](#ui5-test) `z2ui5_cl_ui5_test`,
+the [Excel and scan controls](#bridge-controls) and the
 [outbound HTTP client](#http-client) of `z2ui5_cl_ui5_util_http`.
 
 The rule behind the statuses: **deprecate first, remove in a later release.**
@@ -127,12 +126,11 @@ as data, for tools:
 ## Still in the core: compiles {#obsolete-still-compiles}
 
 Marked obsolete in the code, still shipped and still working. Code that uses
-one of these activates on 1.152.0 with nothing else installed. Each entry
+one of these activates on 1.153.0 with nothing else installed. Each entry
 names the issue that tracks it; the removal comes in a later release, and only
 once what that issue lists is done.
 
-Three entries are in this state on `main`, all deprecated with the next
-release, 1.153.0.
+Three entries are in this state, all deprecated with 1.153.0.
 
 ### App test harness: `z2ui5_cl_ui5_test` → headless-frontend {#ui5-test}
 

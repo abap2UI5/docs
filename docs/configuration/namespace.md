@@ -55,7 +55,7 @@ slashes of a namespace as `#`, so the branch names carry `#z2ui5#`:
 |---|---|---|
 | ABAP 7.50 or newer, on premise or private cloud | `standard-#z2ui5#` | the release tag `X.Y.Z` |
 | ABAP 7.02 to 7.4x | `702-#z2ui5#` | the release tag `X.Y.Z-702` |
-| BTP ABAP Environment or S/4 Public Cloud | `cloud-#z2ui5#` | the branch `cloud` |
+| BTP ABAP Environment or S/4 Public Cloud | `cloud-#z2ui5#` | the release tag `X.Y.Z-cloud` |
 
 In abapGit: *New Online*, the repository URL
 `https://github.com/abap2UI5/abap2UI5`, then *Branch* → *Switch* and the
