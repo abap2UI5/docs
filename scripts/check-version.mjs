@@ -41,11 +41,12 @@ import { strict } from './lib/skip.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const API = 'https://api.github.com/repos/abap2UI5/abap2UI5/releases/latest';
 
-/* The framework publishes each release twice: `1.143.0` and, minutes later,
- * `1.143.0-702` - the same code downported for NetWeaver 7.02, shipped as its
- * own repository. So `releases/latest` answers `1.143.0-702` for most of the
- * time after a release, and it is not a different version: it is the same
- * version of a second distribution, and the documentation names the version.
+/* The framework publishes each release three times: `1.153.0`, `1.153.0-702`
+ * (the same code downported for NetWeaver 7.02) and, from 1.153.0 on,
+ * `1.153.0-cloud` (the same code built for ABAP Cloud). So `releases/latest`
+ * can answer a suffixed tag, and it is not a different version: it is the
+ * same version of another distribution, and the documentation names the
+ * version.
  *
  * Found by running this gate rather than by reasoning about it - the first run
  * against the real API failed on a repository that had just been corrected. */
@@ -103,7 +104,7 @@ for (const f of found) console.log(`  ${f.version}  ${f.file} — ${f.what}`);
 console.log(
   latest
     ? `newest release of abap2UI5/abap2UI5: ${latest}`
-      + (tag === latest ? '' : `  (tag ${tag} — the 7.02 downport of the same version)`)
+      + (tag === latest ? '' : `  (tag ${tag} — another distribution of the same version)`)
     : `could NOT reach the release API (${why}) — the three places were checked\n`
       + '  against each other only. Whether they match the actual release is UNVERIFIED.',
 );

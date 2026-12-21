@@ -15,7 +15,7 @@ steps:
 
 ## 1. Install abap2UI5 with abapGit
 
-S/4 Public Cloud supports only the ADT abapGit version. Use the standard installation process with [abapGit for Eclipse](https://eclipse.abapgit.org/), and pull the branch `cloud` of abap2UI5. abapGit reads its `src/` folder, which holds only what ABAP Cloud can import: classes, interfaces, one table, the HTTP service of step 3 and the IAM objects of step 5. A release tag `X.Y.Z` is not for these systems. What each branch carries, and why the branch `cloud` has no release tags, is on [Deployment Scenarios](/configuration/installation#frontend-branches).
+S/4 Public Cloud supports only the ADT abapGit version. Use the standard installation process with [abapGit for Eclipse](https://eclipse.abapgit.org/), and pull the release tag `X.Y.Z-cloud` of abap2UI5. abapGit reads its `src/` folder, which holds only what ABAP Cloud can import: classes, interfaces, one table, the HTTP service of step 3 and the IAM objects of step 5. A release tag `X.Y.Z` without a suffix is not for these systems. What each branch and tag carries is on [Deployment Scenarios](/configuration/installation#frontend-branches).
 
 ::: warning **Two choices you cannot change later without relinking**
 **Folder logic must be `PREFIX`.** It is what `.abapgit.xml` declares, and the repository's package tree is built for it.

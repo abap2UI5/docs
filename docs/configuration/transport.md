@@ -31,8 +31,8 @@ the objects by transport.*
 
 Pull the framework as a release tag: the one the
 [Quickstart](/get_started/quickstart#_1-install-the-framework-via-abapgit) table
-names for the system - on ABAP Cloud, which has no tags of its own, the branch
-`cloud`. Use the folder logic `PREFIX` that its `.abapgit.xml`
+names for the system - on ABAP Cloud the tag `X.Y.Z-cloud`. Use the folder
+logic `PREFIX` that its `.abapgit.xml`
 declares. The sub-package names are derived from the root package you pick. A
 package name is capped at 30 characters, so a long root name leaves the deeper
 ones no room. [S/4 Public Cloud](/configuration/s4_public_cloud) shows the
