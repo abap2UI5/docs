@@ -28,8 +28,7 @@ description: One ABAP class is one UI5 app - no JavaScript, no OData, no fronten
 # table, the example's bullets and the AI section each used to carry their own
 # copy of "no JavaScript, no OData service, no frontend project" - four times on
 # one page, and the reader who needed it had it after the first. It lives in the
-# tagline now, and nowhere else. abapGit is the same story: the tagline and the
-# second button say it, so no card says it again.
+# tagline now, and nowhere else.
 #
 # AND EVERY CARD IS ONE SHORT PARAGRAPH OF PLAIN TEXT. They used to be
 # two or three paragraphs each - the enterprise card alone ran to 120 words -
@@ -50,9 +49,7 @@ description: One ABAP class is one UI5 app - no JavaScript, no OData, no fronten
 # person who approves abap2UI5 - what it can build, how it compares with RAP,
 # freestyle UI5 and commercial platforms, what it costs, who runs it - is a
 # site of its own (https://abap2ui5.github.io/docs-manager/, abap2UI5/docs-manager).
-# This page argues none of that a second time: the hero's second button and
-# the last tile hand that reader over, once each, and every claim on a card
-# links a page of the manual.
+# This page argues none of that a second time: the last tile links to that site.
 #
 # THE THREE TILES ARE TASKS, NOT PLACES. They used to say Documentation,
 # Samples, Playground - the same three words, in the same order, with the
@@ -99,45 +96,21 @@ description: One ABAP class is one UI5 app - no JavaScript, no OData, no fronten
 # NO LAST LINE OF LINKS. GitHub and LinkedIn are the two marks at the end of
 # the bar on every page, as on every VitePress site.
 hero:
-  # The default theme's hero: the name in the accent, the claim under it.
-  name: abap2UI5
-  text: Build UI5 Apps Purely in ABAP
-  # ONE PARAGRAPH, NO HARD BREAK. The `\n` that used to stand after "no
-  # frontend project." broke the tagline at a point the line length had nothing
-  # to do with, so the first line stopped two words short of the measure and
-  # the second started under a ragged edge. Two sentences that belong together
-  # wrap where the column says they wrap.
-  # THREE "no"s. There were four - "no RAP" stood between them - and a list of
-  # negatives stops being read at the third. RAP has its own sentence in the
-  # Integration card, where the point is that the two work side by side.
-  # THE INSTALL PATH IS IN THE FIRST SCREEN. "Install with abapGit" is the
-  # second sentence: one tool, no project to set up, and the reader knows how
-  # it gets onto a system before reading anything else. The price has its own
-  # card below, and the tiles that used to repeat abapGit sit under the
-  # example now, so the word stands once above the fold.
-  tagline: "One ABAP class is one UI5 app — no JavaScript, no OData, no frontend project. Install with abapGit, and it runs on anything from NetWeaver 7.02 to ABAP Cloud."
+  text: "Build UI5 apps<br>purely in <span>ABAP</span>"
+  tagline: "abap2UI5 is an open-source framework for building UI5 apps in a single ABAP class. No JavaScript, OData or separate frontend project required."
   image:
     src: /logo-hero.webp
     alt: abap2UI5 Logo
     width: 200px
     height: 200px
-  # Two buttons. The accent one opens the playground: the one thing a
-  # developer who arrived here can DO in the next ten seconds, with nothing
-  # installed - the bar names the place and the example below runs on this
-  # page, but neither is a call to action in the first screen, and a first
-  # screen with no primary action reads as a brochure. Same tab (target
-  # _self), like every other way into the neighbouring site. The outlined
-  # one opens "In a Nutshell", the technical picture of how the framework
-  # works. The page for the person who approves abap2UI5 is the last tile,
-  # not a button: this page is the developer's.
   actions:
     - theme: brand
-      text: Try it in the playground
+      text: Try the playground
       link: https://abap2ui5.github.io/browser-playground/
       target: _self
     - theme: alt
-      text: See how it works
-      link: /get_started/about
+      text: Install with abapGit
+      link: /get_started/quickstart
 
 # Four things to do next, each on the page for it. The bar names the
 # places; these name the tasks (see THE THREE TILES ARE TASKS above). The

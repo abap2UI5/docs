@@ -1,0 +1,70 @@
+/* Match the project homepage while keeping VitePress's logo and page layout. */
+.VPHomeHero {
+  --home-ink: #0f172a;
+  --home-muted: #5b6474;
+  --home-line: #e2e6ec;
+  font-feature-settings: "cv11", "ss01";
+}
+.dark .VPHomeHero {
+  --home-ink: #f1f4f9;
+  --home-muted: #9aa4b5;
+  --home-line: #475569;
+}
+.VPHomeHero .heading .text {
+  color: var(--home-ink);
+  font-size: clamp(44px, 4.92vw, 68px);
+  font-weight: 780;
+  line-height: 1.04;
+  letter-spacing: -.04em;
+}
+.VPHomeHero .heading .text span { color: var(--vp-c-brand-1); }
+.VPHomeHero .main .tagline {
+  max-width: 510px;
+  padding-top: 22px;
+  color: var(--home-muted);
+  font-size: clamp(18px, 1.5vw, 21px);
+  font-weight: 400;
+  line-height: 1.52;
+  letter-spacing: -.018em;
+}
+.VPHomeHero .main .actions { padding-top: 28px; }
+.VPHomeHero .action .VPButton.medium {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 19px;
+  border-radius: 32px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.6;
+}
+.VPHomeHero .action .VPButton.alt {
+  background: transparent;
+  border-color: var(--home-line);
+  color: var(--home-ink);
+}
+.VPHomeHero .action .VPButton.brand { background: #c93243; color: white; }
+.VPHomeHero .action .VPButton.brand::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  clip-path: polygon(25% 17%, 79% 50%, 25% 83%);
+}
+.VPHomeHero .action .VPButton:hover {
+  box-shadow: 0 3px 12px #1720331a;
+  border-color: var(--vp-c-brand-1);
+}
+.VPHomeHero .action .VPButton.brand:hover { background: #b8293a; }
+.VPHomeHero .playground-note {
+  margin-top: 13px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--home-muted);
+}
+@media (max-width: 1000px) {
+  .VPHomeHero .action .VPButton.medium { padding: 10px 12px; font-size: 14px; }
+}
+@media (max-width: 840px) {
+  .VPHomeHero .heading .text { font-size: clamp(38px, 9vw, 56px); }
+}

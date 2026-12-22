@@ -11,13 +11,16 @@ import AudienceSwitch from './AudienceSwitch.vue'
 import './style.css'
 import './family.css'
 import './header.css'
+import './home.css'
 import { setUpPlayground } from './playground.js'
 
 /** @type {import('vitepress').Theme} */
 export default {
   extends: DefaultTheme,
   Layout: () => h(DefaultTheme.Layout, null, {
-    'nav-bar-content-before': () => h(AudienceSwitch)
+    'nav-bar-content-before': () => h(AudienceSwitch),
+    'home-hero-actions-after': () => h('p', { class: 'playground-note' },
+      'The playground runs in your browser. No SAP system needed.')
   }),
 
   enhanceApp({ router }) {

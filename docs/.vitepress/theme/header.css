@@ -8,6 +8,11 @@
   background: var(--vp-c-bg);
   box-shadow: 0 1px var(--vp-c-divider);
 }
+/* VitePress leaves the desktop bar transparent above the sidebar. Our
+   centered brand can straddle that edge, so paint the full bar. */
+@media (min-width: 960px) {
+  .VPNav .VPNavBar.has-sidebar:not(.home) { background-color: var(--vp-nav-bg-color); }
+}
 .VPNav .VPNavBar .wrapper { padding: 0; }
 .VPNav .VPNavBar .container { width: min(91%, 1140px); max-width: none; }
 .VPNav .VPNavBar .container > .title {

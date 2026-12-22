@@ -679,5 +679,6 @@ The per-wire options of _event( ) - see the documentation on the method for what
 | `check_arg_literal` | `abap_bool` |
 | `check_queue_last` | `abap_bool` |
 | `check_no_busy` | `abap_bool` |
+| `debounce_ms` | `i` |
 
 <!-- api:end -->
