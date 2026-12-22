@@ -1568,6 +1568,11 @@
           "name": "check_no_busy",
           "type": "abap_bool",
           "label": "do not raise the GLOBAL busy indicator for this wire. The roundtrip"
+        },
+        {
+          "name": "debounce_ms",
+          "type": "i",
+          "label": "Optional trailing delay for replaceable input events. Zero is immediate."
         }
       ]
     }
