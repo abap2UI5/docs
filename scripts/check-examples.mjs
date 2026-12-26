@@ -377,6 +377,28 @@ ${fields.map(([field, type, key]) => `    <DD03P>
  </asx:abap>
 </abapGit>`;
 
+/* The domain behind TIMESTAMPL, DEC 21 with 7 decimals. The mirror of the SAP
+ * standard API carries it without its DECIMALS (its data element TIMESTAMPL
+ * has them), so abaplint reads a long time stamp as a packed number without
+ * decimals - and from 2.120.152 on refuses `{ locked_at TIMESTAMP = USER }`,
+ * which is valid ABAP. A file of the project wins over a dependency's. */
+const TZNTSTMPL = `<?xml version="1.0" encoding="utf-8"?>
+<abapGit version="v1.0.0" serializer="LCL_OBJECT_DOMA" serializer_version="v1.0.0">
+ <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
+  <asx:values>
+   <DD01V>
+    <DOMNAME>TZNTSTMPL</DOMNAME>
+    <DDLANGUAGE>E</DDLANGUAGE>
+    <DATATYPE>DEC</DATATYPE>
+    <LENG>000021</LENG>
+    <OUTPUTLEN>000027</OUTPUTLEN>
+    <DECIMALS>000007</DECIMALS>
+    <DDTEXT>UTC time stamp, long form</DDTEXT>
+   </DD01V>
+  </asx:values>
+ </asx:abap>
+</abapGit>`;
+
 /** The page has to still print the schema this fixture supplies. */
 function matchesItsPage({ name, page, fields }) {
   const md = readFileSync(join(ROOT, page), 'utf8');
@@ -421,6 +443,7 @@ mkdirSync(join(dir, 'src'));
 const origin = new Map();
 
 for (const fixture of DDIC) writeFileSync(join(dir, 'src', `${fixture.name}.tabl.xml`), tabl(fixture));
+writeFileSync(join(dir, 'src', 'tzntstmpl.doma.xml'), TZNTSTMPL);
 
 found.forEach((ex, i) => {
   const name = `zcl_docs_example_${String(i + 1).padStart(2, '0')}`;
