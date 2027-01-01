@@ -103,12 +103,11 @@ open uses it.
 
 ## Without a Roundtrip: `toggleBy`
 
-Some popovers only show what the view already holds: a menu, a help text, a
-`MessagePopover`. Such a popover does not need the backend to open it. Declare
-it in the view, inside the page's `dependents` aggregation. There it is part
-of the control tree without being rendered in the page. Give it an `id`, and
-toggle it from the button with `cs_event-control_by_id` and the method
-`toggleBy`:
+A popover that only shows what the view already holds — a menu, a help text,
+a `MessagePopover` — does not need the backend to open it. Declare it in the
+view, inside the page's `dependents` aggregation, where it is part of the
+control tree without being rendered in the page. Give it an `id`, and toggle
+it from the button with `cs_event-control_by_id` and the method `toggleBy`:
 
 ```abap
 )->ele( `dependents`

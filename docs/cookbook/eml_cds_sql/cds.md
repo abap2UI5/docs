@@ -4,10 +4,10 @@ description: Read a CDS view - a VDM view such as I_SalesOrder or your own - wit
 ---
 # CDS
 
-All examples in these docs work without CDS. On a recent ABAP release, you can also read data through CDS views in your abap2UI5 apps.
+No example in this manual needs CDS. On a recent ABAP release, an abap2UI5 app can also read data through CDS views.
 
 ## ABAP CDS
-ABAP Core Data Services (CDS) let you define structured views and read data straight from the database. The example below fetches sales orders from the `I_SalesOrder` view of the Virtual Data Model (VDM) and shows them in a UI5 table:
+ABAP Core Data Services (CDS) define structured views over the database, read with ABAP SQL. The example fetches sales orders from the `I_SalesOrder` view of the Virtual Data Model (VDM) and shows them in a UI5 table:
 <!-- playground: no Run button — reads the CDS view I_SalesOrder, which only a system has -->
 ```abap
 CLASS zcl_sample_cds DEFINITION PUBLIC.

@@ -6,7 +6,7 @@ description: The ten most common ways an abap2UI5 app fails without an ABAP exce
 ---
 # Common Failures
 
-Not every problem raises an ABAP exception. Many failures surface only in the browser, fail silently, or look like framework bugs when they are actually pattern mistakes. The sections below cover the ten most common ones — what the symptom looks like and where to find the real cause.
+Not every problem raises an ABAP exception: many failures surface only in the browser or fail silently. The sections below cover the ten most common ones, each with its symptom and where to find the cause.
 
 ::: tip Developer Tools first
 Press `Ctrl+F12` in the running app to open the built-in [Developer Tools](/configuration/debugging). Its **Error** and **Log** tabs (under **Problems**) and its **Request** and **Response** tabs (under **Roundtrips**) show most of what the browser-DevTools steps below look for, without leaving the app.
@@ -14,18 +14,18 @@ Press `Ctrl+F12` in the running app to open the built-in [Developer Tools](/conf
 
 ## Binding-Path Mismatch
 
-Sometimes a `_bind` path does not resolve against the JSON model on the frontend. Typical causes: the public attribute was renamed, the data was never sent, or the path is mistyped. UI5 does **not** raise an ABAP exception. The control simply renders empty or with a default value.
+A `_bind` path does not resolve against the JSON model on the frontend. Typical causes: the public attribute was renamed, the data was never sent, or the path is mistyped. **No** ABAP exception is raised; the control renders empty or with a default value.
 
 Where to look:
 - **Browser console.** UI5 logs a warning like `Binding "/path/to/field" was not found in model` from `sap.ui.model.json.JSONModel`. Open the browser DevTools console and filter by `sap.ui.model`.
-- **Network tab.** Inspect the abap2UI5 response payload of the roundtrip that sent the view — the JSON model is in it under `MODEL`. If the field is absent or named differently than your binding path, you have your answer. A later response carries the model only when a bound value changed.
+- **Network tab.** Inspect the abap2UI5 response payload of the roundtrip that sent the view — the JSON model is in it under `MODEL`. If the field is absent or named differently than your binding path, that is the cause. A later response carries the model only when a bound value changed.
 - **ABAP side.** Nothing. The backend never learns the binding failed. Asserting "no console warnings" is the only way to catch this in tests.
 
-Binding silently drops the write-back when the path is invalid — your ABAP attribute keeps its old value after the next event. Cross-check the attribute value in the debugger if data is mysteriously not updating.
+Binding silently drops the write-back when the path is invalid — your ABAP attribute keeps its old value after the next event. Check the attribute value in the debugger if data is not updating.
 
 ## Bound Attribute Not Public
 
-`_bind( )` resolves attributes via dynamic `ASSIGN` and only sees the `PUBLIC SECTION`. Anything declared `PROTECTED` or `PRIVATE` — or a local variable — cannot be found, and the framework says so rather than shrugging: it raises `z2ui5_cx_ui5_util_error` with
+`_bind( )` resolves attributes via dynamic `ASSIGN` and only sees the `PUBLIC SECTION`. Anything declared `PROTECTED` or `PRIVATE` — or a local variable — cannot be found, and the framework raises `z2ui5_cx_ui5_util_error` with
 
 ```
 BINDING_ERROR - No class attribute for binding found -
@@ -35,7 +35,7 @@ Please check if the bound values are public attributes of your class
 Nothing catches it on the way out, so the roundtrip answers 500 and the message lands in the error dialog. (A `_bind( val = … tab = … )` cell binding raises the same thing under `BINDING_ERROR_TAB_CELL_LEVEL`, with the row and the table it looked in.)
 
 Where to look:
-- **The error text itself.** Unlike a binding-path mismatch, this failure is reported by name — if you are reading a browser-console warning, you are looking at the section above, not at this one.
+- **The error text itself.** Unlike a binding-path mismatch, this failure is reported by name. A browser-console warning belongs to the section above.
 - **Check the visibility of the attribute** in the class definition. Helper variables that never appear in a `_bind( )` call can stay private; anything you bind must move to `PUBLIC SECTION`.
 
 See [Life Cycle → Bound Attributes Must Be Public](/cookbook/event_navigation/life_cycle#bound-attributes-must-be-public).
@@ -69,7 +69,7 @@ See [Formatter](/cookbook/model/formatter).
 
 ## Malformed XML
 
-`z2ui5_cl_ui5_view_builder` produces XML; UI5 parses it on the frontend. A typo in a control name, an unclosed tag, or an aggregation that contains an invalid child can break parsing entirely.
+`z2ui5_cl_ui5_view_builder` produces XML; UI5 parses it on the frontend. A typo in a control name, an unclosed tag, or an aggregation that contains an invalid child can break parsing.
 
 Where the error surfaces depends on what went wrong:
 - **Pure XML syntax errors** (unclosed tag, bad escape) — the XML parser fails and UI5 logs a `Parse error` in the browser console. The page renders blank or up to the broken element.
@@ -77,7 +77,7 @@ Where the error surfaces depends on what went wrong:
 - **Wrong aggregation / wrong child type** — see the warning on the [View Definition](/cookbook/view/definition) page. UI5 may log an `aggregation … does not contain` warning or silently drop the child. Layouts can render in unexpected ways without any error.
 - **ABAP side** — none of these surface as ABAP exceptions. `view_display( )` accepts any string. The response goes out, and only the browser notices.
 
-When something looks wrong on screen, **always check the browser console first** before re-reading the ABAP code.
+When something looks wrong on screen, **check the browser console first**, then the ABAP code.
 
 ## Forgotten `view_display( )` After a Structural Change
 
@@ -85,7 +85,7 @@ abap2UI5 does not re-render automatically. After `check_on_init( )`, after a nav
 
 Where to look:
 - **Symptom**: blank page on first load (the `check_on_init` branch is missing `view_display`), or a button that "does nothing visible" even though state changed and the handler ran.
-- **ABAP debugger**: confirm the `ELSEIF client->check_on_event( ... )` branch actually executes. The bug is almost always a missing `view_display( )` call, not a wrong event.
+- **ABAP debugger**: confirm the `ELSEIF client->check_on_event( ... )` branch executes. The bug is almost always a missing `view_display( )` call, not a wrong event.
 
 See [Life Cycle → The View Is Only Sent When You Call `view_display`](/cookbook/event_navigation/life_cycle#the-view-is-only-sent-when-you-call-view-display).
 
@@ -95,15 +95,15 @@ The opposite mistake: calling `view_display( )` from every event handler, even w
 - visible flicker on each click,
 - lost scroll position in tables,
 - lost focus and cursor position in inputs,
-- noticeably slower responses on large views.
+- slower responses on large views.
 
-Rebuild only when the view structure changes. For pure state mutations (an edit, a save, a row update, a popup close), mutate the public attribute and return — the framework compares the bound values before and after `main( )`, sends what changed, and the view rebinds automatically.
+Rebuild only when the view structure changes. For pure state changes (an edit, a save, a row update, a popup close), change the public attribute and return — the framework compares the bound values before and after `main( )`, sends what changed, and the view rebinds.
 
 See [Life Cycle → Lifecycle Pitfalls](/cookbook/event_navigation/life_cycle#lifecycle-pitfalls).
 
 ## Popup Not Destroyed
 
-`client->popup_display( )` opens a dialog on top of the existing main view. The popup stays modal until the handler that finishes the workflow (Save, Cancel, OK) explicitly calls `client->popup_destroy( )`. Forget the destroy call and the dialog stays open over the next view, or the next click on the main page appears unresponsive because the click is captured by the modal layer.
+`client->popup_display( )` opens a dialog on top of the existing main view. The popup stays modal until the handler that finishes the workflow (Save, Cancel, OK) calls `client->popup_destroy( )`. Without that call the dialog stays open over the next view, or the next click on the main page appears unresponsive because the modal layer captures it.
 
 Where to look:
 - **Symptom**: a button on the main page "does nothing" right after a popup workflow, or a second open reopens the same popup on top of the first.
@@ -117,7 +117,7 @@ See [Popup](/cookbook/popup_popover/popup) and the worked example in [the tutori
 
 Where to look:
 - **Browser network tab**: the request payload contains the event name as the browser sent it. Compare it character-for-character against the literal in your `check_on_event( )`.
-- **Declare a constant per event name** rather than typing the string twice - `client->cs_event-*` are the frontend actions of `follow_up_action( )`, not names for your own events. For custom events, declare a constant in the class and reference both ends from the same source — typos then fail to compile instead of failing silently at runtime.
+- **Declare a constant per event name** in the class and reference it at both ends — typos then fail to compile instead of failing silently at runtime. `client->cs_event-*` are the frontend actions of `follow_up_action( )`, not names for your own events.
 
 ## State Lost Between Events
 
@@ -125,16 +125,15 @@ Between two events the app instance is serialized into the [app draft](/get_star
 
 Where to look:
 - **Symptom**: a value set in one event is empty on the next. A calculated value built up in `check_on_init` is gone by the time the user clicks. A singleton or "global" state appears to reset between roundtrips.
-- **Fix**: move surviving state out of the method into an attribute with a concrete, serializable type — it does not have to be public for that; only `_bind( )` needs public. If serialization itself is the problem the roundtrip says so, with `APP_SERIALIZATION_ERROR`. For resources that genuinely need to live server-side across events (file handles, persistent locks, expensive caches), see [Statefulness](/cookbook/expert_more/statefulness).
+- **Fix**: move surviving state out of the method into an attribute with a concrete, serializable type — it does not have to be public for that; only `_bind( )` needs public. If serialization itself is the problem the roundtrip says so, with `APP_SERIALIZATION_ERROR`. For resources that must live server-side across events (file handles, persistent locks, expensive caches), see [Statefulness](/cookbook/expert_more/statefulness).
 - **The app draft expires.** Four hours by default — an app left open longer starts fresh rather than restoring.
 
 ## Error Index
 
 The sections above start from a behavior — nothing renders, data does not
-update. This index starts from the other end: a literal message in front of
-you, in the error dialog of a failed roundtrip or in the browser console. Every
-message below is one the framework or UI5 actually produces; find yours, and
-the entry says what caused it and where the fix is explained.
+update. This index starts from a literal message, in the error dialog of a
+failed roundtrip or in the browser console. Each entry names the cause and
+where the fix is explained.
 
 ### `The app 'ZCL_...' does not exist in the system or does not implement z2ui5_if_app.`
 
@@ -148,8 +147,8 @@ first-launch failures around it.
 ### `BINDING_ERROR - No class attribute for binding found - Please check if the bound values are public attributes of your class`
 
 A `_bind( )` on an attribute that is not in the `PUBLIC SECTION`, or on a
-local variable. Covered in full under
-[Bound Attribute Not Public](#bound-attribute-not-public) above.
+local variable. See
+[Bound Attribute Not Public](#bound-attribute-not-public).
 
 ### `BINDING_ERROR_TAB_CELL_LEVEL - Row index out of range`
 
@@ -181,7 +180,7 @@ live across events.
 
 Two apps hand control to each other forever inside a single request. The
 usual cause is a `nav_app_call( )` that runs unconditionally in `main( )`
-instead of inside an event or `check_on_navigated( )` branch. The sub-app's
+instead of inside an event branch. The sub-app's
 first roundtrip then immediately navigates again. Guard the navigation; see
 [Navigation](/cookbook/event_navigation/navigation/inner_app).
 
@@ -198,8 +197,8 @@ target, without a system.
 
 ### `Binding "/PATH" was not found in model` — browser console warning, control renders empty
 
-Not an error — the control simply stays empty. Covered in full under
-[Binding-Path Mismatch](#binding-path-mismatch) above.
+Not an error — the control stays empty. See
+[Binding-Path Mismatch](#binding-path-mismatch).
 
 ### `"" is of type string, expected <enum type> for property "..."` — browser console, app dies when a table empties
 
@@ -242,8 +241,8 @@ see which objects really arrived.
 
 An unknown `sap-icon://` name is not an error: the icon pool finds nothing
 and the control renders without an icon, silently. Either the name does not
-exist at all (icon names are effectively case-insensitive and matched
-lower-cased, so a camelCase name matches nothing), or it entered the icon
+exist at all (names are matched lower-cased, so a camelCase name matches
+nothing), or it entered the icon
 font *after* the UI5 release your system serves. The
 [linter](/advanced/linter) checks every icon name against the release you
 target.

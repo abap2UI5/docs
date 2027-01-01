@@ -3,7 +3,7 @@ outline: [2, 4]
 ---
 # Logon Language
 
-abap2UI5 picks the user's logon language automatically from the SAP session — every text element, every OData/CDS label, every message class is returned in that language. For most applications no extra configuration is required.
+abap2UI5 takes the user's logon language from the SAP session — every text element, every OData/CDS label, every message class is returned in that language. Most applications need no configuration.
 
 ## Override the Backend Language
 
@@ -18,17 +18,17 @@ The value is a two-character ISO 639-1 language code, e.g. `EN`, `DE`, `FR`, `JA
 
 ## Override the UI5 Frontend Locale
 
-The UI5 framework keeps a *separate* locale for date and number formatting, control labels ("Search", "Cancel", …) and the calendar week. By default UI5 derives it from the browser. You can pin it with the URL parameter `sap-ui-language`:
+UI5 keeps a *separate* locale for date and number formatting, control labels ("Search", "Cancel", …) and the calendar week. By default it derives it from the browser. Pin it with the URL parameter `sap-ui-language`:
 
 ```
 …/z2ui5/sample?sap-ui-language=de
 ```
 
-Most apps don't need this — the browser locale and the SAP logon language agree in practice. Set it explicitly when you need full control, e.g. in test environments.
+Most apps do not need this — the browser locale and the SAP logon language agree in practice. Set it when you need full control, e.g. in test environments.
 
 ## Forcing the Frontend Locale at Startup
 
-You can also pin the UI5 locale via the bootstrap, instead of relying on a URL parameter:
+To pin the UI5 locale via the bootstrap instead of a URL parameter:
 
 ```abap
 METHOD z2ui5_if_ui5_exit~set_config_http_get.
@@ -39,7 +39,7 @@ METHOD z2ui5_if_ui5_exit~set_config_http_get.
 ENDMETHOD.
 ```
 
-See [Bootstrap Attributes](/configuration/setup/bootstrap_attributes) for more on this mechanism.
+See [Bootstrap Attributes](/configuration/setup/bootstrap_attributes) for this mechanism.
 
 ## See Also
 

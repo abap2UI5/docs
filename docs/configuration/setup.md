@@ -4,7 +4,7 @@ description: The user exit z2ui5_if_ui5_exit that shapes the start page abap2UI5
 ---
 # Setup
 
-Every UI5 application has an `index.html` that bootstraps the framework, picks a theme, loads a UI5 version and so on. With abap2UI5 you don't maintain that file by hand — the framework generates it on every page load. To change what ends up in it, implement the `z2ui5_if_ui5_exit` interface in your own ABAP class:
+abap2UI5 generates the `index.html` of a UI5 application — UI5 bootstrap, theme, UI5 version — on every page load. To change what ends up in it, implement the `z2ui5_if_ui5_exit` interface in your own ABAP class:
 
 ```abap
 CLASS zcl_a2ui5_user_exit DEFINITION PUBLIC.
@@ -27,7 +27,9 @@ CLASS zcl_a2ui5_user_exit IMPLEMENTATION.
 ENDCLASS.
 ```
 
-`set_config_http_get` is called for the page request — when the browser asks for the HTML shell — and once more per response for its `t_security_header`, which every response of the handler carries; keep it cheap and deterministic. The changing parameter `cs_config` holds every value that ends up in the generated `index.html`. The interface has no default for either method, so the class implements `set_config_http_post` too, even empty; it is called for every roundtrip, see [User Exits](/advanced/extensibility/user_exits).
+- `set_config_http_get` is called for the page request — when the browser asks for the HTML shell — and once more per response for its `t_security_header`, which every response of the handler carries. Keep it cheap and deterministic.
+- The changing parameter `cs_config` holds every value that ends up in the generated `index.html`.
+- The interface has no default for either method, so the class implements `set_config_http_post` too, even empty. It is called for every roundtrip, see [User Exits](/advanced/extensibility/user_exits).
 
 ## What You Can Configure
 
@@ -41,7 +43,7 @@ ENDCLASS.
 
 Security-relevant headers and the Content Security Policy meta tag are configured separately — see [Security](/configuration/security).
 
-The tab title is **not** on this list. The generated page always carries `<title>abap2UI5</title>`, and the title the user sees is set by the running app with the `set_title` frontend event — see [Title](/cookbook/browser_interaction/title).
+The tab title is **not** on this list. The generated page always carries `<title>abap2UI5</title>`; the running app sets the title the user sees with the `set_title` frontend event — see [Title](/cookbook/browser_interaction/title).
 
 ## See Also
 

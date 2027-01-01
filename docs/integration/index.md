@@ -5,9 +5,9 @@ description: Every place an abap2UI5 app can appear outside its own browser tab 
 # Integration
 
 An abap2UI5 app is one URL on your ABAP system, and most places that can show
-a web page can show it. This page collects them: the SAP entry points your
-users already open, the phone, Microsoft 365, other systems and AI agents.
-Each page stands on its own; the table says where to start.
+a web page can show it: the SAP entry points, the phone, Microsoft 365, other
+systems and AI agents. Each page stands on its own; the table says where to
+start.
 
 ## Where an App Can Appear
 
@@ -36,20 +36,18 @@ a page of their own, next to the rest of it. abap2UI5's own node is never
 framed, and nothing about its HTTP handler changes.
 
 **The app runs in a frame.** A Microsoft Teams tab shows a web page in a frame
-of its own, on another origin than Teams. abap2UI5 forbids exactly that by
-default. Every response carries `X-Frame-Options: SAMEORIGIN`, so a browser
-refuses to show the app in a frame anyone else put around it. That is the
-protection against clickjacking. It stays on until an installation says which
-hosts may frame it. That takes a few lines in a
-[user exit](/advanced/extensibility/user_exits), shown on the Teams page.
+of its own, on another origin than Teams. abap2UI5 forbids that by default:
+every response carries `X-Frame-Options: SAMEORIGIN`, so a browser refuses to
+show the app in a frame anyone else put around it - the protection against
+clickjacking. It stays on until an installation says which hosts may frame
+it, with a few lines in a [user exit](/advanced/extensibility/user_exits),
+shown on the Teams page.
 
 Excel on the web sits between the two: the add-in's own page is framed by
 Office, the app inside it is not. So the frame policy goes on the add-in's
 page, and abap2UI5's node keeps its default.
 
-A frame brings a second question with it, the sign-in. The SAP session
-cookie inside a frame is a cookie of another site than the one in the
-address bar, and browsers treat those more strictly. The pages on
-[Microsoft Teams](/integration/teams#sign-in) and
-[Excel Add-in](/integration/excel#excel-on-the-web) say what that means
-there.
+A frame also affects the sign-in. The SAP session cookie inside a frame is a
+cookie of another site than the one in the address bar, and browsers treat
+those more strictly - see [Microsoft Teams](/integration/teams#sign-in) and
+[Excel Add-in](/integration/excel#excel-on-the-web).

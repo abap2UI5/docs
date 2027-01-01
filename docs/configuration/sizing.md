@@ -60,9 +60,6 @@ roundtrip of the app, or let the cockpit show the size per app.
 
 ## Draft Table Growth
 
-This section is the one place that says how the table grows; the runbook, the
-performance page and the upgrade page link here.
-
 Every roundtrip of a stateless app that changed something inserts a row. Two
 rules then take rows away again:
 
@@ -103,10 +100,10 @@ example, with placeholder figures - replace every one of them with your own:
 | rows in the table | 200 × 5 × 2 = 2,000, plus the protected drafts |
 | size of the table | 2,000 × 40 KB ≈ 80 MB |
 
-The number of roundtrips is not in that estimate any more: an app that polls
-every ten seconds keeps two drafts, not one per tick. It comes back in two
-cases, and then the table settles at everything written within one expiry
-window, which is also the upper bound for any installation:
+The number of roundtrips is not in that estimate: an app that polls every ten
+seconds keeps two drafts, not one per tick. It comes back in two cases, and then
+the table settles at everything written within one expiry window, which is also
+the upper bound for any installation:
 
 ```
 rows   ≈ users × roundtrips per user per hour × expiry in hours
@@ -128,10 +125,9 @@ for a while), pruning is switched off, or an app writes much larger rows than
 assumed. The cockpit's *Drafts & Housekeeping* tab shows the count and the
 sizes ([Basis Runbook](/configuration/runbook#the-draft-table-z2ui5-t-01)).
 
-The estimate ignores two things on purpose. A stateful app writes rows only on
-the paths that keep a bookmarkable draft. And the cleanup is a `DELETE` across
-the table at every app start, which on a busy system is many deletes of few rows
-each.
+The estimate ignores two things. A stateful app writes rows only on the paths
+that keep a bookmarkable draft. And the cleanup is a `DELETE` across the table
+at every app start, which on a busy system is many deletes of few rows each.
 
 ## Stateful Sessions
 

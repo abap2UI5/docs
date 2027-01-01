@@ -7,10 +7,10 @@ description: Bind a view to an OData V2 service next to the ABAP model with the 
 ---
 # OData
 
-By default, you bind public attributes of your class to UI5 properties with `_bind`. For cases where you need access to large datasets, you can also use existing OData services. OData offers features like pagination and growing that improve performance with large amounts of data.
+By default, a view binds public attributes of the app class with `_bind`. For large datasets, a view can also bind an existing OData service: OData brings pagination and growing.
 
 ## Define Additional Model
-As an example, we use the test OData service `/sap/opu/odata/DMO/UI_FLIGHT_R_V2/`, available on most ABAP systems. The browser fetches the service itself; the ABAP side of the app never reads it. So the service has to be on the same origin as the abap2UI5 page and active in `SICF`, and the logged-in user needs the authorization for it. The action below creates the model and exposes it under the name `FLIGHT`:
+The example uses the test OData service `/sap/opu/odata/DMO/UI_FLIGHT_R_V2/`, available on most ABAP systems. The browser fetches the service itself; the ABAP side of the app never reads it. So the service must be on the same origin as the abap2UI5 page and active in `SICF`, and the logged-in user needs the authorization for it. The action creates the model and exposes it under the name `FLIGHT`:
 ```abap
 client->follow_up_action(
     val   = z2ui5_if_client=>cs_event-set_odata_model
@@ -19,9 +19,16 @@ client->follow_up_action(
         ( `FLIGHT` ) ) ).
 ```
 
-`t_arg` is positional: the service URL, the model name (empty for the view's default model), and an optional third argument. The third argument is the URI of an annotation file the model loads with its metadata. Smart controls read their `UI.LineItem` and value-help annotations from it. The model belongs to the main view: it is created when the action runs and destroyed with the next `view_display( )`. So the action goes next to the display, in the navigated branch, not into every handler.
+`t_arg` is positional:
+
+1. the service URL
+2. the model name (empty for the view's default model)
+3. optional: the URI of an annotation file the model loads with its metadata. Smart controls read their `UI.LineItem` and value-help annotations from it.
+
+The model belongs to the main view: it is created when the action runs and destroyed with the next `view_display( )`. So the action goes next to the display, in the navigated branch, not into every handler.
+
 ## Bind Data
-Next, bind the OData model to your view definition. Since we use a non-default model, name the model explicitly for each binding:
+Bind the OData model in the view. For a non-default model, name the model in every binding:
 ```abap
 DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
     )->ele( n = `View` ns = `mvc`
@@ -65,10 +72,10 @@ DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
                             )->tag( `Text`
                                 )->a( n = `text` v = `{FLIGHT>CountryCode}` ).
 ```
-The `growing` property loads data in batches instead of all at once, boosting performance.
+`growing` loads the data in batches instead of all at once.
 
 ## Full Example
-The full source code — the view and the model are set up once, in the navigated branch; an event handler of this app would leave both alone:
+The view and the model are set up once, in the navigated branch; an event handler would leave both alone:
 ```abap
 CLASS zcl_sample_odata DEFINITION PUBLIC.
 
@@ -141,7 +148,7 @@ ENDCLASS.
 ```
 
 ## Multiple OData Models
-You can also bind multiple OData models at once. For example, to bind an extra OData model under the name `TRAVEL`:
+A view can bind several OData models. A second model under the name `TRAVEL`:
 ```abap
 DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
     )->ele( n = `View` ns = `mvc`
@@ -195,7 +202,7 @@ client->follow_up_action(
 ```
 
 ## Metadata Binding
-In SAP contexts, OData services often carry extra annotations. Check the metadata definition of the service `/sap/opu/odata/DMO/API_TRAVEL_U_V2/$metadata`. The definitions for the entity `Currency`:
+SAP OData services often carry extra annotations in their metadata, here `/sap/opu/odata/DMO/API_TRAVEL_U_V2/$metadata`. The definitions for the entity `Currency`:
 ```xml
 <EntityType Name="Currency" sap:label="Währung" sap:content-version="1">
 <Key>
@@ -209,7 +216,7 @@ In SAP contexts, OData services often carry extra annotations. Check the metadat
 <Property Name="IsPrimaryCurrencyForISOCrcy" Type="Edm.Boolean" sap:display-format="UpperCase" sap:label="primär" sap:quickinfo="primärer SAP-Währungscode zum ISO-Code"/>
 </EntityType>
 ```
-Use these SAP annotations in the UI5 view to reuse backend translations via the `label` property. The metadata binding path follows this pattern:
+Bind these annotations in the view to reuse backend translations, for example as a `label`. The metadata binding path follows this pattern:
 
 ```text
 {MODEL>/#EntityType/PropertyName/@sap:annotation}
@@ -273,7 +280,7 @@ client->follow_up_action(
         ( `/sap/opu/odata/DMO/API_TRAVEL_U_V2/` )
         ( `TRAVEL` ) ) ).
 ```
-UI5 now picks each column title in the user's language automatically.
+UI5 now shows each column title in the user's language.
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

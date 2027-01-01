@@ -8,9 +8,9 @@ You can build your own UI5 custom controls and use them in abap2UI5 apps.
 ## Frontend
 
 A custom control is a UI5 control like any other, loaded next to the
-abap2UI5 frontend. The frontend reserves two resource roots for exactly this,
-so a control needs no change to the framework: not to its `index.html` and not
-to its `manifest.json`, both of which the next update would overwrite.
+abap2UI5 frontend. The frontend reserves two resource roots for it, so a
+control needs no change to the framework's `index.html` or `manifest.json`,
+both of which the next update would overwrite.
 
 | Root | Served from | For |
 |---|---|---|
@@ -37,9 +37,9 @@ and the frontend leaves the control to the resource root.
 
 ## Backend
 
-Nothing. The current view builder has no method per control, so a custom
-control needs no backend counterpart — declare its namespace on the view and
-write the element and its properties directly:
+The view builder has no method per control, so a custom control needs no
+backend counterpart: declare its namespace on the view and write the element
+and its properties directly:
 
 ```abap
 view->ele( n = `View` ns = `mvc`
@@ -53,10 +53,8 @@ view->ele( n = `View` ns = `mvc`
             )->a( n = `press` v = client->_event( `MY_EVENT` ) ).
 ```
 
-Nothing else is needed on the ABAP side. The builder writes whatever element
-and namespace you pass, verbatim, so a custom control is just another tag —
-there is no wrapper class to extend and no method to add before it can be
-used.
+The builder writes whatever element and namespace you pass, verbatim: there is
+no wrapper class to extend and no method to add.
 
 The two roots differ in their last letter only. When a control does not
 render, `sap.ui.require.toUrl("z2ui5_ccc/cc/Example.js")` in the browser

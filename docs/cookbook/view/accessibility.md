@@ -4,18 +4,17 @@ description: Accessibility of abap2UI5 apps - the UI5 controls bring keyboard, s
 ---
 # Accessibility
 
-An abap2UI5 app is a UI5 app. The view an app builds is an XML view of
-standard UI5 controls, and the browser renders it with the UI5 runtime the
-page bootstraps. So the accessibility features of UI5 apply to an abap2UI5 app
-as they apply to any other: keyboard navigation, screen reader support through
-ARIA attributes, high-contrast themes. SAP documents them in
+An abap2UI5 app is a UI5 app: its view is an XML view of standard UI5
+controls, rendered by the UI5 runtime the page bootstraps. So the
+accessibility features of UI5 apply as in any other UI5 app: keyboard
+navigation, screen reader support through ARIA attributes, high-contrast
+themes. SAP documents them in
 [Accessibility](https://sapui5.hana.ondemand.com/#/topic/03b914b46e624b138a6fb1b7cf2049ae)
 of the UI5 documentation.
 
-What a control cannot know is what the view means. A label belongs to a field
-only if the view says so, an icon button has a name only if the view gives it
-one. That part is the app's, and it is the same work it is in a hand-written
-UI5 app.
+A control cannot know what the view means: a label belongs to a field only if
+the view says so, an icon button has a name only if the view gives it one.
+That part is the app's work, as in a hand-written UI5 app.
 
 | I want to… | Section |
 | --- | --- |
@@ -28,9 +27,9 @@ UI5 app.
 
 ## What the Controls Bring
 
-Every control in an abap2UI5 view is a UI5 control, rendered by UI5. Nothing
-in between replaces or wraps it. What a control does for accessibility it does
-here as well:
+Every control in an abap2UI5 view is a UI5 control, rendered by UI5; nothing
+replaces or wraps it. What a control does for accessibility it does here as
+well:
 
 - **Keyboard.** The controls can be reached and used with the keyboard: Tab
   between them, the arrow keys inside a list, a table or a segmented button,
@@ -188,16 +187,16 @@ customer puts the focus back into the field that is missing.
 The [abap2UI5 linter](/advanced/linter) checks part of this: its rule
 `missing-accessibility` reports an icon-only `Button` without `text`,
 `tooltip` or `ariaLabelledBy`, and an `Image` declared meaningful without
-`alt`. It is a hint, because neither is wrong in every view. Everything
-else in the list above no tool decides for you.
+`alt`. It is a hint, because neither is wrong in every view. No tool checks
+the rest of the list above.
 
 ## Focus and Announcements
 
 **The focus stays where it is when the view stays.** An event that only
 changes bound values does not replace the view: UI5 updates the controls in
 place, and the focus, the caret and the scroll position stay where the user
-left them. That is one more reason to call `view_display( )` only when the
-structure changes ([Performance](/configuration/performance#call-view-display-once)).
+left them. So call `view_display( )` only when the structure changes
+([Performance](/configuration/performance#call-view-display-once)).
 
 **After `view_display( )` the app decides.** A new view is new controls, and
 the framework does not put the focus back by itself. It sends what had the

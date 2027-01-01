@@ -4,11 +4,10 @@ description: Which objects of an abap2UI5 installation travel from development t
 ---
 # Transport, Landscape
 
-abap2UI5 is installed once, with abapGit, on the development system. From
-there everything reaches quality and production through the transport
-process the landscape already has - the framework is a package of workbench
-objects like any other. This page is about what travels, in which order, and
-what does not travel and is set per system instead.
+abap2UI5 is installed once, with abapGit, on the development system. From there
+everything reaches quality and production through the landscape's transport
+process - the framework is a package of workbench objects like any other. This
+page says what travels, in which order, and what is set per system instead.
 
 ![The framework comes from GitHub to the development system with abapGit and goes on to quality and production by transport](/configuration/image-3.webp){ width=80% }
 
@@ -23,7 +22,7 @@ the objects by transport.*
 | `Z2UI5_T_01` | transparent table, delivery class A, client-dependent | the definition travels; its rows do not and must not - they are the drafts of the system they were written on |
 | Your HTTP handler class, if you use a node of your own | class in your package | yes |
 | The ICF node | `SICF` service | see below |
-| Your user exit class | class in your package | yes - its settings are code, and that is the point: the same exit runs on every system |
+| Your user exit class | class in your package | yes - its settings are code: the same exit runs on every system |
 | BSP `Z2UI5` (launchpad only) | BSP application in the UI5 ABAP repository, part of the framework package (`src/03`) | yes, like any UI5 app deployed to the repository |
 | abap2UI5-ext (only if your code uses the legacy objects) | package of its own: the predecessor view builder, the built-in popups, the utility classes | yes |
 | The Admin Cockpit (optional) | package of its own, tables `Z2UI5_T_CK_*` | yes; its administrators and settings are table rows and are set per system |
@@ -64,10 +63,10 @@ An upgrade is the same list again, minus the node:
 
 ## The ICF Node
 
-The node is where the two kinds of settings meet. Its handler list names your
-class, which is workbench code and the same everywhere. Everything else on
-the node - whether it is active, the logon procedure, the authorization
-field, SSL requirements - is set on the system it runs on:
+The handler list of the node names your class, which is workbench code and the
+same everywhere. Everything else on the node - whether it is active, the logon
+procedure, the authorization field, SSL requirements - is set on the system it
+runs on:
 
 - A service is a workbench object of its own: abapGit serializes one, and `SICF`
   can put one into a transport request. Many landscapes create the node by hand
@@ -87,9 +86,9 @@ Activation of that node is per system as well.
 
 ## Per-System Settings
 
-The user exit is one class, so its values are the same on every system
-unless the exit decides otherwise. What legitimately differs between
-development, quality and production:
+The user exit is one class, so its values are the same on every system unless
+the exit decides otherwise. What may differ between development, quality and
+production:
 
 | Setting | Where | Why it may differ |
 |---|---|---|

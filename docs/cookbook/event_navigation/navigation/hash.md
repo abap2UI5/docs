@@ -8,9 +8,8 @@ description: The URL hash in abap2UI5 - the framework's app routing with its mod
 ---
 # URL Hash and Routing
 
-The URL hash is one string, and in abap2UI5 exactly one thing may own it at a
-time. There are three candidates, and picking between them is most of what this
-page is about:
+The URL hash is one string, and in abap2UI5 one owner may write it at a time.
+There are three candidates:
 
 | Owner | Turned on with | The hash then reads |
 |---|---|---|
@@ -61,9 +60,9 @@ METHOD z2ui5_if_app~main.
 ENDMETHOD.
 ```
 
-**The mode belongs to the app, like a manifest.** One call per app is enough.
-The framework remembers the mode and sends it again whenever the frontend may
-have lost it: after a page load, a Back/Forward restore or a navigation hop. An
+**The mode belongs to the app.** One call per app is enough. The framework
+remembers the mode and sends it again whenever the frontend may have lost it:
+after a page load, a Back/Forward restore or a navigation hop. An
 app called with `nav_app_call( )` inherits the caller's mode. The mode does not
 spread to other apps: when a navigation hop lands on an app that never asked
 for routing, the hash tracking is switched off again. So leaving a routed app
@@ -80,7 +79,7 @@ carries — and therefore what Back/Forward, a reload, or a bookmark restores:
 
 | Mode      | Route                     | Back / Forward / reload / bookmark restore                                                                                     |
 | --------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `default` | *(hash untouched)*        | No routing — framework behavior as before this feature.                                                                        |
+| `default` | *(hash untouched)*        | No routing.                                                                                                                    |
 | `fresh`   | `#/app/<CLASS>`           | The app starts **fresh**: a clean instance, no preserved input.                                                                |
 | `keep`    | `#/app/<CLASS>/<DRAFT>`   | The exact preserved state is restored (all user input), falling back to a fresh start once the [app draft](/get_started/glossary) has expired.              |
 
@@ -129,13 +128,11 @@ client->nav_app_call( NEW zcl_sample_new_app( ) ).
 
 ## App-owned routing
 
-The router gives you one route per *app*. An app with several screens of its
-own (a list and a detail, a wizard, a FlexibleColumnLayout) wants the URL to
-follow **those** screens instead. That means: no hash on start, `#/detail`
+The router gives you one route per *app*. With `cs_event-hash_attach_changed`
+the URL follows the screens **inside** one app (a list and a detail, a wizard,
+a FlexibleColumnLayout), as a UI5 router does: no hash on start, `#/detail`
 while the user is on the detail page, and a browser Back button that switches
-pages inside the *running* instance and restarts nothing. That is what a UI5
-router does, and `cs_event-hash_attach_changed` gives an app the same
-behavior.
+pages inside the *running* instance and restarts nothing.
 
 Register it with the name of a backend event, in `view_display( )`:
 
@@ -169,9 +166,8 @@ ENDIF.
 
 Because `s_config-hash` arrives on *every* request, a cold start on `#/detail`
 — a reload, a bookmark, a shared link — is the same read in `view_display( )`:
-the render that follows simply starts on the detail page. That is the
-`routeMatched` of a cold boot, and it is why a deep link works without any
-extra branch.
+the render that follows starts on the detail page. A deep link needs no extra
+branch.
 
 ### Stepping back
 
@@ -185,11 +181,10 @@ link the way UI5's recommended `onNavBack` does — hand it a fallback hash:
 ```
 
 Normally that is one real `window.history.go(-1)`, and the resulting hash
-change round-trips as the registered event. But when *this page load* never
+change round-trips as the registered event. When *this page load* never
 pushed a hash of its own — somebody opened `#/detail` directly — there is no
-in-app step to take, and a plain Back would fall out of the app entirely. The
-fallback is then written as a **replace** instead, so the user lands on the
-start page rather than on whatever was in the browser before.
+in-app step to take, and a plain Back would leave the app. The fallback is
+then written as a **replace**, so the user lands on the start page.
 
 ::: warning Without a listener, nothing is written
 `hash_set( )` and `hash_replace( )` write only for an app that owns the hash.
@@ -200,9 +195,8 @@ value is always the *whole* app hash (`/detail`), and the listener is also
 what lets browser Back reach your app at all.
 :::
 
-For a complete example, see sample `Z2UI5_CL_SMP_APP_499` in the table below —
-it uses `hash_set`, `hash_replace`, `hash_back` and the deep-link restore in
-one app.
+Sample `Z2UI5_CL_SMP_APP_499` in the table below uses `hash_set`,
+`hash_replace`, `hash_back` and the deep-link restore in one app.
 
 ## Which One to Pick
 
@@ -212,14 +206,11 @@ All three write the same hash, so the question is only who should own it:
   `nav_app_call( )` / `nav_app_leave( )` become the navigation; nothing else to
   write, and Back/Forward walk the app stack.
 - **screens inside one app** — `cs_event-hash_attach_changed` plus
-  `hash_set( )` / `hash_replace( )` / `cs_event-hash_back`. The framework stays
-  out of the way and the hash means whatever you decide it means.
+  `hash_set( )` / `hash_replace( )` / `cs_event-hash_back`. The framework
+  leaves the hash to the app.
 - **one link that restores exactly this screen** — the router in mode `keep`,
   through [App State](/cookbook/event_navigation/navigation/app_state), which
   also keeps every app draft the URL showed until it expires.
-
-Prefer routing for app-to-app navigation, and the app-owned hash for
-fine-grained in-app states.
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

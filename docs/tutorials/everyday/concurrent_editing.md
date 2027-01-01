@@ -11,19 +11,17 @@ second changes the description a minute later and saves too. Without a check,
 the second save writes the fee the second user saw when the popup opened, and
 the first change is gone without anyone noticing.
 
-In SAP GUI the answer was an enqueue lock held while the screen was open. An
-abap2UI5 app holds no session between two roundtrips, so a lock set when the
-popup opens is released before the user types the first character. The
-answer here is an optimistic check: remember the version of the data when
-reading, and refuse the save if it changed.
+SAP GUI holds an enqueue lock while the screen is open. An abap2UI5 app holds
+no session between two roundtrips, so a lock set when the popup opens is
+released before the user types the first character. The answer here is an
+optimistic check: remember the version of the data when reading, and refuse
+the save if it changed.
 
 The worked example is `Z2UI5_CL_SMPS_APP_032` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
 `03`), on the travel business object `Z2UI5_R_SMPS_TRV`. Its edit popup has a
-*Change by Someone Else* button that plays the second user.
-
-To install it, pull the branch of that package with abapGit: see
-[Getting the Sample](/tutorials/everyday/#getting-the-sample).
+*Change by Someone Else* button that plays the second user. To install it,
+see [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Version of an Instance
 
@@ -38,11 +36,10 @@ etag master LastChangedAt
 
 `LastChangedAt` carries the annotation
 `@Semantics.systemDateTime.localInstanceLastChangedAt`, so the managed
-runtime sets it on every save, whoever saves - this app,
-another app, a Fiori elements UI, a background job going through the business
-object. A Fiori elements app compares it automatically through the OData
-ETag. An app that consumes the business object with EML compares it itself,
-in two places.
+runtime sets it on every save through the business object - by this app,
+another app, a Fiori elements UI, a background job. A Fiori elements app
+compares it automatically through the OData ETag. An app that consumes the
+business object with EML compares it itself.
 
 ## Step 1: Remember the Version When Reading
 
@@ -66,7 +63,7 @@ instance between roundtrips, so it is still there when the user presses Save.
 
 ## Step 2: Lock, Then Check, Then Save
 
-The order of the three statements is the whole technique:
+The order of the three statements matters:
 
 ```abap
 " 1. the UPDATE - the managed runtime takes the lock of the instance here
@@ -113,7 +110,7 @@ Why this order and not check first, then update:
 
 A refused save is not an error of the user. Say what happened and what to do
 next, close the popup and show the current data, so the next attempt starts
-from what is really saved:
+from what is saved:
 
 ```abap
 client->popup_destroy( ).
@@ -124,8 +121,8 @@ client->message_box_display( text = |Travel { s_edit-travel_id } was changed by 
                              type = `warning` ).
 ```
 
-Do not offer "save anyway". Overwriting a change the user has not seen is
-exactly what the check exists to prevent.
+Do not offer "save anyway": it overwrites a change the user has not seen,
+which the check exists to prevent.
 
 ## When Another Strategy Fits Better
 
@@ -136,9 +133,9 @@ exactly what the check exists to prevent.
 | Long edits that may be interrupted, a draft-enabled business object | RAP drafts: the draft holds an exclusive lock and survives the session - see [Draft Handling](/cookbook/eml_cds_sql/draft_handling) |
 | No business object, a plain table | The same check on a timestamp column of the table - [Lock](/cookbook/expert_more/lock#_3-optimistic-check) |
 
-[Lock](/cookbook/expert_more/lock) compares eight strategies side by side;
-this guide is its "combined" strategy for an instance of a RAP business
-object, where the business object brings both the lock and the version.
+[Lock](/cookbook/expert_more/lock) compares eight strategies; this guide is
+its "combined" strategy for an instance of a RAP business object, where the
+business object brings both the lock and the version.
 
 ## Related
 

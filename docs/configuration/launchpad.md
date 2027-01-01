@@ -20,7 +20,7 @@ The BSP carries no copy of the frontend: one view with one `z2ui5.embed.Containe
 If an abapGit repository on your system still points at abap2UI5/frontend, where the BSP came from before 1.151.0, see [Coming from the frontend repository](/configuration/installation#frontend-branches).
 
 ## Target Mapping
-The BSP ships one inbound of its own, `z2ui5-display` (semantic object `z2ui5`, action `display`), which opens the start page of abap2UI5. To give one app a tile of its own, create a target mapping for it. The semantic object is yours to choose; a convention that keeps the targets apart is the name of the app class, as below. What decides which app starts is the parameter `app_start` — replace `Z2UI5_CL_MY_APP` with your app class:
+The BSP ships one inbound of its own, `z2ui5-display` (semantic object `z2ui5`, action `display`), which opens the start page of abap2UI5. To give one app a tile of its own, create a target mapping for it. The semantic object is yours to choose; the name of the app class, as below, keeps the targets apart. The parameter `app_start` decides which app starts — replace `Z2UI5_CL_MY_APP` with your app class:
 - Semantic Object: `Z2UI5_CL_MY_APP`
 - Action: `display`
 - URL: `/sap/bc/ui5_ui5/sap/z2ui5`
@@ -29,10 +29,10 @@ The BSP ships one inbound of its own, `z2ui5-display` (semantic object `z2ui5`, 
 
 ## Launchpad Features
 
-Inside your app, the client API gives you access to the Launchpad context. The working samples at the end of this page show each feature in a runnable class.
+The client API gives an app access to the Launchpad context. The working samples at the end of this page show each feature in a runnable class.
 
 ### Detect the Launchpad Context
-`client->get( )-check_launchpad_active` tells you whether the app currently runs inside a Launchpad — useful to hide your own page header or to guard Launchpad-only features:
+`client->get( )-check_launchpad_active` tells whether the app runs inside a Launchpad — to hide your own page header or to guard Launchpad-only features:
 
 ```abap
 IF client->get( )-check_launchpad_active = abap_false.
@@ -73,7 +73,7 @@ and back button keep working. The intent, the parameters and the way back are
 on [Navigation → Cross App](/cookbook/event_navigation/navigation/cross_app).
 
 ## Troubleshooting
-Sometimes installation via abapGit causes cache-related issues. Here's how to clear them:
+An installation via abapGit can leave stale caches. To clear them:
 
 ### Cache Management
 
@@ -109,7 +109,7 @@ Extend your Fiori Launchpad with Key Performance Indicators (KPIs) via the abap2
 <br>
 
 ### Approach
-The integration has three steps: implement a simple interface, the Launchpad calls a generic OData proxy service, and the proxy delegates to your ABAP class to compute the KPI count.
+Three parts: your class implements an interface, the Launchpad calls a generic OData proxy service, and the proxy delegates to your class to compute the KPI count.
 
 (1/3) Implement the `z2ui5_if_lp_kpi` interface. The `count` method takes an optional `filter` string (from the OData `$filter` parameter) and returns the KPI as an integer:
 ```abap
@@ -124,7 +124,7 @@ INTERFACE z2ui5_if_lp_kpi
 
 ENDINTERFACE.
 ```
-(2/3) Implement the interface in your app class next to `z2ui5_if_app`. The `count` method holds your KPI logic (e.g., counting open items from the database):
+(2/3) Implement the interface in your app class next to `z2ui5_if_app`. The `count` method holds the KPI logic (e.g., counting open items from the database):
 <!-- playground: no Run button — z2ui5_if_lp_kpi lives in abap2UI5-addons, which the playground does not carry -->
 ```abap
 CLASS z2ui5_cl_lp_kpi_hello_world DEFINITION PUBLIC.

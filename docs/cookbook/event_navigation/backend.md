@@ -45,10 +45,9 @@ ENDMETHOD.
 
 ## Sending a Value with the Event {#source}
 
-Often the backend needs to know more than the event name: which row, which
-text, which key. The parameter `arg` sends one value along, and
-`client->get_event_arg( )` reads it in the handler. Only two lines of the
-example above change:
+The parameter `arg` sends one value with the event - which row, which text,
+which key - and `client->get_event_arg( )` reads it in the handler. Two lines
+of the example above change:
 
 ```abap
 )->a( n = `press` v = client->_event(
@@ -80,10 +79,9 @@ has the `id` of the control, which UI5 qualifies with the view, for example
 
 ### Event
 
-`$event>sId` reads the attribute `sId` of the UI5 event object, which is the
-name of the event (`press`). `$event` is written differently from the other
-two. It has no `${...}` around it and no leading `/`, because it names the
-event object itself.
+`$event>sId` reads the attribute `sId` of the UI5 event object, the name of
+the event (`press`). `$event` has no `${...}` around it and no leading `/`,
+because it names the event object itself.
 
 ::: warning
 You can read any attribute of the event object, but use only public and
@@ -96,8 +94,7 @@ and sample `Z2UI5_CL_SMP_APP_167`.
 
 ## More Than One Argument
 
-`arg` sends one value, which is what most events need. For two or more, use
-`t_arg` and pass them as a table. `arg = x` is the short form of
+`t_arg` sends two or more values as a table. `arg = x` is the short form of
 ``t_arg = VALUE #( ( x ) )``. In the handler, `get_event_arg( )` reads the
 first value and `get_event_arg( n )` reads the value at position `n`. A
 position that does not exist returns an empty string. The whole list is in
@@ -121,28 +118,26 @@ ENDIF.
 
 An argument that starts with `$` or `{` is written into the view **raw**, as a
 live UI5 expression. That is how `${$source>/KEY}` reaches the handler as the
-row's value. The same rule is a risk for plain data. A text a user typed, or a
-key from a foreign system, may start with one of those characters. It would
-then be *evaluated* instead of passed. An event that sends data, not bindings,
-sets `s_ctrl-check_arg_literal`. It quotes every argument of that event as a
-string; see the next section.
+row's value. Plain data that starts with one of those characters - a text a
+user typed, a key from a foreign system - is *evaluated* instead of passed. An
+event that sends data, not bindings, sets `s_ctrl-check_arg_literal`. It
+quotes every argument of that event as a string; see the next section.
 
 ## Options per Event: `s_ctrl` {#the-per-wire-options-s-ctrl}
 
 `_event( )` takes a further parameter, `s_ctrl`. It is a structure of flags
 that belong to this one `_event( )` call, the *event binding*, and are fixed
-when the view is built. Each flag answers a question a plain `press` never
-asks:
+when the view is built:
 
 | Flag | What it decides |
 |---|---|
-| `check_queue_last` | While a roundtrip is in flight, the **last** event fired by this event binding is kept and dispatched once the response has landed, instead of being dropped. One roundtrip at a time, order preserved, and the backend ends on the control's current value. This is the flag for an event that fires on every keystroke — `liveChange`, `liveSearch`, `sliderChange` — which without it loses every keystroke typed while a roundtrip runs, the last one included |
-| `check_no_busy` | Keeps the global busy indicator down for this event. The roundtrip, the busy *state* and the guard are unchanged; only the full-screen overlay is not shown. For an event on every keystroke the overlay is the wrong feedback — the user is looking at the field, not waiting for a screen — and from the second character on it flashes over the field. Pair it with `check_queue_last`: nothing is lost and nothing blinks |
+| `check_queue_last` | While a roundtrip is in flight, the **last** event fired by this event binding is kept and dispatched once the response has landed, instead of being dropped. One roundtrip at a time, order preserved, and the backend ends on the control's current value. For an event that fires on every keystroke — `liveChange`, `liveSearch`, `sliderChange` — which without it loses every keystroke typed while a roundtrip runs, the last one included |
+| `check_no_busy` | Keeps the global busy indicator down for this event. The roundtrip, the busy *state* and the guard are unchanged; only the full-screen overlay is not shown. For an event on every keystroke, where the overlay flashes over the field from the second character on. Pair it with `check_queue_last`: nothing is lost and nothing blinks |
 | `check_prevent_default` | Cancels the control's built-in default for this event before the roundtrip (`oEvent.preventDefault( )`) — a `sap.tnt` `NavigationListItem` press that must not select the item, a `Link` that must not follow its `href`. The event is still sent, so the backend decides what happens instead |
-| `prevent_default_expr` | The same veto decided **each time the event fires**, not once for the event binding: a client expression evaluated when the event fires, which cancels the default only when it is truthy, e.g. `${$parameters>/column}.getId().indexOf('COL_DATE') >= 0` — one event binding protects one column and lets the rest through. Wins over the flag when both are set |
-| `check_arg_literal` | Quotes **every** argument of this event as a string. The form for an event whose arguments are data, not bindings — see [More Than One Argument](#more-than-one-argument) above |
+| `prevent_default_expr` | The same veto decided **each time the event fires**, not once for the event binding: a client expression that cancels the default only when it is truthy, e.g. `${$parameters>/column}.getId().indexOf('COL_DATE') >= 0` — one event binding protects one column and lets the rest through. Wins over the flag when both are set |
+| `check_arg_literal` | Quotes **every** argument of this event as a string, for an event whose arguments are data, not bindings — see [More Than One Argument](#more-than-one-argument) |
 
-The live search is the case that needs two of them at once:
+A live search needs two of them:
 
 ```abap
 )->tag( `SearchField`
@@ -153,12 +148,12 @@ The live search is the case that needs two of them at once:
                                                    check_no_busy    = abap_true ) ) )
 ```
 
-Without the first flag the busy guard drops every keystroke that arrives
-while a roundtrip is still running. The list then stays at the value of the
-last *completed* roundtrip until the user pauses and types again. Without the
-second flag the overlay flashes over the field while they type. Sample
-`Z2UI5_CL_SMP_APP_059` on [Tables](/cookbook/model/tables) is the live search
-written out in full.
+Without `check_queue_last` the busy guard drops every keystroke that arrives
+while a roundtrip is running. The list then stays at the value of the last
+*completed* roundtrip until the user pauses and types again. Without
+`check_no_busy` the overlay flashes over the field while they type. Sample
+`Z2UI5_CL_SMP_APP_059` on [Tables](/cookbook/model/tables) is the complete
+live search.
 
 ## A Control in Another View Slot
 
@@ -168,8 +163,8 @@ to the view or fragment it was written in, and a `${...}` is a binding path,
 so it addresses data and never a control.
 
 `$controller.slotValue( slot, id, getter )` reads what a control in a named
-view slot currently holds. The classic case is a dialog whose value the button
-that closes it has to carry:
+view slot currently holds, for example a dialog whose value the button that
+closes it has to carry:
 
 ```abap
 )->a( n = `press` v = client->_event(
@@ -189,28 +184,27 @@ The slot is one of the `cs_view` keys — `MAIN`, `NEST`, `NEST2`, `POPUP`,
 registry, the same resolution `cs_event-control_by_id` uses for
 `cs_view-main`.
 
-The getter takes no arguments on purpose. To *call* a control, use
-`cs_event-control_by_id`, which has a method whitelist in front of it; this is
-a read.
+The getter takes no arguments: this is a read. To *call* a control, use
+`cs_event-control_by_id`, which has a method whitelist in front of it.
 
 ::: tip It never throws, it logs
 Four things can go wrong in such an argument: the view is closed, the id is
 unknown, the control does not have the method, or a getter raises. Each case
-is written to the browser console and sent as the empty string. That is
-deliberate. An argument expression is evaluated while UI5 dispatches the
-handler, so an expression that throws would lose the whole **event**. The user
-would see a button that does nothing, and the app could not tell.
+is written to the browser console and sent as the empty string. An argument
+expression is evaluated while UI5 dispatches the handler, so an expression
+that throws would lose the whole **event**: the user would see a button that
+does nothing, and the app could not tell.
 :::
 
 `$controller.slotById( slot, id )` hands the control itself over, for a
 null-tolerant reader such as `$controller.textPath( )`. It answers `null` on a
-miss — and a method call on that `null` is exactly the throw the tip above
-describes, so prefer `slotValue( )` whenever you want a value.
+miss, and a method call on that `null` is the throw the tip above describes,
+so prefer `slotValue( )` for a value.
 
-`$controller.textPath( control )` is the other helper that addresses the live
-control tree and not data. It returns the titles and labels on the way up from
-the control that fired. A handler can use them to tell which panel or tab a
-press came from, without an id of its own:
+`$controller.textPath( control )` also addresses the live control tree, not
+data. It returns the titles and labels on the way up from the control that
+fired, so a handler can tell which panel or tab a press came from without an
+id of its own:
 ``arg = `$controller.textPath( ${$parameters>/item} )` ``.
 
 ## Model Properties
@@ -259,8 +253,8 @@ ENDCLASS.
 ```
 
 ::: tip
-This is just a demo. Reading `name` directly would be easier — the framework
-updates it automatically.
+Demo only. Reading `name` directly is easier — the framework updates it
+automatically.
 :::
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->

@@ -8,8 +8,8 @@ description: Read a start parameter, the query string and the launchpad startup 
 ---
 # URL Handling
 
-Working with URLs is common — reading parameters from the current URL, opening
-links in new tabs, or managing browser history.
+Read parameters from the current URL, open links in new tabs, and manage the
+browser history.
 
 ## Read URL Parameters
 
@@ -185,8 +185,8 @@ CLASS zcl_sample_url IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The *open a new tab* button carries no roundtrip at all — the call sits in the
-view attribute, so the browser runs it on the press. The *push* button does,
+The *open a new tab* button needs no roundtrip: the call sits in the view
+attribute, so the browser runs it on the press. The *push* button needs one,
 because the backend decides what to push. A browser Back after it fires
 `HASH_CHANGED`, and the app shows the hash it is back on.
 

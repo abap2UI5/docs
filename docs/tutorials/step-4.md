@@ -6,9 +6,8 @@ samples:
 ---
 # Step 4: Data Binding
 
-So far the app only talks. Now the user answers: an input field replaces the
-text, and whatever is typed into it arrives in your class — without a single
-line of transfer code:
+An input field replaces the text, and whatever is typed into it arrives in
+your class without transfer code:
 
 ```abap
 CLASS zcl_app_walkthrough DEFINITION PUBLIC.
@@ -66,7 +65,7 @@ typed.
   every roundtrip the framework saves the whole app instance on the server and
   restores it before the next one. That saved copy is the
   [app draft](/get_started/glossary), and it is why your class keeps its state
-  without any session handling. Attributes you `_bind( )` must be in the
+  without session handling. Attributes you `_bind( )` must be in the
   `PUBLIC SECTION` — the framework reaches them dynamically, and a private or
   protected one fails the roundtrip with `BINDING_ERROR`. (Everything else may
   stay protected; it is serialized either way. Full rules on the
@@ -76,7 +75,7 @@ typed.
   screen state along with the event — by the time your `ELSEIF` branch runs,
   `recipient` already holds what the user typed.
 - **Type it, press the button** — the toast greets whatever name is in the
-  field. Both directions, and you wrote no transfer code.
+  field. The binding works in both directions.
 
 Next, the same binding moves a whole internal table into a list.
 

@@ -7,9 +7,8 @@ description: Translation in abap2UI5 - text elements, message classes and data e
 # Translation
 
 Standard UI5 apps handle translations with i18n files stored as frontend
-artifacts. Since abap2UI5 apps live entirely on the ABAP backend, use ABAP's
-built-in translation tools instead — text elements, message classes, or data
-element descriptions.
+artifacts. abap2UI5 apps live on the ABAP backend and use ABAP's translation
+tools instead: text elements, message classes or data element descriptions.
 
 ## Which Language
 
@@ -28,8 +27,7 @@ The two agree in practice. When they must not be left to the browser,
 [Logon Language](/configuration/setup/logon_language) is where both are set.
 
 ## Text Element
-ABAP text elements translate messages, so they show up in different languages
-without code changes:
+ABAP text elements translate a text without code changes:
 ```abap
 METHOD z2ui5_if_app~main.
 
@@ -40,8 +38,7 @@ ENDMETHOD.
 ```
 
 ## Messages
-Message classes translate messages and unify translation handling, making
-multi-language maintenance simpler:
+Message classes translate messages and keep the translations in one place:
 ```abap
 METHOD z2ui5_if_app~main.
 
@@ -85,14 +82,13 @@ to the backend's language, and an editable field could no longer be read
 back.
 
 ## Data Element
-You can also read and show the short, medium, or long descriptions of data
-elements (DD04T). The helper class below reads them programmatically. It uses
-two approaches for backward compatibility: it first tries classic DDIC
-introspection via `cl_abap_elemdescr` and `GET_DDIC_FIELD` (available on all
-ABAP releases). If that fails (e.g., in ABAP Cloud, which restricts classic DDIC
-APIs), it falls back to the XCO library (`XCO_CP_ABAP_DICTIONARY`). Dynamic
-method calls (`CALL METHOD ... =>( )`) keep the code compiling even on systems
-without XCO installed:
+The short, medium or long descriptions of data elements (DD04T) can be read
+and shown as well. The helper class below tries two approaches: first classic
+DDIC introspection via `cl_abap_elemdescr` and `GET_DDIC_FIELD` (available on
+all ABAP releases); if that fails (e.g., in ABAP Cloud, which restricts
+classic DDIC APIs), the XCO library (`XCO_CP_ABAP_DICTIONARY`). Dynamic method
+calls (`CALL METHOD ... =>( )`) keep the code compiling on systems without
+XCO:
 
 ::: code-group
 

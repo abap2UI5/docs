@@ -35,23 +35,21 @@ no OData service.
 
 ## Starting an App by URL
 
-The startup page is a convenience around a URL parameter you will use from now
-on. `?app_start=<class>` appended to your service URL starts that app directly:
+`?app_start=<class>` appended to your service URL starts that app directly.
+The startup page is a convenience around this parameter:
 
 ```
 https://<host>:<port>/sap/bc/<your_service>?app_start=zcl_app_hello_world
 ```
 
-That is the form a browser bookmark, a Launchpad tile and every sample
-catalog use — the sample pages all say "start it with `?app_start=<class>`"
-and mean exactly this.
+A browser bookmark, a Launchpad tile and every sample catalog use this form.
 
 If launching reports `Class ZCL_APP_HELLO_WORLD does not exist or does not
 implement z2ui5_if_app`, the framework could not instantiate the class: a typo
 in the name, the class is not activated yet, or `INTERFACES z2ui5_if_app` is
-missing. Anything that goes wrong *after* this point —
-an app that renders empty, a binding that does not update, an error view on a
-roundtrip — is cataloged with symptom, cause and fix in
+missing. Failures *after* this point — an app that renders empty, a binding
+that does not update, an error view on a roundtrip — are cataloged with
+symptom, cause and fix in
 [Common Failures](/cookbook/troubleshooting/common_failures).
 
 ::: tip **Naming**
@@ -70,11 +68,10 @@ reads the current API and checks the code before you run it.
 
 ## A Real Screen, an Event and Data Exchange
 
-A message box is not an app. A real app has three more things: a **view** (the
-screen), **data** that travels to the screen and back, and an **event** (what
-the user did). This second class has all three and is still one class. You do
-not need to understand every line yet: the [Tutorial](/tutorials/) builds
-exactly this, one line at a time, in its first four steps.
+A real app has three more things: a **view** (the screen), **data** that
+travels to the screen and back, and an **event** (what the user did). This
+second class has all three. The [Tutorial](/tutorials/) builds it one line at
+a time in its first four steps.
 
 ```abap
 CLASS zcl_app_hello_screen DEFINITION PUBLIC.
@@ -120,8 +117,8 @@ CLASS zcl_app_hello_screen IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Type a name, press the button, and the toast greets it. Four things are
-happening, and you wrote no JavaScript and no data transfer for any of them:
+Type a name, press the button, and the toast greets it. Four things happen,
+none of them with JavaScript or data transfer code of your own:
 
 - `check_on_navigated( )` is true when the screen has to be drawn: on the
   first call, and whenever the user comes back to this app
@@ -135,8 +132,8 @@ happening, and you wrote no JavaScript and no data transfer for any of them:
 
 Press `Ctrl+F12` in any running app to open the **Developer Tools** — the
 problems, every roundtrip with its request and response, the rendered view XML
-and the model data of the view and of every popup. It is the first place to look
-when something does not render the way you expected:
+and the model data of the view and of every popup. Look there first when
+something does not render as expected:
 
 ![The Developer Tools opened with Ctrl+F12 over the Hello World app: the Overview tab with app class, draft id, last event and the view slots](/get_started/image-2.webp)
 
@@ -156,8 +153,8 @@ class you can run in the browser.
   holds hundreds of working apps with their ABAP printed in full.
 - **Look a pattern up.** The [Cookbook](/cookbook/) is the reference for
   everyday work.
-- **Go live.** [Go-Live Checklist](/configuration/productive_usage) is the page
-  to read before the first go-live.
+- **Go live.** Read the [Go-Live Checklist](/configuration/productive_usage)
+  before the first go-live.
 - **Need somebody's approval?** Send them
   [the case for abap2UI5](https://abap2ui5.github.io/docs-manager/){target="_self"}.
 

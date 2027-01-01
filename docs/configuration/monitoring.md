@@ -9,25 +9,24 @@ The monitor interface ships with abap2UI5 1.147.0 and later. The Admin Cockpit
 add-on is installed from its own repository with abapGit, like every add-on.
 :::
 
-abap2UI5 serves every roundtrip and keeps no record of any of them. That is on
-purpose: what to log, where, for how long and under which privacy rules is a
-decision of the installation, not of the framework. The framework offers two
-things instead:
+abap2UI5 keeps no record of the roundtrips it serves: what to log, where, for
+how long and under which privacy rules is a decision of the installation. The
+framework offers two things instead:
 
 | You are | You want | Read |
 | --- | --- | --- |
 | an administrator | to see whether abap2UI5 is used, fast and safely configured, without writing code | [Admin Cockpit](#admin-cockpit), the add-on |
 | a developer | to write your own log of roundtrips | [The roundtrip monitor](#the-roundtrip-monitor), the interface the add-on is built on |
 
-The words *roundtrip* and *app draft* are explained in the
+*Roundtrip* and *app draft* are explained in the
 [Glossary](/get_started/glossary).
 
 ## Admin Cockpit
 
 [**abap2UI5-addons/app-admin-cockpit**](https://github.com/abap2UI5-addons/app-admin-cockpit)
-answers the three questions asked before abap2UI5 goes to production: *is it
-used, is it fast, is it safely configured?* It is an abap2UI5 app itself. You
-install it with abapGit next to the framework and start it like any other app:
+answers three questions before abap2UI5 goes to production: *is it used, is it
+fast, is it safely configured?* It is an abap2UI5 app itself: install it with
+abapGit next to the framework and start it like any other app:
 
 ```
 ?app_start=z2ui5_cl_cockpit_app
@@ -55,10 +54,10 @@ the CSP, the response headers — is explained on the
 1. Install the framework first — 1.147.0 or later, the first release with
    the monitor interface.
 2. Install the cockpit with abapGit into a package of its own.
-3. Start the cockpit right away with `?app_start=z2ui5_cl_cockpit_app`. You
-   should see one button, *Claim the administrator role*: until somebody has
-   claimed it, the cockpit shows nothing else (see
-   [Who may open it](#who-may-open-it)). Press it.
+3. Start the cockpit right away with `?app_start=z2ui5_cl_cockpit_app`. It shows
+   one button, *Claim the administrator role*: until somebody has claimed it,
+   the cockpit shows nothing else (see [Who may open it](#who-may-open-it)).
+   Press it.
 4. Switch the monitor on in your user exit, as described
    [below](#switch-it-on) — `cs_config-check_monitor_active = abap_true` in
    `set_config_http_post`. Do this once the pull is complete and every object
@@ -146,10 +145,10 @@ Both commit, and both are written to the change log.
 ### Privacy
 
 No user names are stored by default. Users are counted under a pseudonym made
-from the user name and a salt that is replaced every day. So a pseudonym cannot
-be traced back to a name, and it cannot be linked to the same user on another
-day. That is why the cockpit shows "users per day" and never "users per month".
-Counting can be switched off entirely, or switched to plain user names.
+from the user name and a salt that is replaced every day. A pseudonym cannot be
+traced back to a name or linked to the same user on another day, so the cockpit
+shows "users per day" and never "users per month". Counting can be switched off
+entirely, or switched to plain user names.
 
 Recording which employee used which application, when and how fast can be
 subject to co-determination by a works council — in Germany under § 87 (1)
@@ -183,16 +182,15 @@ When the headless frontend from
 [Step 12](/tutorials/step-12#testing-the-roundtrip) of the walkthrough is
 installed, the detail of an error group offers **Reproduce…** for the selected
 occurrence. It resumes the draft the failed request came with and fires the same
-event again through the simulator. So the app runs exactly as it ran for the
-user. The cockpit then shows the exception chain, the messages the app showed
-and the view the roundtrip displayed.
+event again through the simulator, so the app runs as it ran for the user. The
+cockpit then shows the exception chain, the messages the app showed and the view
+the roundtrip displayed.
 
 ::: warning It re-runs the app logic for real
-Whatever the event writes, posts or sends happens again — as the
-administrator, with the administrator's authorizations, and committed if the
-app commits. That is why the cockpit offers it to administrators only (the
-`CHANGE` action), asks before it starts and writes every replay to the change
-log first.
+Whatever the event writes, posts or sends happens again — as the administrator,
+with the administrator's authorizations, and committed if the app commits. The
+cockpit therefore offers it to administrators only (the `CHANGE` action), asks
+before it starts and writes every replay to the change log first.
 :::
 
 What can be reproduced, all of it stated in the dialog:
@@ -208,7 +206,7 @@ What can be reproduced, all of it stated in the dialog:
   the event's arguments are not recorded, so they are not replayed.
 
 The cockpit names the simulator only at run time: it activates without it and
-simply does not offer the button.
+does not offer the button.
 
 ### Agents
 
@@ -243,21 +241,19 @@ The two bodies of a roundtrip are stored apart from that, untouched, and kept
 for 2 days by default. A retention of 0 switches this off. For a failed
 roundtrip the error text stands in for the response body.
 
-The aggregates are added up without row locks. A roundtrip lands in the row of
-its hour with one `UPDATE … SET cnt = cnt + 1, …`. That statement is atomic on
-every database, so two work processes never lose each other's counts and nobody
-waits. The sums (milliseconds and kilobytes) are `DEC 15` columns. An `INT4`
-overflows at 2.1 billion, which the milliseconds of one busy app can reach
-within an hour. `INT8` does not exist below 7.50. `DEC 15` exists on every
-release and on ABAP Cloud. Increments are capped at the largest value the column
-holds rather than overflowing, and totals over several days are shown capped the
-same way.
+The aggregates are added up without row locks: a roundtrip lands in the row of
+its hour with one `UPDATE … SET cnt = cnt + 1, …`, which is atomic on every
+database, so two work processes never lose each other's counts and nobody waits.
+The sums (milliseconds and kilobytes) are `DEC 15` columns, which exist on every
+release and on ABAP Cloud: an `INT4` overflows at 2.1 billion, which the
+milliseconds of one busy app can reach within an hour, and `INT8` does not exist
+below 7.50. Increments are capped at the largest value the column holds rather
+than overflowing, and totals over several days are shown capped the same way.
 
-It follows the [LUW rule](#the-rules-an-implementation-lives-by): for a
-stateful app it writes nothing and keeps the entry in the roll area until the
-first roundtrip there that is not stateful. A session that ends while still
-stateful loses those entries. That is the price of never touching the app's
-LUW.
+It follows the [LUW rule](#the-rules-an-implementation-lives-by): for a stateful
+app it writes nothing and keeps the entry in the roll area until the first
+roundtrip there that is not stateful. A session that ends while still stateful
+loses those entries: the price of never touching the app's LUW.
 
 ## The roundtrip monitor
 
@@ -278,8 +274,8 @@ none of them runs an app.
 ### Switch it on
 
 The monitor is **off until the user exit switches it on**. The switch has no
-default value: without it the framework does not even look for an
-implementing class. Set `check_monitor_active` in `set_config_http_post` of your
+default value: without it the framework does not look for an implementing class.
+Set `check_monitor_active` in `set_config_http_post` of your
 [user exit](/advanced/extensibility/user_exits):
 
 ```abap
@@ -291,12 +287,12 @@ ENDMETHOD.
 The field is read on every roundtrip, so setting it back to `abap_false`
 stops the monitor on the next one — in a running stateful session too.
 
-Switch the monitor on only after its package is pulled completely, active
-and free of syntax errors. The reason: a monitor is code of another package
-that runs inside every roundtrip of every app. What the method raises is
-caught (below). A syntax error in the monitor class, or in any class it uses,
-is different: it is the runtime error `SYNTAX_ERROR`, a short dump that no
-`CATCH` stops, on every request of every user.
+Switch the monitor on only after its package is pulled completely, active and
+free of syntax errors: a monitor is code of another package that runs inside
+every roundtrip of every app. What the method raises is caught (below). A syntax
+error in the monitor class, or in any class it uses, is the runtime error
+`SYNTAX_ERROR`: a short dump that no `CATCH` stops, on every request of every
+user.
 
 ### What a roundtrip reports
 
@@ -375,11 +371,11 @@ ENDCLASS.
 
 - **It is synchronous.** Whatever the method costs, the user waits for. Keep it
   to a few single-row statements and decide early what to skip.
-- **Its errors are ignored.** Anything the method raises is caught and
-  ignored, and so is a class that cannot be instantiated: a broken monitor
-  loses its log entries and never stops the app. The user exit does the
-  opposite: an exit that cannot run stops the request with an error, because
-  it carries security settings. A monitor only watches.
+- **Its errors are ignored.** Anything the method raises is caught and ignored,
+  and so is a class that cannot be instantiated: a broken monitor loses its log
+  entries and never stops the app. The user exit does the opposite: an exit that
+  cannot run stops the request with an error, because it carries security
+  settings.
 - **The LUW depends on `check_sticky`.** For a stateless app (`check_sticky` is
   `abap_false`) the LUW is empty when the monitor runs. On success the framework
   has committed its draft save. On failure it rolled the LUW back before the
@@ -395,13 +391,12 @@ ENDCLASS.
   does not change after a transport or a system copy. A monitor that has to feed
   two consumers calls the second one itself.
 
-While the switch is off nothing changes at all: the exit is asked for the
-flag and the class repository is not consulted. With the switch on and no
-implementing class, the lookup runs once per roll area and finds nothing. A
-host without a class repository — the framework running on Node — and a unit
-test install a monitor directly with
-`z2ui5_cl_ui5_srv_monitor=>set_monitor( )`; a monitor installed that way is
-the host's choice and bypasses the switch.
+While the switch is off nothing changes: the exit is asked for the flag and the
+class repository is not consulted. With the switch on and no implementing class,
+the lookup runs once per roll area and finds nothing. A host without a class
+repository — the framework running on Node — and a unit test install a monitor
+directly with `z2ui5_cl_ui5_srv_monitor=>set_monitor( )`; a monitor installed
+that way is the host's choice and bypasses the switch.
 
 ## Next Steps
 

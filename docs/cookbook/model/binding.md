@@ -10,12 +10,11 @@ description: Data binding in abap2UI5 - client->_bind( ) shares ABAP variables w
 ---
 # Binding
 
-In abap2UI5 you share data between your ABAP code and the UI5 frontend with
-`client->_bind( )`. There is only one binding, and it works **in both
-directions**: when the value is changed in an editable control, the framework
-writes it back to your ABAP attribute before the next event handler runs. Only
-the paths the user actually edited are transported back (a delta), so read-only
-data costs nothing on the way back.
+`client->_bind( )` shares data between the ABAP code and the UI5 frontend.
+There is one binding, and it works **in both directions**: a value changed in
+an editable control is written back to the ABAP attribute before the next
+event handler runs. Only the paths the user edited are transported back (a
+delta), so read-only data costs nothing on the way back.
 
 ## Displaying Data
 Bind an attribute to a display-only control (e.g. `text`) — nothing is editable
@@ -59,7 +58,7 @@ CLASS zcl_app_hello_world IMPLEMENTATION.
   ENDMETHOD.
 ENDCLASS.
 ```
-This method works with tables, trees, and other nested data structures — see
+The same works for tables, trees and other nested data structures — see
 [Tables](/cookbook/model/tables) and [Trees](/cookbook/model/trees).
 
 ## Editing Data
@@ -116,16 +115,16 @@ ENDCLASS.
 
 The view is built once, in the `check_on_navigated( )` branch; the `POST`
 branch only reads `name`, which the framework has already written back. It
-does not call `view_display( )` again — the view on screen is still right,
-only the data changed. See [App Structure](/cookbook/event_navigation/life_cycle)
-for why every app is shaped this way.
+does not call `view_display( )` again: only the data changed. See
+[App Structure](/cookbook/event_navigation/life_cycle) for why every app is
+shaped this way.
 
 
 ::: warning **Bound Attributes Must Be Public**
-`_bind( )` resolves your class attributes from outside the app class via
-dynamic ASSIGN, and it only sees the `PUBLIC SECTION`. Passing a `PROTECTED` or
-`PRIVATE` attribute — or a local variable — is **not** silent: the framework
-finds no attribute for the reference and raises
+`_bind( )` resolves class attributes from outside the app class via dynamic
+ASSIGN and sees only the `PUBLIC SECTION`. For a `PROTECTED` or `PRIVATE`
+attribute — or a local variable — the framework finds no attribute for the
+reference and raises
 
 ```
 BINDING_ERROR - No class attribute for binding found -
@@ -133,10 +132,9 @@ Please check if the bound values are public attributes of your class
 ```
 
 which reaches the browser as a 500 and is shown in the error dialog. The
-compiler cannot catch it (the call takes `TYPE data`), but the runtime says
-exactly what is wrong.
+compiler cannot catch it (the call takes `TYPE data`).
 
-Always declare bound data in `PUBLIC SECTION`. A public attribute that an
+Declare bound data in `PUBLIC SECTION`. A public attribute that an
 interface of the app declares counts as well
 ([below](#data-references-interface-attributes-namespaces)). This resembles
 the PAI/PBO logic, where data lived in global variables. See also
@@ -262,11 +260,10 @@ the table itself and keep the fields of the template relative, as
 ### `omit_initial` and `omit_initial_paths`
 
 `omit_initial` leaves **initial** fields out of the model. Without it they are
-sent as `""`, `0` or `false`. An ABAP field always has a value, so by default
-every field reaches the browser as an explicit value. That value overrides
-the default of the UI5 property, and a property with an enum type rejects the
-empty string. Set the flag when the rows of a bound template fill different
-subsets of the same properties.
+sent as `""`, `0` or `false`, because an ABAP field always has a value. That
+value overrides the default of the UI5 property, and a property with an enum
+type rejects the empty string. Set the flag when the rows of a bound template
+fill different subsets of the same properties.
 
 `omit_initial_paths` does the same for the listed fields only (column names
 in upper case). Use it when the flag for all fields is too coarse: an
@@ -327,12 +324,10 @@ not exist. Both are listed with their causes in
 
 ## Data-Type Mapping
 
-ABAP and UI5 do not share a type system. When ABAP values cross to the frontend
-they are serialized to JSON and then read by UI5 controls. The table below is
-the reference for how each ABAP type travels on the wire and which UI5 binding
-it pairs with. For the controls that need an explicit `type:` or formatter, the
-linked sections in [Formatter](/cookbook/model/formatter) show the full
-binding-string pattern.
+ABAP values are serialized to JSON and then read by UI5 controls. The table
+shows how each ABAP type travels on the wire and which UI5 binding it pairs
+with. Where a control needs an explicit `type:` or formatter, the linked
+sections in [Formatter](/cookbook/model/formatter) show the binding string.
 
 | ABAP type            | On the wire        | Typical UI5 use                                        | Notes                                                                |
 | -------------------- | ------------------ | ------------------------------------------------------ | -------------------------------------------------------------------- |
@@ -352,9 +347,9 @@ binding-string pattern.
 
 When a value looks wrong, the fix is almost always a UI5-side `type` (e.g.
 `sap.ui.model.type.Date`, `sap.ui.model.type.Float`) or an abap2UI5
-[Formatter](/cookbook/model/formatter). The shape is always the same — build a
-JSON binding string with `parts` and `type`, using `_bind_path( )` to inject the
-raw model path:
+[Formatter](/cookbook/model/formatter). The shape is always the same: a JSON
+binding string with `parts` and `type`, with `_bind_path( )` for the raw model
+path:
 
 ```abap
 )->tag( `Input`
@@ -384,10 +379,10 @@ needs another shape, pick the first row that fits:
 
 ### Leave Initial Fields Out
 
-An ABAP field always has a value, so without a flag every field reaches the
-browser as `""`, `0` or `false`, and that value wins over the default of the
-control. With `omit_initial` an initial field is left out of the model, and
-the control falls back to its own default:
+Without a flag every field reaches the browser as `""`, `0` or `false`, and
+that value wins over the default of the control. With `omit_initial` an
+initial field is left out of the model, and the control falls back to its own
+default:
 
 ```abap
 )->a( n = `config` v = client->_bind( val          = ms_config
@@ -398,8 +393,8 @@ The rows of a table always stay. A row whose fields are all initial arrives
 as an empty object, so the row numbers in the browser keep matching the ABAP
 table and an edit is written back into the right row.
 
-The flip side: a `0`, an empty string or `abap_false` cannot be sent this way,
-because each of them is initial. Two ways around it:
+A `0`, an empty string or `abap_false` cannot be sent this way, because each
+of them is initial. Two ways around it:
 
 - `omit_initial_paths` leaves out only the fields it lists - name the numeric
   and enum fields and leave the booleans alone.
@@ -537,9 +532,9 @@ The `SAVE` branch changes two attributes and returns; the framework pushes the
 changed values into the view that is already on screen, and the field turns
 red with its text underneath. Clearing the state on success is the app's job
 too — a state that is never reset stays red after the user has fixed the
-value. For the case where the value did not even reach the attribute, see
-[When a Value Does Not Convert](#when-a-value-does-not-convert) above: a row
-of `t_model_skipped` is the input to the same two attributes.
+value. For a value that did not reach the attribute, see
+[When a Value Does Not Convert](#when-a-value-does-not-convert): a row of
+`t_model_skipped` is the input to the same two attributes.
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

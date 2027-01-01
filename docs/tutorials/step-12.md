@@ -6,16 +6,14 @@ description: Unit-test the app class like any ABAP class — the data methods ar
 
 The app is in production since [Step 11](/tutorials/step-11), and changes will
 keep coming — a new filter, a second editable field, the next framework release.
-What lets the next transport leave with confidence is the same thing as in every
-other ABAP project: unit tests. This step adds them to the walkthrough app. It
-shows that abap2UI5 needs nothing special for this: the methods worth testing
-are plain ABAP. So the test class looks like any other ABAP Unit test class.
+This step adds unit tests to the walkthrough app. abap2UI5 needs nothing
+special for this: the methods worth testing are plain ABAP, so the test class
+looks like any other ABAP Unit test class.
 
 ## The Class Under Test
 
 The app is unchanged from [Step 10](/tutorials/step-10). It is
-folded here in full so this step stands on its own — open it when you want to
-copy the class, or read on to the tests, which are what this step is about:
+folded here in full so this step stands on its own:
 
 ::: details The complete class — `zcl_app_walkthrough`, as Step 10 left it
 ```abap
@@ -262,8 +260,8 @@ ENDCLASS.
 
 ## The Test Class
 
-Tests live where they always live: in the class's **Test Classes** include
-(the *Test Classes* tab in ADT). Nothing abap2UI5-specific is in them:
+Tests live in the class's **Test Classes** include (the *Test Classes* tab in
+ADT). Nothing abap2UI5-specific is in them:
 
 ```abap
 CLASS ltcl_walkthrough DEFINITION DEFERRED.
@@ -329,8 +327,7 @@ CLASS ltcl_walkthrough IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Run them as always — in ADT with `Ctrl+Shift+F10`. Three tests, three
-different entry points:
+Run them in ADT with `Ctrl+Shift+F10`. Three tests, three entry points:
 
 - **`read_filters_by_supplier`** fills the selection screen's backing
   structure `s_search` — a plain public attribute — calls `data_read` and
@@ -348,8 +345,8 @@ different entry points:
 
 - **The tests never mock the framework.** `main` is a dispatcher and the
   handler methods do not take `client` as a parameter — so the logic under
-  test is reachable without a single framework object. That is the payoff of
-  Step 10's structure.
+  test is reachable without a framework object. That is the result of Step
+  10's structure.
 - **`LOCAL FRIENDS` opens the protected section.** `data_read` and
   `data_update` are protected — implementation, not model. The two lines
   above the test class (`DEFERRED`, then `LOCAL FRIENDS`) let the test class
@@ -361,16 +358,16 @@ different entry points:
   `s_edit` — are what tests fill and assert on. The UI enters the class the
   same way the test does.
 
-What the unit tests deliberately do not cover is the view: whether `Table` has
-an `items` aggregation is not a question ABAP can answer. That check exists too,
-and it needs no system. The [abap2UI5 linter](/advanced/linter) reconstructs the
-view from the builder chain and validates it against UI5. The
+The unit tests do not cover the view: whether `Table` has an `items`
+aggregation is not a question ABAP can answer. The
+[abap2UI5 linter](/advanced/linter) answers it without a system: it
+reconstructs the view from the builder chain and validates it against UI5. The
 [tooling page](/advanced/tooling) shows how it runs in CI next to these tests.
 
 ## Testing the Roundtrip
 
-The tests above stop at the class on purpose: they call the data methods and
-never go through `main( )`. A test can also cover the whole user session: the
+The tests above stop at the class: they call the data methods and never go
+through `main( )`. A test can also cover the whole user session: the
 typed value, the event, the framework's dispatch, the draft, the popup.
 [abap2UI5/headless-frontend](https://github.com/abap2UI5/headless-frontend)
 brings the tool for that, `z2ui5_cl_frontend_sim`. It plays the browser's side
@@ -450,7 +447,6 @@ table, as a browser session does - which is why the class is its own and says
 - Views are checked by the linter, logic by unit tests; together they run
   without an SAP system
 
-That is the end of the walkthrough: one class, grown from a message box to a
-tested app in production. The [Cookbook](/cookbook/) covers
+That is the end of the walkthrough. The [Cookbook](/cookbook/) covers
 every topic again as a reference chapter, and the
 [sample catalog](https://abap2ui5.github.io/samples-site/) continues from here.

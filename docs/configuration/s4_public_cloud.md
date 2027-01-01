@@ -4,18 +4,16 @@ description: Installing abap2UI5 on S/4 Public Cloud and the BTP ABAP Environmen
 ---
 # S/4 Public Cloud
 
-abap2UI5 runs on S/4 Public Cloud as an on-stack extension. It is written in the ABAP Cloud language version and uses released APIs only. So it passes the system's checks like any other ABAP Cloud development.
+abap2UI5 runs on S/4 Public Cloud as an on-stack extension. It is written in the ABAP Cloud language version and uses released APIs only, so it passes the system's checks like any other ABAP Cloud development.
 
-The setup in the **BTP ABAP Environment** is the same as in S/4 Public Cloud -
-both are ABAP for Cloud, both install through the ADT abapGit - so this page
-covers both. What else differs from Standard ABAP - the handler, the UI5
-bootstrap, outbound HTTP, what is not available - is on
-[ABAP Cloud](/configuration/abap_cloud). To install abap2UI5, follow these
-steps:
+The setup in the **BTP ABAP Environment** is the same - both are ABAP for
+Cloud, both install through the ADT abapGit - so this page covers both. What
+else differs from Standard ABAP - the handler, the UI5 bootstrap, outbound
+HTTP, what is not available - is on [ABAP Cloud](/configuration/abap_cloud).
 
 ## 1. Install abap2UI5 with abapGit
 
-S/4 Public Cloud supports only the ADT abapGit version. Use the standard installation process with [abapGit for Eclipse](https://eclipse.abapgit.org/), and pull the release tag `X.Y.Z-cloud` of abap2UI5. abapGit reads its `src/` folder, which holds only what ABAP Cloud can import: classes, interfaces, one table, the HTTP service of step 3 and the IAM objects of step 5. A release tag `X.Y.Z` without a suffix is not for these systems. What each branch and tag carries is on [Deployment Scenarios](/configuration/installation#frontend-branches).
+S/4 Public Cloud supports only the ADT abapGit version. With [abapGit for Eclipse](https://eclipse.abapgit.org/), pull the release tag `X.Y.Z-cloud` of abap2UI5. abapGit reads its `src/` folder, which holds only what ABAP Cloud can import: classes, interfaces, one table, the HTTP service of step 3 and the IAM objects of step 5. A release tag `X.Y.Z` without a suffix is not for these systems. What each branch and tag carries is on [Deployment Scenarios](/configuration/installation#frontend-branches).
 
 ::: warning **Two choices you cannot change later without relinking**
 **Folder logic must be `PREFIX`.** It is what `.abapgit.xml` declares, and the repository's package tree is built for it.
@@ -41,7 +39,7 @@ After a moment, the installation completes:
 
 ## 2. Mass Activate the Imported Artifacts
 
-When installing repositories with ADT abapGit, all artifacts arrive inactive. Activate them manually. The simplest approach: create a dedicated inactive/active folder tree for the abap2UI5 project:
+ADT abapGit pulls all artifacts inactive; activate them manually. The simplest approach: create a dedicated inactive/active folder tree for the abap2UI5 project:
 
 <img width="481" height="182" alt="Inactive objects folder tree in ADT" src="https://github.com/user-attachments/assets/a47fe1f1-5445-46da-96b9-8df3bfe9a99d" />
 
@@ -61,7 +59,7 @@ When activation completes, refresh the folder tree:
 
 <img width="626" height="762" alt="All artifacts activated in folder tree" src="https://github.com/user-attachments/assets/86b26c00-e71e-4a3f-a9e9-2beaaeddf577" />
 
-Now you'll see that all artifacts are active:
+All artifacts are now active:
 
 <img width="641" height="88" alt="Fully activated abap2UI5 package" src="https://github.com/user-attachments/assets/632ea17d-2613-440a-81cd-4d40c526553a" />
 
@@ -69,13 +67,13 @@ Now you'll see that all artifacts are active:
 
 There is nothing to create: the pull brought the HTTP service `Z2UI5` and its handler `Z2UI5_CL_UI5_ICF_HANDLER`. Open the service in ADT and follow its URL, `/sap/bc/http/sap/z2ui5`: the start page of abap2UI5 appears, with *ABAP for Cloud* ticked. A service of your own - another path, another authorization - takes a handler class of your own ([ABAP Cloud](/configuration/abap_cloud#the-handler)).
 
-**Important:** In S/4 Public Cloud, accessing the HTTP endpoint needs `S_DEVELOP` authorization. This is the quickest way to test in development environments, but makes the scenario unfit for production.
+**Important:** In S/4 Public Cloud, the HTTP endpoint needs `S_DEVELOP` authorization: fit for testing in development environments, unfit for production.
 
-For production, finish the app deployment and tile configuration in the steps below.
+For production, deploy the app and configure the tile in the steps below.
 
 ## 4. Deploy the UI5 App (Optional)
 
-Up to here the HTTP service is enough — you can open it and use abap2UI5 with a developer role. Deploying the app is what makes it reachable for **business users**, through a Launchpad tile.
+With a developer role the HTTP service is enough. Deploying the app makes abap2UI5 reachable for **business users**, through a Launchpad tile.
 
 ADT abapGit cannot import a UI5 app (BSP), so this step runs from SAP Business Application Studio, or from VS Code with the [SAP Fiori Tools](https://marketplace.visualstudio.com/items?itemName=SAPSE.sap-ux-fiori-tools-extension-pack) extension pack.
 
@@ -104,7 +102,7 @@ If an abapGit repository on your system still points at abap2UI5/frontend, where
 
 ## 5. Give Business Users Access (Optional)
 
-Opening the HTTP service directly works because a developer has `S_DEVELOP`. A business user has not, so the app has to be reached through a tile — which means one chain of objects:
+A developer has `S_DEVELOP` and opens the HTTP service directly. A business user has not and reaches the app through a tile, which takes one chain of objects:
 
 **App with its inbound → IAM App → Business Catalog → Business Role → Space, Page, Tile**
 
@@ -138,5 +136,5 @@ Warren Eiserman documented a full first install of this scenario, step by step a
 :::
 
 ::: tip **BTP ABAP Environment**
-BTP ABAP Environment shares the same technical base as S/4 Public Cloud. The instructions above work for both systems.
+The instructions above apply to the BTP ABAP Environment as well.
 :::

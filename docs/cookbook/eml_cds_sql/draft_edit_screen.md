@@ -8,22 +8,21 @@ This page continues [Draft Handling](/cookbook/eml_cds_sql/draft_handling),
 which explains what a RAP draft is and shows the four EML calls and a minimal
 app. Read that page first.
 
-The minimal app always opens a draft on startup, which isn't ideal: it locks the record the moment anyone looks at it. A production app needs a few more behaviors:
+The minimal app opens a draft on startup, so it locks the record the moment anyone looks at it. A production app needs more:
 
-- **Start read-only.** Show the active record first; only lock when the user clicks *Edit*.
-- **Two modes.** *VIEW* (read-only, no draft) and *EDIT* (draft open, inputs editable).
-- **Handle an existing draft.** What if the user (or someone else) already has a draft open for this record?
-- **Confirm before discarding.** Don't silently throw away work the user typed.
+- **Start read-only.** Show the active record first; lock only when the user clicks *Edit*.
+- **Handle an existing draft.** The user, or someone else, may already have a draft open for this record.
+- **Confirm before discarding.** Do not silently throw away what the user typed.
 
-The rest of this page builds that app step by step. It uses two modes:
+The app built here has two modes:
 
 - **VIEW mode** — read-only display of the active database record. No lock, no draft.
 - **EDIT mode** — a draft is open; inputs are editable. The RAP framework holds the lock.
 
-Toggling between the modes drives the entire draft lifecycle (acquire, resume, save, activate, discard).
+Toggling between the modes drives the draft lifecycle (acquire, resume, save, activate, discard).
 
 ## 1. App Startup — Always Begin in View Mode
-On `on_init` the app reads the **active** record and renders it read-only. No draft is touched yet, so other users can still edit the same record.
+On `on_init` the app reads the **active** record and renders it read-only. No draft is touched, so other users can still edit the record.
 ```abap
 METHOD on_init.
   mode       = `VIEW`.
@@ -50,7 +49,7 @@ ENDMETHOD.
 `%is_draft = if_abap_behv=>mk-off` makes the read return the **active** row, not any open draft.
 
 ## 2. Entering Edit Mode — Check for an Existing Draft
-When the user clicks **Switch to Edit Mode**, the app first finds out whether a draft already exists for this key, and who owns it. It reads the BO's draft-shadow table (here `cabnk_bank_d`) joined with `sdraft_admin`. The snippet here is simplified; the full class at the end of the page also reads the draft's timestamp.
+When the user clicks **Switch to Edit Mode**, the app first checks whether a draft exists for this key, and who owns it. It reads the BO's draft-shadow table (here `cabnk_bank_d`) joined with `sdraft_admin`. The snippet is simplified; the full class at the end of the page also reads the draft's timestamp.
 ```abap
 METHOD check_existing_draft.
   SELECT SINGLE a~created_by, a~last_changed_at
@@ -89,14 +88,14 @@ ENDMETHOD.
 Three branches:
 - **no draft** — call `draft_acquire( )` and go straight to EDIT,
 - **same user** — ask, with a confirm box, whether to resume or throw the draft away,
-- **other user** — refuse and stay in VIEW with an explanatory status text.
+- **other user** — refuse and stay in VIEW with a status text.
 
 ::: tip
-The shadow-table name (`cabnk_bank_d`) is BO-specific. To find it for your own BO, check the `draft table` keyword in its behavior definition.
+The shadow-table name (`cabnk_bank_d`) is BO-specific. For your own BO, it follows the `draft table` keyword in the behavior definition.
 :::
 
 ## 3. Acquiring a Fresh Draft
-A new draft is created by the `Edit` action. `%param-preserve_changes = abap_true` tells RAP to keep any existing draft instead of overwriting it — defensive even though we already checked.
+The `Edit` action creates a new draft. `%param-preserve_changes = abap_true` tells RAP to keep an existing draft instead of overwriting it — defensive, since step 2 already checked.
 ```abap
 METHOD draft_acquire.
   CLEAR messages.
@@ -119,7 +118,7 @@ METHOD draft_acquire.
   draft_open = abap_true.
 ENDMETHOD.
 ```
-After a successful `Edit`, the lock is held by the RAP framework and a row exists in the draft-shadow table. `draft_open = abap_true` switches the view's inputs from read-only to editable.
+After a successful `Edit`, the RAP framework holds the lock and a row exists in the draft-shadow table. `draft_open = abap_true` switches the view's inputs from read-only to editable.
 
 ## 4. Resuming an Existing Draft
 If the user picks **Resume Draft**, the `Resume` action re-takes the lock on the existing draft without overwriting its contents.
@@ -140,7 +139,7 @@ ENDMETHOD.
 ```
 
 ## 5. Reading the Draft into the App's Fields
-Once a draft is open, read it with `%is_draft = if_abap_behv=>mk-on` so the inputs bind to draft values rather than the active record.
+Once a draft is open, read it with `%is_draft = if_abap_behv=>mk-on` so the inputs show the draft values, not the active record.
 ```abap
 METHOD draft_read.
   IF draft_open = abap_false.
@@ -161,7 +160,7 @@ ENDMETHOD.
 ```
 
 ## 6. Saving Typed Values Back to the Draft
-The fields are bound (`client->_bind( … )`), so user input lives in ABAP variables on the next roundtrip. To persist them in the draft, push them back with `UPDATE FIELDS`.
+The fields are bound (`client->_bind( … )`), so user input is in the ABAP variables on the next roundtrip. To persist it in the draft, push it there with `UPDATE FIELDS`.
 ```abap
 METHOD save_current_to_draft.
   MODIFY ENTITIES OF i_banktp
@@ -182,10 +181,10 @@ METHOD save_current_to_draft.
   ENDIF.
 ENDMETHOD.
 ```
-This helper is called before **Activate** and before exiting edit mode with **Keep Draft**, so nothing the user typed is silently dropped.
+This helper is called before **Activate** and before exiting edit mode with **Keep Draft**, so nothing the user typed is dropped.
 
 ## 7. Exiting Edit Mode — Compare Draft vs Active
-Switching back to VIEW asks: did the user actually change anything? If not, just discard the draft silently. If yes, show a popup so the user explicitly chooses Keep or Discard.
+Switching back to VIEW compares the draft with the active record. Without a change, the draft is discarded silently. With a change, a popup lets the user choose Keep or Discard.
 ```abap
 METHOD has_changes_vs_active.
   READ ENTITIES OF i_banktp
@@ -203,10 +202,10 @@ METHOD has_changes_vs_active.
                      OR long_bank_name <> actives[ 1 ]-LongBankName ).
 ENDMETHOD.
 ```
-`on_event_edit_toggle` uses this to decide between a silent discard and the **Keep Draft / Discard Draft** popup. Picking **Keep Draft** runs `save_current_to_draft( )` and leaves the draft on the server for later. Picking **Discard Draft** executes the `Discard` action, releasing the lock and reverting the inputs to the active record.
+`on_event_edit_toggle` uses this to decide between a silent discard and the **Keep Draft / Discard Draft** popup. **Keep Draft** runs `save_current_to_draft( )` and leaves the draft on the server for later. **Discard Draft** executes the `Discard` action, which releases the lock and reverts the inputs to the active record.
 
 ## 8. Activating — Promote the Draft to Active
-Activation is two steps: first save the currently typed values into the draft, then run the `Activate` action. On success the database row is updated and the app returns to VIEW mode.
+Activation is two steps: save the typed values into the draft, then run the `Activate` action. On success the database row is updated and the app returns to VIEW mode.
 ```abap
 METHOD on_event_activate.
   IF save_current_to_draft( ) = abap_false.
@@ -258,7 +257,7 @@ ELSEIF client->check_on_event( `EXIT_ANSWERED` ).
   ENDIF.
 ENDIF.
 ```
-The view itself is a single `SimpleForm` whose `editable` and per-input `enabled` flags follow `draft_open`. The primary button label and type flip between **Switch to Edit Mode** and **Switch to View Mode** based on `mode`, and **Activate** is only enabled while a draft is open.
+The view is a single `SimpleForm` whose `editable` and per-input `enabled` flags follow `draft_open`. The primary button's label and type flip between **Switch to Edit Mode** and **Switch to View Mode** based on `mode`, and **Activate** is enabled only while a draft is open.
 
 ## Full Snippet
 

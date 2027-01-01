@@ -9,9 +9,8 @@ description: Trees in abap2UI5 - a nested internal table bound to sap.m.Tree, th
 ---
 # Trees
 
-For hierarchical data, abap2UI5 uses nested ABAP structures to represent tree
-levels. Each level holds a table of child nodes, which UI5 traverses to build
-the expandable tree control.
+Hierarchical data is bound as nested ABAP structures: each level holds a table
+of child nodes, which UI5 traverses to build the expandable tree control.
 
 ## Tree
 Define a type hierarchy where each node contains a child table of the next
@@ -98,21 +97,21 @@ CLASS zcl_sample_tree IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The child table field (`nodes` in the example above) is the key: UI5 follows
-that field name to locate sub-items at each level. The name must match across
-all levels but can be anything you choose.
+UI5 follows the name of the child table field (`nodes` above) to locate the
+sub-items at each level. The name must match across all levels but is free to
+choose.
 
-Note that the example binds `IS_SELECTED` to the item's `selected` property
-and puts the tree in `MultiSelect` mode, so the user's selection is synced
-back to ABAP. In the default mode `None` an item cannot be selected and
-`selected` is ignored. A display-only tree needs no editable cells.
+The example binds `IS_SELECTED` to the item's `selected` property and puts
+the tree in `MultiSelect` mode, so the user's selection is synced back to
+ABAP. In the default mode `None` an item cannot be selected and `selected` is
+ignored. A display-only tree needs no editable cells.
 
 ## The Expand State Across Roundtrips
 
 A `sap.m.Tree` starts collapsed, and a rebuilt binding starts collapsed
 again — so after a `view_display( )`, or a model push that replaces the
 bound table, every node the user had opened is closed. The framework ships
-an invisible companion control for exactly this: `z2ui5:Tree` takes a
+an invisible companion control for this: `z2ui5:Tree` takes a
 snapshot of the tree's expand state before every roundtrip and restores it
 after the render. Give the tree an `id`, declare the `z2ui5.cc` namespace on
 the view and put the companion next to the tree with `tree_id`:

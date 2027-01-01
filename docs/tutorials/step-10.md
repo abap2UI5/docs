@@ -9,11 +9,11 @@ samples:
 
 Everything so far lived in one `main` method, and by now that method does five
 different jobs. Real apps — the framework's own, and the sample catalogs' —
-separate the phases into methods. This step is mostly a rearrangement: it puts
-the code where a reader expects it, and assembles every part of the tutorial —
-Step 8's selection screen above Step 9's table — into the complete app.
+separate the phases into methods. This step rearranges the code that way and
+assembles every part of the tutorial — Step 8's selection screen above Step
+9's table — into the complete app.
 
-Three calls are new, and all three are small:
+Three calls are new:
 
 | New call | What it does |
 | --- | --- |
@@ -286,8 +286,7 @@ into the row.
 - **`main` is a pure dispatcher.** It keeps `client` in a protected attribute,
   so the handler methods can use it without passing it around. Protected and
   not public, because nothing binds it. Then it routes each roundtrip to the
-  method for its phase. `check_on_event( )` without an
-  argument is true for *any* event; the `CASE` in `on_event` decides which one.
+  method for its phase; the `CASE` in `on_event` decides which event.
   Both dispatch shapes are fine, and
   [Life Cycle](/cookbook/event_navigation/life_cycle) compares them: dispatch
   by event name in the `IF` chain for a small app, this second level once there
@@ -314,7 +313,7 @@ into the row.
   instead of `mvc:View` — shown with `popup_display` / `popup_destroy` while the
   main view stays in place
 - Reading and writing the database is plain ABAP; abap2UI5 does not abstract
-  that layer, which is what makes it easy to plug into existing code
+  that layer, so it plugs into existing code
 
 ## Where to Go From Here
 
@@ -324,8 +323,8 @@ playground:
 - **[Step 11: From Playground to Production](/tutorials/step-11)** —
   real data, the transport order, authorization, and the URL users start from,
 - **[Step 12: Unit Tests](/tutorials/step-12)** — the structure of
-  this step is what makes that possible: the data methods are testable
-  without any UI.
+  this step makes that possible: the data methods are testable without any
+  UI.
 
 And for everything beyond the walkthrough:
 

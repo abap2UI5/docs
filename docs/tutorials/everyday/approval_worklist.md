@@ -6,18 +6,15 @@ description: An approval worklist on a RAP business object - the open items, sev
 ---
 # Approval Worklist
 
-Somebody has to decide: accept or reject the travel requests, release the
-purchase orders, confirm the time sheets. The screen for it is not a
-maintenance app. It shows only what is waiting, lets the user decide one or
-many at once, and gets shorter with every decision. When it is empty, the
-work is done.
+A worklist is the screen for decisions: accept or reject the travel requests,
+release the purchase orders, confirm the time sheets. It shows only what is
+waiting, lets the user decide one or many at once, and gets shorter with
+every decision.
 
 The worked example is `Z2UI5_CL_SMPS_APP_030` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
 `03`). The travel business object `Z2UI5_R_SMPS_TRV` has two actions,
-`acceptTravel` and `rejectTravel`, which set the status.
-
-To install it, pull the branch of that package with abapGit: see
+`acceptTravel` and `rejectTravel`, which set the status. To install it, see
 [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Shape of the App
@@ -32,8 +29,7 @@ To install it, pull the branch of that package with abapGit: see
 ## Step 1: Show What Is Waiting
 
 The filter belongs in the `SELECT`. A worklist that reads everything and hides
-the decided rows on the screen grows with every decision ever made; one that
-selects only the open ones stays as short as the work is:
+the decided rows on the screen grows with every decision ever made:
 
 ```abap
 DATA(t_status) = VALUE ty_r_status( ( sign   = `I`
@@ -47,8 +43,8 @@ SELECT FROM z2ui5_r_smps_trv
   INTO TABLE @DATA(t_result) UP TO 100 ROWS.
 ```
 
-Sort by what makes an item urgent - here the begin date of the trip. The
-oldest request at the top is the one the user should look at first.
+Sort by what makes an item urgent - here the begin date of the trip, oldest
+first.
 
 ## Step 2: Offer the Decision Where It Applies
 
@@ -62,14 +58,14 @@ DATA(table) = page->ele( `Table`
 ```
 
 The button types `Accept` and `Reject` give the two buttons their green and
-red, which every Fiori user reads without a label.
+red.
 
 ## Step 3: Call the Action
 
 The action is called like any other operation of the business object: by
-key, for many instances at once. The app never writes `OverallStatus` itself;
-the behavior definition declares it `readonly`, and the action is the only way
-to change it:
+key, for many instances at once. The app never writes `OverallStatus`; the
+behavior definition declares it `readonly`, and the action is the only way to
+change it:
 
 ```abap
 MODIFY ENTITIES OF z2ui5_r_smps_trv
@@ -98,7 +94,7 @@ refuses one of them, none of them is decided, and the user sees why.
 
 After the save, read the list again. The decided travels leave it because
 the `SELECT` no longer finds them, not because the app removed rows from its
-table. That way the list shows what the database says, including decisions
+table. The list then shows what the database says, including decisions
 someone else made in the meantime.
 
 ## Variants
@@ -106,7 +102,7 @@ someone else made in the meantime.
 - **A reason for a rejection.** An action can take a parameter. The business
   object declares it with an abstract entity, the app asks for it in a popup
   and passes it as `%param`. `Z2UI5_CL_SMPS_APP_018` in package `12` of
-  samples-stack does exactly that for a reject.
+  samples-stack does that for a reject.
 - **Only what the user may decide.** With instance feature control, the
   business object says per item whether the action is enabled.
   `GET PERMISSIONS` asks it before the buttons are offered;
@@ -126,8 +122,8 @@ someone else made in the meantime.
   worklist of your own on such items, the utility class of
   [technical-api](https://github.com/abap-util/technical-api) reads and
   decides them (`wf_get_worklist`, `wf_get_detail`, `wf_decide`).
-- **In the launchpad.** A worklist is a typical tile. The number of open items
-  can be the tile's KPI - see [Launchpad](/configuration/launchpad).
+- **In the launchpad.** The number of open items can be the KPI of the
+  worklist's tile - see [Launchpad](/configuration/launchpad).
 
 ## Related
 

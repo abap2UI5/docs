@@ -66,15 +66,15 @@ The consumer bootstraps UI5 for the source system's apps:
 ## Who authenticates whom
 
 The browser authenticates against the consumer system's ICF node, like on any
-abap2UI5 installation. The source system sees the RFC call. It authenticates
+abap2UI5 installation. The source system sees the RFC call and authenticates
 whatever the SM59 destination carries. The README names one setup: logon data
 maintained on the destination. With it, every app on the source system runs
 under that destination user, whoever is in front of the browser. The README does
 not describe user propagation, for instance a trusted RFC destination with the
-current user. So whether the browser user reaches the source system depends on
+current user, so whether the browser user reaches the source system depends on
 your destination setup. Check in SM59 which user the destination logs on with,
-and check what `sy-uname` holds in an app on the source system. Authorization
-checks in the apps run on the source system against that user.
+and what `sy-uname` holds in an app on the source system. Authorization checks
+in the apps run on the source system against that user.
 
 Headers are not forwarded: a request header an app reads through the user
 exit on the source system does not arrive.

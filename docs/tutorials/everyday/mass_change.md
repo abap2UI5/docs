@@ -7,16 +7,13 @@ description: Change many instances of a RAP business object at once - select the
 # Mass Change
 
 Fifty travels need a new booking fee, or all trips of one agency move by a
-week. Opening each one is not an option, and a database `UPDATE` would skip
-the business object's validations. The job is a screen where the user selects
-the rows, says once what should change, sees the result and then saves it all
-through the business object.
+week. A database `UPDATE` would skip the business object's validations. The
+job is a screen where the user selects the rows, says once what should
+change, sees the result and saves it all through the business object.
 
 The worked example is `Z2UI5_CL_SMPS_APP_029` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
-`03`), on the travel business object `Z2UI5_R_SMPS_TRV`.
-
-To install it, pull the branch of that package with abapGit: see
+`03`), on the travel business object `Z2UI5_R_SMPS_TRV`. To install it, see
 [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Shape of the App
@@ -27,9 +24,9 @@ To install it, pull the branch of that package with abapGit: see
 | **Preview** | The app computes the new values for every selected row and shows them next to the old ones. The business object is not touched |
 | **Apply** | One `MODIFY ENTITIES ... UPDATE` for all previewed rows, then `COMMIT ENTITIES`. Every refusal goes back to its row |
 
-The preview is the part users ask for. A change described as "move the begin
-date by 30 days" is easy to get wrong, and the table that shows `2026-12-01`
-under `2026-11-01` for every row makes the mistake visible before it is saved.
+A change described as "move the begin date by 30 days" is easy to get wrong.
+The preview shows `2026-12-01` under `2026-11-01` for every row, so a mistake
+is visible before it is saved.
 
 ## Step 1: Let the User Select Rows
 
@@ -70,15 +67,14 @@ TRY.
 ENDTRY.
 ```
 
-An empty field means "keep the value". That rule belongs in the form's
-placeholder text, so the user does not have to guess it.
+An empty field means "keep the value". Say so in the form's placeholder
+text.
 
 ## Step 3: Preview
 
 For every selected row, compute the new values and write them into the row.
 In the table, an `ObjectIdentifier` shows the new value as its title and the
-old one below it, which reads as "before and after" without two columns per
-field:
+old one below it - "before and after" without two columns per field:
 
 ```abap
 )->tag( `ObjectIdentifier`
@@ -86,9 +82,8 @@ field:
     )->a( n = `text`  v = `{BEGIN_DATE}`
 ```
 
-Keep the preview as the contract: Apply saves what the preview shows, not
-what the form says now. The sample remembers that a preview exists and only
-enables Apply after one.
+Apply saves what the preview shows, not what the form says now. The sample
+remembers that a preview exists and only enables Apply after one.
 
 ## Step 4: Save All Rows at Once
 
@@ -108,10 +103,9 @@ MODIFY ENTITIES OF z2ui5_r_smps_trv
   REPORTED DATA(s_reported).
 ```
 
-`UPDATE FIELDS` lists exactly the fields that change. A field that is not
-listed keeps its value even if the structure carries one, which is what makes
-a mass change safe: the description of fifty travels is not overwritten with
-an empty string.
+`UPDATE FIELDS` lists the fields that change. A field that is not listed
+keeps its value even if the structure carries one: the description of fifty
+travels is not overwritten with an empty string.
 
 Then `COMMIT ENTITIES RESPONSE OF`, where the validations run. For both
 answers, the refused keys are in `FAILED` and their messages in `REPORTED`
@@ -138,8 +132,8 @@ and the others as "not saved", and keep the preview on screen. The user can
 deselect the refused rows, or change the description of the change, and press
 Preview again.
 
-If the rows are independent and the user would rather save what can be saved,
-use the retry from [Excel Import into RAP](/tutorials/everyday/excel_import_rap#all-or-nothing-or-row-by-row):
+If the rows are independent and what can be saved should be saved, use the
+retry from [Excel Import into RAP](/tutorials/everyday/excel_import_rap#all-or-nothing-or-row-by-row):
 roll back, drop the refused rows, send the rest again.
 
 ## Limits and Variants

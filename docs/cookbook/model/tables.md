@@ -27,11 +27,12 @@ every line of the internal table.
 | know which cell was changed | [Events on Cell Level](#events-on-cell-level) |
 | let the user select rows, add and delete rows | [Selection](#selection) |
 | sort or filter | [Sorting and Filtering](#sorting-and-filtering) |
+| keep the user's filters over a rebuild | [Keeping Column Filters and Sort Order](#keeping-column-filters-and-sort-order) |
 | show a long table | [Growing](#growing) |
 | show a table too large to send whole | [Paging in the App](#paging-in-the-app) |
 
 ## Basic Table
-The example below binds a simple table to a UI5 control:
+A simple table bound to a UI5 control:
 ```abap
 CLASS zcl_sample_table DEFINITION PUBLIC.
 
@@ -156,14 +157,13 @@ ELSEIF client->check_on_event( `ROW_PRESS` ).
   READ TABLE mt_itab INTO DATA(ls_row) WITH KEY count = CONV i( lv_count ).
 ```
 
-Note the two spellings: `{COUNT}` in a property *shows* the field, `${COUNT}`
-in an event argument *sends* it.
+Two spellings: `{COUNT}` in a property *shows* the field, `${COUNT}` in an
+event argument *sends* it.
 [Handling Events in ABAP](/cookbook/event_navigation/backend#source) lists everything an
 argument can carry.
 
 ## Nested Structures
-You can also bind nested structures — use `structure/component` as the binding
-path:
+For a nested structure, use `structure/component` as the binding path:
 ```abap
 CLASS zcl_sample_nested_struc DEFINITION PUBLIC.
   PUBLIC SECTION.
@@ -470,6 +470,21 @@ client->follow_up_action( val   = client->cs_event-binding_call
 The table needs an `id` (`tab` above) for the call to find it. A sort in the
 browser changes only what the user sees: the internal table keeps its order,
 and the next `view_display( )` shows that order again.
+
+### Keeping Column Filters and Sort Order
+
+A `sap.ui.table.Table` loses the column filters and the sort order the user
+set when a `view_display( )` rebuilds it. The invisible companion
+`z2ui5:UITableExt` saves both before each roundtrip and applies them again,
+column indicators included, after the rebuild:
+
+```abap
+page->tag( n = `UITableExt` ns = `z2ui5`
+    )->a( n = `tableId` v = `Table1` ).
+```
+
+The view declares `xmlns:z2ui5="z2ui5.cc"`, and `tableId` is the `id` of the
+table. `Z2UI5_CL_SMP_APP_143` is the complete app.
 
 ## Events on Cell Level
 

@@ -4,11 +4,11 @@ description: Send a mail from an abap2UI5 event handler with the classic BCS API
 ---
 # E-Mail
 
-abap2UI5 has no e-mail control of its own — sending mail is plain ABAP via the Business Communication Services (BCS). The UI part is a normal event handler that gathers the form fields and calls the BCS API.
+abap2UI5 has no e-mail control — sending mail is plain ABAP via the Business Communication Services (BCS). An event handler takes the form fields and calls the BCS API.
 
 ## Plain Text Mail
 
-The classic BCS API is `cl_bcs` for the send request, `cl_document_bcs` for the document and `cl_cam_address_bcs` for the addresses. It is Standard ABAP: the three classes are not released for ABAP Cloud, see [Compatibility](#compatibility) below.
+The classic BCS API is `cl_bcs` for the send request, `cl_document_bcs` for the document and `cl_cam_address_bcs` for the addresses. The three classes are not released for ABAP Cloud, see [Compatibility](#compatibility).
 
 <!-- playground: no Run button — cl_bcs is an on-premise class the browser runtime does not implement -->
 ```abap
@@ -80,11 +80,11 @@ CLASS zcl_sample_email IMPLEMENTATION.
 ENDCLASS.
 ```
 
-`send( )` hands the request to SAPconnect; the `COMMIT WORK` is what actually queues it, so a handler that forgets it sends nothing and reports no error. `message_box_display( )` takes the exception object as it is and shows its text.
+`send( )` hands the request to SAPconnect; the `COMMIT WORK` queues it, so a handler without it sends nothing and reports no error. `message_box_display( )` takes the exception object and shows its text.
 
 ## Attachment
 
-Reuse the [file upload](/cookbook/device_capabilities/upload_download) flow to capture an attachment as a base64 data URL, decode its payload, and add it to the document before `set_document( )`:
+Take the attachment as a base64 data URL from a [file upload](/cookbook/device_capabilities/upload_download), decode its payload, and add it to the document before `set_document( )`:
 
 ```abap
 SPLIT mv_attachment_base64 AT `,` INTO DATA(lv_header) DATA(lv_payload).
@@ -99,9 +99,11 @@ lo_document->add_attachment(
 `i_attachment_type` is the three-letter document class of the SAP office functions — `PDF`, `XLS`, `BIN` — not the MIME type of the data URL.
 
 ::: tip
-SAPconnect (`SCOT`) must be configured for the mail to actually leave the system. If you do not see anything in `SOST`, that is where to look first.
+SAPconnect (`SCOT`) must be configured for the mail to leave the system. If `SOST` shows nothing, look there first.
 :::
 
 ## Compatibility
 
-The example needs Standard ABAP: `cl_bcs`, `cl_document_bcs` and `cl_cam_address_bcs` are not released for ABAP Cloud, and neither is `cl_web_http_utility` on every release — older systems have `cl_http_utility=>if_http_utility~encode_x_base64( )` instead. In ABAP Cloud (BTP ABAP Environment, S/4 Public Cloud) the released mail API is `cl_bcs_mail_message`; the structure of the handler stays the same, only the API class changes.
+- The example needs Standard ABAP: `cl_bcs`, `cl_document_bcs` and `cl_cam_address_bcs` are not released for ABAP Cloud.
+- `cl_web_http_utility` does not exist on every release — older systems have `cl_http_utility=>if_http_utility~decode_x_base64( )` instead.
+- In ABAP Cloud (BTP ABAP Environment, S/4 Public Cloud) the released mail API is `cl_bcs_mail_message`; the handler keeps its structure, only the API class changes.

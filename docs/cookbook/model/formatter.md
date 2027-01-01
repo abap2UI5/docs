@@ -11,17 +11,17 @@ description: UI5 types and formatters in abap2UI5 - the binding-string pattern f
 ---
 # Formatter
 
-You can format values like currencies, numerics, dates, or booleans directly on the frontend with UI5 type formatters.
+UI5 type formatters format values like currencies, numerics, dates or booleans on the frontend.
 
-UI5 formatter types use a special JSON-based binding syntax with these key elements:
+They use a JSON-based binding syntax with these elements:
 - **`parts: [...]`** — lists the model paths used as input (e.g., amount + currency)
 - **`type: '...'`** — the UI5 formatter type (e.g., `sap.ui.model.type.Currency`)
 - **`formatOptions: {...}`** — optional settings that control the output format
 - **`constraints: {...}`** — optional constraints applied when user input is parsed back
 
-Note on ABAP syntax: inside string templates (`|...|`), escape the curly braces as `\{` and `\}`, because `{ }` normally denotes an embedded ABAP expression.
+Inside ABAP string templates (`|...|`), escape the curly braces as `\{` and `\}`, because `{ }` denotes an embedded ABAP expression.
 
-`client->_bind_path( )` returns only the raw model path, not the full binding expression, so you can embed it inside the `parts` array or a single-path `path:` entry. It is `_bind( val = … path = abap_true )` under a readable name, see [Binding](/cookbook/model/binding#bind-path). The path is e.g. `/AMOUNT`, **unquoted** — so the quotes around it are yours to write, and they have to be `'` or `"`. A backtick is an ABAP string delimiter, not a UI5 one: written here it survives into the binding string, and UI5 answers with a syntax error and renders nothing at all.
+`client->_bind_path( )` returns the raw model path, not the full binding expression, for the `parts` array or a single-path `path:` entry. It is `_bind( val = … path = abap_true )` under a readable name, see [Binding](/cookbook/model/binding#bind-path). The path is e.g. `/AMOUNT`, **unquoted**: write the quotes around it yourself, as `'` or `"`. A backtick is an ABAP string delimiter, not a UI5 one: written here it survives into the binding string, and UI5 answers with a syntax error and renders nothing.
 
 For example, this ABAP code:
 ```abap
@@ -32,7 +32,7 @@ produces this UI5 binding string at runtime:
 { parts: ['/AMOUNT'], type: 'sap.ui.model.type.Currency' }
 ```
 
-The sections below show the binding-string pattern for each ABAP type that needs a formatter. Each pattern is the minimum that makes the value display and parse correctly — for runnable apps with full `formatOptions`, `constraints`, and read-only variants, see the [samples repository](https://github.com/abap2UI5/samples).
+Each section below shows the minimal binding string that makes one ABAP type display and parse correctly. For runnable apps with full `formatOptions`, `constraints` and read-only variants, see the [samples repository](https://github.com/abap2UI5/samples).
 
 ## Currency
 
@@ -52,7 +52,7 @@ Common `formatOptions`:
 - `currencyCode: false` — shows the currency symbol (`€`) instead of the ISO code (`EUR`), where the currency has one
 - `style: 'short'` — compact notation (`123M`); `'long'` formats a currency the same way
 
-The [Full Worked Example](#full-worked-example) below demonstrates each of these variants in a single app.
+The [Full Worked Example](#full-worked-example) uses `showMeasure: false`.
 
 ## Digit Sequence
 
@@ -162,8 +162,8 @@ A custom JS formatter is the third option when neither fits.
 A UI5 `type` covers the `value` property, which is a string. It does not cover
 a property that wants a **JavaScript `Date` object** — `DatePicker.dateValue`,
 `PlanningCalendarAppointment.startDate` — and JSON has no date type, so the
-model physically cannot carry one. For that, and for one text case, the
-framework ships a small curated formatter module. It is a public contract:
+model cannot carry one. For that, and for one text case, the framework ships
+a small formatter module. It is a public contract:
 `z2ui5/model/formatter`, reached through `core:require`, which every UI5
 release abap2UI5 supports understands, 1.71 included. It is the only formatter
 module the frontend has; what it replaced is on
@@ -195,11 +195,11 @@ of Greenwich the picker shows the day before; where that matters, bind the
 | `DateCreateObject` | anything the JS `Date` constructor parses (an ISO string: a `d`, `timestamp` or `utclong` attribute) | a `Date` |
 | `expandInlineIcons` | a formatted-text string carrying `%%icon:sap-icon://<name>%%` placeholders | the same text with the theme's icon glyphs inlined — for a `MessageStrip` text |
 
-An **initial or empty** value yields `null`, never an `Invalid Date`. This
-is important. An Invalid Date counts as a value, so a control accepts it and
-fails much later: a `sap.ui.unified` calendar throws for every rendered day
-and takes the whole view down. To a UI5 date property, `null` means "no
-date", so an optional date field in a bound row simply stays empty.
+An **initial or empty** value yields `null`, never an `Invalid Date`. An
+Invalid Date counts as a value, so a control accepts it and fails much later:
+a `sap.ui.unified` calendar throws for every rendered day and takes the whole
+view down. To a UI5 date property, `null` means "no date", so an optional
+date field in a bound row stays empty.
 
 The module grows through framework pull requests only; a helper of your own
 goes in your own module and is required the same way. See

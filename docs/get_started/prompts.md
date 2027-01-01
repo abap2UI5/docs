@@ -8,10 +8,10 @@ Paste one of these into an AI assistant that can read web pages. Each yields
 a complete abap2UI5 app as one ABAP class, with demo data built in. No add-on
 is needed and nothing has to be set up.
 
-Every prompt has two parts. The first part is the same each time. It sends
-the assistant to the app-building guide that ships with the framework, so it
-writes the current API and not the one it remembers. The second part
-describes the app. Swap it for your own description and keep the first part.
+Every prompt has two parts. The first is the same each time: it sends the
+assistant to the app-building guide that ships with the framework, so it
+writes the current API and not the one it remembers. The second describes
+the app. Swap it for your own description and keep the first part.
 
 ## The First Part
 
@@ -113,8 +113,7 @@ The app: a team planning calendar. Class name zcl_team_calendar.
 ## Check What You Get
 
 An assistant without an SAP system has not run the class it hands you, and
-now and then a class does not compile. Two checks need no system either, and
-they answer different questions:
+now and then a class does not compile. Two checks need no system either:
 
 - Paste the class into the
   [browser playground](https://abap2ui5.github.io/browser-playground/){target="_self"}.

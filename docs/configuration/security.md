@@ -13,29 +13,26 @@ names the check or test behind each guarantee, and
 the disclosure process.
 
 ## HTTP Endpoint
-The abap2UI5 framework runs as an HTTP handler: the node `/sap/bc/z2ui5` it
-brings, with its handler class `z2ui5_cl_ui5_icf_handler`, or a node of your own
-whose handler class calls the abap2UI5 API. Users access abap2UI5 by calling the
-endpoint externally, with security managed like any other UI5 app.
+abap2UI5 runs as an HTTP handler: the node `/sap/bc/z2ui5` it brings, with its
+handler class `z2ui5_cl_ui5_icf_handler`, or a node of your own whose handler
+class calls the abap2UI5 API. Users call this endpoint; its security is managed
+like that of any other UI5 app.
 
 ## Authentication
-The ICF (Internet Communication Framework) node level handles authentication.
-You get full control over the ICF node configuration, including visibility
-settings, login procedures, and other security settings. abap2UI5 adds no user
-store, no token and no session concept beyond the ICF session. A request that
-reaches the handler has passed SAP logon, and `sy-uname` is the user. SSO, SAML
-and Kerberos are the node's logon procedure, configured as for any ICF service.
-[Logout](/configuration/logout) says which sessions a logout then has to end.
+The ICF (Internet Communication Framework) node handles authentication. Its
+configuration is yours: visibility settings, login procedures and other security
+settings. abap2UI5 adds no user store, no token and no session concept beyond
+the ICF session. A request that reaches the handler has passed SAP logon, and
+`sy-uname` is the user. SSO, SAML and Kerberos are the node's logon procedure,
+configured as for any ICF service. [Logout](/configuration/logout) says which
+sessions a logout then has to end.
 
 ## Authorization
-As an app developer, you have full flexibility over authorization. Set it up at
-either the app level or the service node level. For details on setting up
-authorization for your endpoint, see the
-[Authorization](/configuration/authorization) page.
+Set authorization up at the app level or at the service node level: see
+[Authorization](/configuration/authorization).
 
 ## What Leaves the Server
-One rule decides what the browser gets to see, and it is worth stating
-precisely:
+What the browser gets to see:
 
 - **What is bound goes to the browser.** An attribute passed to `_bind( )` is
   part of the JSON model of the view and is sent with the response. Two-way
@@ -81,8 +78,8 @@ The operator sets the following, all in the [user exit](/advanced/extensibility/
 - the bootstrap source `cs_config-src`: a public CDN serves the whole JavaScript
   runtime into an authenticated session
 - the CSP and the response headers below
- The Admin
-Cockpit reads all of them off the running system as a traffic light -
+
+The Admin Cockpit reads all of them off the running system as a traffic light -
 [Monitoring](/configuration/monitoring#admin-cockpit).
 
 The app has three duties that no framework setting replaces: the authorization
@@ -91,18 +88,20 @@ reaches the DOM. HTML in a message passes a sanitizer, and a link passes the
 message link policy. Still, do not put untrusted markup into a message.
 
 ## Content-Security-Policy
-To strengthen security, abap2UI5 uses a Content Security Policy (CSP) by
-default. CSP blocks attacks like cross-site scripting (XSS) and data injection
-by restricting which resources the browser can load. The default policy allows a
-fixed set of trusted sources: the SAP and OpenUI5 CDN hosts, and nothing else.
-An installation that loads from another host adds it in the user exit, to the
-one directive that needs it. The complete policy is shown below. It also carries
-two hardening directives — `object-src 'none'` and `base-uri 'self'` — that
-block plugin content and restrict `<base>` to the app origin. It deliberately
-carries **no** `frame-ancestors`. Browsers ignore that directive in a `<meta>`
-CSP and log a console warning about it. Cross-origin framing is forbidden by the
-`X-Frame-Options` response header instead; see
-[Response headers](#response-headers) below.
+abap2UI5 uses a Content Security Policy (CSP) by default. It restricts which
+resources the browser can load and so blocks attacks like cross-site scripting
+(XSS) and data injection. The default policy, shown in full
+[below](#default-csp):
+
+- allows a fixed set of trusted sources: the SAP and OpenUI5 CDN hosts, and
+  nothing else. An installation that loads from another host adds it in the user
+  exit, to the one directive that needs it.
+- carries two hardening directives — `object-src 'none'` and `base-uri 'self'` —
+  that block plugin content and restrict `<base>` to the app origin.
+- carries **no** `frame-ancestors`: browsers ignore that directive in a `<meta>`
+  CSP and log a console warning about it. Cross-origin framing is forbidden by
+  the `X-Frame-Options` response header instead; see
+  [Response headers](#response-headers).
 
 The default carries **no** `'unsafe-eval'` and no `'unsafe-inline'` for scripts:
 nothing abap2UI5 ships evaluates code, and UI5 from `1.84` on loads its modules
@@ -120,9 +119,8 @@ picture with WebAssembly, and without the keyword it stops with a
 scanner.
 
 ### Default CSP
-By default, abap2UI5 uses the CSP below (defined in `z2ui5_cl_ui5_user_exit`;
-the framework appends the hash of the page's inline script to `script-src`
-afterwards):
+The default is defined in `z2ui5_cl_ui5_user_exit`; the framework appends the
+hash of the page's inline script to `script-src` afterwards:
 ```xml
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:
     ui5.sap.com *.ui5.sap.com sapui5.hana.ondemand.com *.sapui5.hana.ondemand.com
@@ -141,18 +139,16 @@ afterwards):
     object-src 'none'; base-uri 'self';"/>
 ```
 
-`script-src` and `style-src` are written out on purpose and not left to the
-`default-src` fallback. `default-src` carries `data:` and `blob:` for images,
-fonts and media. A `data:` that falls through to `script-src` is a well-known
-CSP bypass. `style-src` keeps `'unsafe-inline'` because UI5 renders style
-attributes itself.
+`script-src` and `style-src` are written out and not left to the `default-src`
+fallback: `default-src` carries `data:` and `blob:` for images, fonts and media,
+and a `data:` that falls through to `script-src` is a well-known CSP bypass.
+`style-src` keeps `'unsafe-inline'` because UI5 renders style attributes itself.
 
 ### Customizing the CSP
-If needed, adjust the CSP in the
-[user exit](/advanced/extensibility/user_exits). The exit runs after the
-framework fills in the default. So edit only the directive you need and do not
-replace the whole tag. A copy of the tag is outdated after the next release; an
-edit is not:
+Adjust the CSP in the [user exit](/advanced/extensibility/user_exits). The exit
+runs after the framework fills in the default, so edit only the directive you
+need and do not replace the whole tag. A copy of the tag is outdated after the
+next release; an edit is not:
 
 ```abap
 METHOD z2ui5_if_ui5_exit~set_config_http_get.
@@ -236,9 +232,8 @@ entry `Content-Security-Policy-Report-Only` first and watch the browser
 console.
 
 ## Response headers
-A `<meta>` CSP cannot do all of the hardening. A page served over HTTP carries
-headers too, and some directives only work in a header.
-abap2UI5 sets these on every response, out of the box:
+Some hardening only works in a response header, not in a `<meta>` CSP. abap2UI5
+sets these on every response by default:
 
 | Header | Value | What it does |
 |---|---|---|
@@ -253,7 +248,8 @@ They live in `cs_config-t_security_header` and are set in the same
 behind a proxy that already sets one of them can drop or change it. Caching is
 not among them, because the handler decides it per verb. The page is checked
 against its `ETag` and answered with a `304`, and every other response is
-`no-store`. An exit entry named `cache-control` still wins over that:
+`no-store`. An exit entry named `cache-control` still wins over that. To
+override one entry:
 
 ```abap
 METHOD z2ui5_if_ui5_exit~set_config_http_get.
@@ -268,24 +264,21 @@ ENDMETHOD.
 
 ### Two headers only an HTTPS installation gets
 `Strict-Transport-Security` and `Cross-Origin-Opener-Policy` are **not** in that
-list, both for the same reason. They belong to a deployment served over TLS.
-abap2UI5 cannot see from inside the ICF node whether TLS terminated in front of
-it: the request hands out the path, the parameters and the `Host`, never the
-scheme.
+list: they belong to a deployment served over TLS, and abap2UI5 cannot see from
+inside the ICF node whether TLS terminated in front of it: the request hands out
+the path, the parameters and the `Host`, never the scheme.
 
-COOP is the one with a visible symptom. A browser honors it on a
-**trustworthy origin** only (`https://…`, or a `localhost` host), so on a
-plain-HTTP system it is dropped and the console shows a red entry on every app
-start:
+A browser honors COOP on a **trustworthy origin** only (`https://…`, or a
+`localhost` host). On a plain-HTTP system it is dropped, and the console shows a
+red entry on every app start:
 
 ```
 The Cross-Origin-Opener-Policy header has been ignored, because the URL's
 origin was untrustworthy.
 ```
 
-Nothing is broken there — the header simply did nothing — which is why it is no
-longer sent by default. Behind HTTPS both are worth having, and the exit is
-where they go:
+Nothing is broken there — the header did nothing — which is why it is not sent
+by default. Behind HTTPS, set both in the exit:
 
 ```abap
 METHOD z2ui5_if_ui5_exit~set_config_http_get.
@@ -301,17 +294,17 @@ ENDMETHOD.
 ```
 
 ## Cross-Site Request Forgery (CSRF)
-Every state-changing request in abap2UI5 is a POST, so the framework ships its
-own CSRF defense instead of relying on a fronting SAP ICF/CSRF layer that may or
-may not be there. The check compares the host authority of the request's
-`Origin` (or `Referer`) header against the `Host` header. By default it compares
-against the first `X-Forwarded-Host` instead when a proxy sent one
+Every state-changing request in abap2UI5 is a POST, and the framework ships its
+own CSRF defense instead of relying on a fronting SAP ICF/CSRF layer. The check
+compares the host authority of the request's `Origin` (or `Referer`) header
+against the `Host` header. By default it compares against the first
+`X-Forwarded-Host` instead when a proxy sent one
 (`cs_config-check_trust_forwarded_host`). An installation without a proxy makes
 the check stricter by switching that field to `abap_false`. A cross-origin POST
-is rejected with an error response before any app logic runs.
+is rejected with a 403 before any app logic runs.
 
-**CSRF protection is active by default.** A fresh install rejects cross-origin
-POSTs without any configuration. If your endpoint must accept cross-origin POSTs
+**CSRF protection is active by default**: a fresh install rejects cross-origin
+POSTs without configuration. If your endpoint must accept cross-origin POSTs
 (for example, behind a proxy setup where the origin legitimately differs), opt
 out in the [user exit](/advanced/extensibility/user_exits):
 

@@ -4,11 +4,10 @@ description: The npm packages around abap2UI5 - what each one is for, which ones
 ---
 # npm Packages
 
-abap2UI5 itself is ABAP and needs no npm at all. The packages below are the
-tooling around it and the ways to run it outside an SAP system. This page is
-the map: what each one is for, which ones build on each other, and which
-versions go together. The versions themselves are on npm; the rules that
-decide which ones fit are here.
+abap2UI5 is ABAP and needs no npm. The packages below are the tooling around
+it and the ways to run it outside an SAP system. This page says what each one
+is for, which ones build on each other, and which versions go together. The
+current versions are on npm.
 
 ## The packages
 
@@ -79,10 +78,9 @@ Marketplace. It bundles the linter and starts the MCP server.
 
 ## Starting the command-line tools
 
-Every command-line tool here lives in a scoped package, so its command has a
-different name than its package. Run it through the scoped name, so `npx`
-can never fetch an unrelated package that happens to carry the command's
-name:
+Every command-line tool here is in a scoped package, so its command has a
+different name than its package. Run it through the scoped name, so that `npx`
+cannot fetch an unrelated package that carries the command's name:
 
 | Tool | Without an install | Installed in the project |
 |---|---|---|

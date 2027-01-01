@@ -62,17 +62,17 @@ Then open `.../sap/bc/z2ui5_http` of the **consumer system** in the browser.
 
 The browser authenticates against the consumer system's ICF node
 `/sap/bc/z2ui5_http`, like on any abap2UI5 installation. The source system's
-node `/sap/bc/z2ui5_http_srv` is called by the consumer system. It authenticates
+node `/sap/bc/z2ui5_http_srv` is called by the consumer system and authenticates
 whatever the SM59 destination carries. The README names one setup: logon data
 maintained on the destination. With it, every app on the source system runs
 under that destination user, whoever is in front of the browser. The README does
 not describe user propagation, for instance an assertion ticket or a certificate
-for the current user. So whether the browser user reaches the source system
+for the current user, so whether the browser user reaches the source system
 depends on your destination setup. Check in SM59 which logon the destination
-uses, and check what `sy-uname` holds in an app on the source system.
-Authorization checks in the apps run on the source system against that user. The
-source node is an abap2UI5 endpoint in its own right — secure it like the one on
-the consumer system, see [Security](/configuration/security).
+uses, and what `sy-uname` holds in an app on the source system. Authorization
+checks in the apps run on the source system against that user. The source node
+is an abap2UI5 endpoint in its own right — secure it like the one on the
+consumer system, see [Security](/configuration/security).
 
 Headers and the consumer's path are not forwarded. A request header an app reads
 through the user exit on the source system does not arrive. The exit sees the

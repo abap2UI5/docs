@@ -10,8 +10,7 @@ writes that well, and it can check the result without an SAP system.
 
 ## Start in One Minute
 
-There are three ways in. Take the one that fits. None of them needs an SAP
-system.
+Three ways in. None of them needs an SAP system.
 
 ### In the Browser
 
@@ -20,7 +19,7 @@ describe the app, for example *"a table of flights with a search field"*. The
 model writes the class, runs it against the real framework and fixes it until
 it is clean. Download the class for abapGit when it fits.
 
-There is nothing to install. You bring the API key (Anthropic, or any
+Nothing to install. You bring the API key (Anthropic, or any
 OpenAI-compatible server such as Ollama), and nothing leaves your browser but
 the request to the model.
 
@@ -102,7 +101,7 @@ Complete prompts for whole apps are on
 
 ### Run What You Got
 
-Whichever way you took, the result is one class. Paste it into the
+Each way yields one class. Paste it into the
 [playground](https://abap2ui5.github.io/browser-playground/) to see it run in
 the browser, or create it in your system like any other class and start it
 with `?app_start=<class>`.

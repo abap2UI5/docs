@@ -7,22 +7,20 @@ description: Eight ways to keep two users from overwriting each other in a state
 ---
 # Lock
 
-In classic SAP GUI, a transaction like `VA02` calls `ENQUEUE_EVVBAK` and the lock lives as long as the dialog session. Web apps are different: each roundtrip is a fresh ABAP session by default, so a lock set in one roundtrip is gone by the next. Locking in abap2UI5 means picking a deliberate strategy for two questions:
+In SAP GUI, a transaction like `VA02` calls `ENQUEUE_EVVBAK` and the lock lives as long as the dialog session. In abap2UI5 each roundtrip is a fresh ABAP session by default, so a lock set in one roundtrip is gone by the next. A locking strategy answers two questions:
 
 | Phase | Question |
 |---|---|
 | **Edit** | What happens while the user is thinking and typing? |
 | **Save** | What happens the moment they hit save? |
 
-The patterns below combine in different ways. The examples use the sales order header table `VBAK` and its standard enqueue object `EVVBAK`, but the same shapes apply to any table. For patterns 1 to 6 each section ends with a link to the full class on [Lock: Full Source](/cookbook/expert_more/lock_sources). Patterns 7 and 8 point at the RAP draft chapter and at the add-on that implement them.
+The examples use the sales order header table `VBAK` and its standard enqueue object `EVVBAK`; the patterns apply to any table. Sections 1 to 6 end with a link to the full class on [Lock: Full Source](/cookbook/expert_more/lock_sources). Patterns 7 and 8 link the RAP draft chapter and the add-on that implement them.
 
 ![Two users open the same record and read timestamp T1; user A saves and the record is at T2; user B saves still holding T1 - without a check B overwrites A, with the optimistic check the save is refused](/cookbook/expert_more/lock-timeline.svg)
 
 ## Which Strategy?
 
-Eight ways to keep two users from overwriting each other, from none at all to
-a framework that does it for you. Pick from the table, then read that one
-strategy below; every full class is folded under its section.
+Pick from the table, then read that strategy below.
 
 | # | Strategy | "Locked by X" while editing | Catches external writes | Stateless | Best fit |
 |---|---|---|---|---|---|
@@ -44,12 +42,12 @@ Start with **(4) Combined** unless one of these tips the balance:
 For the underlying concepts and trade-offs of statefulness, see [Statefulness](/cookbook/expert_more/statefulness).
 
 ## 1. No Locking
-The minimal starting point — the user edits and saves, no lock and no conflict check. Last save wins, silently. Fine for personal sandboxes and throwaway demos, but rarely what you want in production.
+The user edits and saves, with no lock and no conflict check. Last save wins, silently. Fine for sandboxes and demos, not for production.
 
 → Full source: [`ZCL_SAMPLE_LOCK_1`](/cookbook/expert_more/lock_sources#lock-1)
 
 ## 2. Lock at Save
-Do not hold a lock while the user thinks. Acquire it the moment they save, write, commit, and release — all in one short roundtrip:
+Hold no lock while the user edits. On save: acquire it, write, commit, and release — all in one roundtrip:
 ```abap
 METHOD on_event_save.
 
@@ -80,12 +78,12 @@ METHOD on_event_save.
 ENDMETHOD.
 ```
 
-The lock exists for milliseconds, so this scales. But it protects only the write, not the edit. The enqueue is taken after the user read the record. A second user may have read the same record, saved first and released the lock again, and nobody notices. The first user's save then overwrites that change with values based on the old read. That lost update is what the timestamp of pattern 3 catches.
+The lock exists for milliseconds, so this scales. But it protects only the write, not the edit: the enqueue is taken after the user read the record. A second user may have read the same record, saved first and released the lock again. The first user's save then overwrites that change with values based on the old read. Pattern 3 catches this lost update.
 
 → Full source: [`ZCL_SAMPLE_LOCK_2`](/cookbook/expert_more/lock_sources#lock-2)
 
 ## 3. Optimistic Check
-On read, remember the record's change timestamp. On save, re-read and reject if it shifted in the meantime — the same idea as an HTTP ETag:
+On read, remember the record's change timestamp. On save, re-read it and reject the save if it changed — the same idea as an HTTP ETag:
 ```abap
 METHOD data_read.
   SELECT SINGLE aedat, UPD_TMSTMP FROM vbak
@@ -109,14 +107,14 @@ METHOD on_event_save.
 ENDMETHOD.
 ```
 
-No lock is held during the edit phase, so this scales to many concurrent users and catches conflicts even from outside your app (SE16, batch jobs, RFC).
+No lock is held while the user edits, so this scales to many concurrent users. It also catches conflicts from outside your app (SE16, batch jobs, RFC).
 
-Pick a column that *always* updates on writes. If anyone writes the table bypassing `AEDAT` / `UPD_TMSTMP`, the check silently misses real conflicts.
+Pick a column that *always* updates on writes. If anyone writes the table bypassing `AEDAT` / `UPD_TMSTMP`, the check silently misses conflicts.
 
 → Full source: [`ZCL_SAMPLE_LOCK_3`](/cookbook/expert_more/lock_sources#lock-3)
 
 ## 4. Combined (recommended default)
-**Lock at Save** plus the **Optimistic Check** is the safest stateless pattern and the sensible production default. The enqueue makes parallel saves of *this* app wait for each other, and the timestamp check catches everyone else. The save handler does both, in this order:
+**Lock at Save** plus the **Optimistic Check** is the safest stateless pattern and the production default. The enqueue makes parallel saves of *this* app wait for each other, and the timestamp check catches everyone else. The save handler does both, in this order:
 ```abap
 METHOD on_event_save.
 
@@ -153,7 +151,7 @@ ENDMETHOD.
 → Full source: [`ZCL_SAMPLE_LOCK_4`](/cookbook/expert_more/lock_sources#lock-4)
 
 ## 5. Stateful Session
-For classic SAP GUI-like behavior, switch the session to stateful and call the lock function module on init. The lock survives subsequent roundtrips as long as the session stays alive:
+For SAP GUI-like behavior, call the lock function module on init and switch the session to stateful. The lock survives the following roundtrips as long as the session stays alive:
 ```abap
 IF client->check_on_navigated( ).
 
@@ -178,7 +176,7 @@ IF client->check_on_navigated( ).
 ENDIF.
 ```
 
-While the app is open, an entry for `EVVBAK` / `0000004711` is visible in SM12. The user can navigate, type, wait — the lock stays. On exit, release it explicitly:
+While the app is open, SM12 shows an entry for `EVVBAK` / `0000004711`. On exit, release it explicitly:
 ```abap
 CALL FUNCTION `DEQUEUE_EVVBAK`
   EXPORTING
@@ -188,12 +186,12 @@ CALL FUNCTION `DEQUEUE_EVVBAK`
 client->set_session_stateful( abap_false ).
 ```
 
-Each active user pins a work process, and a leaked enqueue blocks the record until the session times out. A navigation to another app writes the app draft with a `COMMIT WORK`, which ends an open logical unit of work. The cost and the rules for paying it are on [Statefulness → Trade-offs](/cookbook/expert_more/statefulness#trade-offs).
+Each active user pins a work process, and a leaked enqueue blocks the record until the session times out. A navigation to another app writes the app draft with a `COMMIT WORK`, which ends an open logical unit of work. See [Statefulness → Trade-offs](/cookbook/expert_more/statefulness#trade-offs).
 
 → Full source: [`ZCL_SAMPLE_LOCK_5`](/cookbook/expert_more/lock_sources#lock-5)
 
 ## 6. Soft Lock
-A soft lock is a row in a custom Z table marking *"user X is editing object Y"*. It is **not** enforced by the SAP kernel — only your app code respects it — so use it for UX feedback ("locked by Alice since 09:32") and always layer it on top of a real save-time guard. A minimal schema (table `Z2UI5_SAMPLE_01` in the example below):
+A soft lock is a row in a custom Z table marking *"user X is editing object Y"*. It is **not** enforced by the SAP kernel — only your app code respects it. Use it for UX feedback ("locked by Alice since 09:32") and always on top of a save-time guard. A minimal schema (table `Z2UI5_SAMPLE_01` in the full source):
 
 | Field      | Type        | Description           |
 |------------|-------------|-----------------------|
@@ -202,15 +200,15 @@ A soft lock is a row in a custom Z table marking *"user X is editing object Y"*.
 | USERNAME   | SYUNAME     | Editing user          |
 | LOCKED_AT  | TIMESTAMPL  | When the lock started |
 
-A user closing the browser without pressing *Release* leaves the row behind, so add a cleanup job that deletes entries older than, say, 30 minutes. The example below uses a matching `Z2UI5_SAMPLE_01` table.
+A user closing the browser without pressing *Release* leaves the row behind, so add a cleanup job that deletes entries older than, say, 30 minutes.
 
 → Full source: [`ZCL_SAMPLE_LOCK_6`](/cookbook/expert_more/lock_sources#lock-6)
 
 ## 7. RAP Drafts
-On modern releases, RAP draft-enabled business objects manage locking for you: the draft holds an exclusive lock for its owner while the user keeps editing — no stateful session, no `ENQUEUE_*` call. If a released SAP BO already covers your object, this is usually the simplest path. See [Draft Handling](/cookbook/eml_cds_sql/draft_handling).
+RAP draft-enabled business objects manage locking themselves: the draft holds an exclusive lock for its owner while the user keeps editing — no stateful session, no `ENQUEUE_*` call. If a released SAP BO covers your object, this is usually the simplest path. See [Draft Handling](/cookbook/eml_cds_sql/draft_handling).
 
 ## 8. Lock-Manager Add-on
-The community add-on [**lock-manager**](https://github.com/abap2UI5-addons/lock-manager) wraps the lock logic in a reusable class — including stale-lock cleanup and a "locked by X since…" message for the user. Install it like any other [add-on](/resources/addons) and call it instead of writing the boilerplate yourself.
+The community add-on [**lock-manager**](https://github.com/abap2UI5-addons/lock-manager) wraps the lock logic in a reusable class — including stale-lock cleanup and a "locked by X since…" message for the user. Install it like any other [add-on](/resources/addons).
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

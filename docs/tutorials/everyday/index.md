@@ -4,16 +4,15 @@ description: Guides for the tasks that come up in real projects. Each one is a w
 ---
 # Everyday Work
 
-The [steps of the Tutorial](/tutorials/) teach the framework one concept at a
-time. The [Cookbook](/cookbook/) answers one question per chapter: how to bind a
-table, how to open a popup, how to read a file. Real work is rarely one of those
-on its own. An import, a mass change or an approval screen needs half a dozen of
-them, in the right order, against a business object that has its own rules.
+The [steps of the Tutorial](/tutorials/) teach one concept at a time, the
+[Cookbook](/cookbook/) answers one question per chapter. A real job - an
+import, a mass change, an approval screen - needs several of them, in the
+right order, against a business object with its own rules.
 
-The guides here take one such job and walk through it from start to finish:
-what the user sees, which roundtrip does what, where the business logic stays,
-and what goes wrong in practice. Each guide links the cookbook chapters it is
-built from and ends with a sample you can pull with abapGit and run.
+Each guide walks through one such job from start to finish: what the user
+sees, which roundtrip does what, where the business logic stays, and what goes
+wrong in practice. It links the cookbook chapters it is built from and ends
+with a sample to pull with abapGit.
 
 ## Guides
 
@@ -43,11 +42,11 @@ These six need RAP. Each guide names the release it starts from.
 
 ## Getting the Sample
 
-Every guide is built on a sample in
-[abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack), and names
-the package it is in, for example package `03`. You do not have to install the
-whole repository. Each package has a branch of its own, and the branch name
-starts with the package number (`03-rap`, `05-business-events`, …):
+Every guide names the package of its sample in
+[abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack), for
+example package `03`. Each package has a branch of its own, named after the
+package number (`03-rap`, `05-business-events`, …), so the whole repository
+is not needed:
 
 1. In abapGit, create a *New Online* repository with the URL
    `https://github.com/abap2UI5/samples-stack`.
@@ -60,7 +59,7 @@ The README of the repository lists every branch and the release each one needs.
 ## Suggest a Guide
 
 A guide belongs here when the job is common, takes more than one cookbook
-chapter, and contains a decision that is easy to get wrong the first time.
-Examples of such decisions: all or nothing versus row by row, a draft versus an
-active instance, where a check belongs. Suggestions are welcome in the
+chapter, and contains a decision that is easy to get wrong the first time:
+all or nothing versus row by row, a draft versus an active instance, where a
+check belongs. Suggest one in the
 [discussions](https://github.com/abap2UI5/abap2UI5/discussions).

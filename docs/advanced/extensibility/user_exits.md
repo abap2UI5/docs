@@ -10,9 +10,9 @@ A class that implements it, in a package of your own and **not** in the abap2UI5
 packages, is found by the framework and called on every request. The shipped
 class
 [`z2ui5_cl_ui5_user_exit`](https://github.com/abap2UI5/abap2UI5/blob/main/src/01/04/z2ui5_cl_ui5_user_exit.clas.abap)
-looks the class up and fills every field of the configuration with its default.
-Only then does it call yours. So an exit sets the fields it cares about and
-leaves the rest alone.
+looks the class up, fills every field of the configuration with its default and
+then calls yours. An exit sets the fields it cares about and leaves the rest
+alone.
 
 Only one exit can be active. When more than one class implements the
 interface, the lookup sorts them by name and takes the first, so a second
@@ -35,13 +35,13 @@ write to the database: read configuration, set fields, return.
 | `set_config_http_get` | the browser asks for the page (GET), and for every later response, to read its `t_security_header` | at most once per request | cheap, and without side effects |
 | `set_config_http_post` | on every POST and HEAD: the CSRF check, the monitor switch, the draft cleanup, the error response | once per request; again after an exit that raised | cheap and idempotent: the same input gives the same output |
 
-**`set_config_http_get`** runs at most once per request. On the page request —
-the GET that fetches the HTML shell — the result builds the page: UI5 source
-and theme, the Content-Security-Policy, the installation's CSS, extra
-bootstrap attributes. On every other request, the POST roundtrips included,
-the same result is read once more for its `t_security_header`, which every
-response of the handler carries. The handler caches the structure per
-request, so the method is not called a second time for the headers.
+**`set_config_http_get`**: on the page request — the GET that fetches the HTML
+shell — the result builds the page: UI5 source and theme, the
+Content-Security-Policy, the installation's CSS, extra bootstrap attributes.
+On every other request, the POST roundtrips included, the result is read for
+its `t_security_header`, which every response of the handler carries. The
+handler caches the structure per request, so the method is not called a second
+time for the headers.
 
 **`set_config_http_post`** is what the backend decides per roundtrip. Several
 places of one request read its fields:
@@ -56,8 +56,7 @@ The framework asks the exit once per request and hands the answer to all of
 them. Two cases call it again: an exit that raised is asked by the next
 reader, and a reader outside an HTTP request asks every time. The answer is
 never kept beyond the request, so a switch the exit flips takes effect on the
-next roundtrip. The method still has to be cheap and idempotent: the same
-input gives the same output, and nothing changes because it ran.
+next roundtrip.
 
 The example sets the theme and keeps drafts twice as long as the default. A
 class with the settings a productive system needs is on
@@ -112,8 +111,8 @@ the parameter existed compiles unchanged: it is optional in the interface.
 
 ## What the fields control
 
-The reference below lists every field with its type and default. Where a
-field is explained on another page, that page is the place to read:
+The reference below lists every field with its type and default. Fields
+another page explains link there:
 
 - `src`, `theme`, `t_add_config`, `styles_css` — the start page the
   framework generates: [Setup](/configuration/setup) and its pages on the

@@ -5,9 +5,9 @@ description: abap2UI5 apps in the task pane of Microsoft Excel with the Excel Ad
 # Excel Add-in
 
 An abap2UI5 app can run in the task pane of Excel, the panel on the right of
-the workbook, and it can read and write that workbook. The app stays an ABAP
-class: it puts an ABAP table into a sheet, or takes the cells the user has
-selected back into the app, with the custom control `ExcelBridge` of
+the workbook, and read and write that workbook. The app stays an ABAP class:
+it puts an ABAP table into a sheet, or takes the selected cells back into
+the app, with the custom control `ExcelBridge` of
 [custom-controls](https://github.com/abap2UI5-addons/custom-controls)
 (`z2ui5_cci.cc.ExcelBridge`).
 The Excel Add-in around it is [`abap2UI5-addons/embed-excel`](https://github.com/abap2UI5-addons/embed-excel):
@@ -85,7 +85,7 @@ serve the host page from an approuter, as the repository's
 ## The Manifest
 
 Excel learns about an add-in from its manifest. The repository writes it for
-your system and your app, so nobody edits XML by hand:
+your system and your app:
 
 ```bash
 npm ci
@@ -122,8 +122,8 @@ a top-level window, so single sign-on works as it does in a browser.
 
 ## Excel on the Web
 
-Excel on the web shows the task pane in a frame inside an Office page, and
-two things that do not matter on the desktop decide there:
+Excel on the web shows the task pane in a frame inside an Office page. Two
+things matter there that do not on the desktop:
 
 - **Framing.** The host page's responses - not abap2UI5's own node - have to
   allow the Office hosts as frame ancestors and must not carry
@@ -174,9 +174,8 @@ The control answers with these events:
 
 Values keep their types. A string is written as text, so a material number keeps
 its leading zeros and nothing becomes a formula. Numbers stay numbers, and ABAP
-dates become Excel dates. A call is capped at 20,000 cells by default. Outside
-Excel, in a plain browser, the control fires `OnError`, so the same app runs in
-both places.
+dates become Excel dates. Outside Excel, in a plain browser, the control fires
+`OnError`, so the same app runs in both places.
 
 The demo app `Z2UI5_CL_XL_DEMO` in the repository is the worked example: a
 material list with *Export to Excel*, *Take selection* and a *Follow
@@ -184,8 +183,8 @@ selection* switch.
 
 ## Word, PowerPoint, Outlook
 
-The add-in is built for Excel, and `ExcelBridge` speaks to Excel
-only. The approach itself - a host page with Office.js and the embed control
-- would carry an abap2UI5 app into the task pane of Word, PowerPoint or
-Outlook as well, with a manifest for that host and without access to the
-document. None of these exists yet.
+The add-in is built for Excel, and `ExcelBridge` speaks to Excel only. The
+approach - a host page with Office.js and the embed control - would carry an
+abap2UI5 app into the task pane of Word, PowerPoint or Outlook as well, with
+a manifest for that host and without access to the document. None of these
+exists yet.

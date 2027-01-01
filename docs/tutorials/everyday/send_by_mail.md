@@ -6,17 +6,15 @@ description: Send what the app shows by mail - the attachment written in the bac
 ---
 # Send by Mail
 
-"Can you send me that list?" is the most common follow-up to any report. The
-job: a button next to the data, a small form for the recipient, the data as
-an attachment, and a clear answer whether the mail left the system. Nothing
-in it is specific to abap2UI5 except the form - the rest is the mail API of
-the system and its configuration, which is where most of the trouble is.
+The job: a button next to the data, a small form for the recipient, the data
+as an attachment, and a clear answer whether the mail left the system. Only
+the form is specific to abap2UI5 - the rest is the mail API of the system and
+its configuration, which is where most of the trouble is.
 
 The worked example is `Z2UI5_CL_SMPS_APP_023` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
 `13`). It sends a table as an `.xlsx` attachment with `cl_bcs_mail_message`.
-
-To install it, pull the branch of that package with abapGit: see
+To install it, see
 [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Shape of the App
@@ -30,9 +28,8 @@ To install it, pull the branch of that package with abapGit: see
 
 ## Step 1: Fill In What the App Knows
 
-A mail form that starts empty is a form the user abandons. Fill the subject
-and the text when the app starts, and the recipient where the record knows
-one - the customer's contact, the creator of a request:
+Fill the subject and the text when the app starts, and the recipient where
+the record knows one - the customer's contact, the creator of a request:
 
 ```abap
 IF client->check_on_init( ).
@@ -44,7 +41,7 @@ IF client->check_on_init( ).
 The sender is a configuration question, not a user's choice. Most mail
 setups accept only addresses of the own domain, or one fixed sender per
 system. Fill it from a customizing table or a constant, and show it read
-only, rather than letting each user type one the mail server then refuses.
+only.
 
 Use `type` `Email` on the address inputs, so a phone shows the keyboard with
 the `@`.
@@ -52,15 +49,14 @@ the `@`.
 ## Step 2: Build the Attachment When Sending
 
 Write the file in the handler of the Send button, from the rows the app has,
-not from a file the browser kept. The attachment then shows exactly the data
-the user saw, and nothing large travels through the roundtrips before it is
-needed:
+not from a file the browser kept. The attachment then shows the data the user
+saw, and nothing large travels through the roundtrips before it is needed:
 
 ```abap
 DATA(xlsx) = z2ui5_cl_smps_xlsx=>write( t_cells ).
 ```
 
-The same idea works for any format: a PDF from a form (see
+The same works for any format: a PDF from a form (see
 [Print Forms as PDF](/tutorials/everyday/print_forms)), a CSV built with
 `concat_lines_of( )`, a ZIP of several files with `cl_abap_zip`.
 
@@ -89,8 +85,8 @@ ENDTRY.
 
 Everything that can go wrong arrives as `cx_bcs_mail`: an address that is
 not one, a sender the configuration does not allow, a system without
-outbound mail. Show its text. It is the one piece of information the user
-can pass on to the person who runs the system.
+outbound mail. Show its text, so the user can pass it on to the person who
+runs the system.
 
 On older on-premise releases the API is `cl_bcs` with `cl_document_bcs` -
 [E-Mail](/cookbook/expert_more/email) shows that variant, attachment
@@ -99,9 +95,9 @@ included.
 ## Step 4: Say What Happened
 
 `send( )` hands the mail to the outbound queue of the system. The status it
-returns says whether the mail left already or is waiting there. A mail that
-is queued is not an error, but it is not delivered either, so say which one
-it is instead of a plain "sent":
+returns says whether the mail left already or is waiting there. A queued
+mail is not an error, but not delivered either, so show the status instead
+of a plain "sent":
 
 ```abap
 client->message_box_display( text = |Mail handed over to the mail system, status { status }| type = `success` ).
@@ -109,8 +105,7 @@ client->message_box_display( text = |Mail handed over to the mail system, status
 
 ## What the System Needs
 
-The code is the small part. A mail only leaves the system when outbound mail
-is configured:
+A mail only leaves the system when outbound mail is configured:
 
 | Stack | Configuration | Where to look when nothing arrives |
 |---|---|---|
@@ -126,7 +121,7 @@ server does not accept.
 - Send to yourself first, and open the attachment: a file that downloads
   fine can still be refused by a mail client if its MIME type is wrong.
 - On a development system without a real mail server, an SMTP sink such as
-  a local test server shows the mail exactly as it would be sent.
+  a local test server shows the mail as it would be sent.
 - Large attachments are the mail server's limit, not the app's. Several
   megabytes are usually fine; beyond that, send a link to the record
   instead.

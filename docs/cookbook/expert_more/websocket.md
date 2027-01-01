@@ -6,21 +6,21 @@ description: Push from the server into an abap2UI5 app with an ABAP Push Channel
 ---
 # WebSocket
 
-Stateless roundtrips are fine for click-driven UIs, but some scenarios need the server to *push*: a news feed, a job-status indicator, a chat. abap2UI5 has no special API for this. You use SAP's standard WebSocket stack, and the frontend's `z2ui5:Websocket` control turns every message the channel delivers into an abap2UI5 event. The app needs no JavaScript.
+Some scenarios need the server to *push*: a news feed, a job-status indicator, a chat. abap2UI5 has no API of its own for this: you use SAP's standard WebSocket stack, and the frontend's `z2ui5:Websocket` control turns every message the channel delivers into an abap2UI5 event. The app needs no JavaScript.
 
 The building blocks:
 
 | Layer | Purpose |
 |---|---|
-| **APC** (Application Push Channel, `SAPC`) | Exposes the WebSocket endpoint over HTTP/S |
-| **AMC** (Application Messaging Channel, `SAMC`) | In-system pub/sub — any ABAP code can broadcast into a channel |
+| **APC** (ABAP Push Channel, `SAPC`) | Exposes the WebSocket endpoint over HTTP/S |
+| **AMC** (ABAP Messaging Channel, `SAMC`) | In-system pub/sub — any ABAP code can broadcast into a channel |
 | **`z2ui5:Websocket`** in the view | Opens the socket, hands every message to the backend as an event |
 
-Once both channels are configured, any `COMMIT WORK` that fires an AMC publish reaches every connected browser within milliseconds — no polling, no timer.
+Once both channels are configured, an AMC publish reaches every connected browser within milliseconds of its `COMMIT WORK` — no polling, no timer.
 
 ## Server Side
 
-An APC class extending `cl_apc_wsp_ext_stateless_base` binds an AMC consumer when a client connects, so AMC messages are forwarded to that socket. Broadcasting is then a one-liner from anywhere in the system:
+An APC class extending `cl_apc_wsp_ext_stateless_base` binds an AMC consumer when a client connects, so AMC messages are forwarded to that socket. Any ABAP code then broadcasts with:
 
 ```abap
 DATA(lo_producer) = CAST if_amc_message_producer_text(
@@ -34,7 +34,7 @@ The APC handler class belongs to the APC application in `SAPC`; `Z2UI5_CL_SMPS_A
 
 ## Client Side
 
-The frontend ships the invisible custom control `z2ui5:Websocket`. It keeps the connection to the APC endpoint open across roundtrips; every text message the channel delivers lands in the bound `value` and fires `received`, which is an ordinary backend event. Sending is deliberately not part of the control — an app publishes from ABAP through AMC, as above — so consuming a push channel needs no JavaScript at all:
+The invisible custom control `z2ui5:Websocket` keeps the connection to the APC endpoint open across roundtrips. Every text message the channel delivers lands in the bound `value` and fires `received`, an ordinary backend event. The control does not send — an app publishes from ABAP through AMC, as above:
 
 ```abap
 CLASS zcl_sample_websocket DEFINITION PUBLIC.
@@ -94,7 +94,7 @@ CLASS zcl_sample_websocket IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The `RECEIVED` handler only changes bound data, so the view stays as it is and the list updates with the model — the connection is never touched by a roundtrip that leaves the view alone. A `view_display( )` builds a new control, which opens a new connection.
+The `RECEIVED` handler only changes bound data, so the view stays and the list updates with the model. A roundtrip that leaves the view alone does not touch the connection; a `view_display( )` builds a new control, which opens a new connection.
 
 | Property | |
 |---|---|
@@ -108,22 +108,21 @@ The `RECEIVED` handler only changes bound data, so the view stays as it is and t
 | `received` | one message arrived and `value` holds it |
 | `error` | the connection could not be opened or was closed without the app asking; `code` is the WebSocket close code (`1006` for a handshake that never completed — an inactive ICF node, a rejected logon, an unknown APC application) or `CONSTRUCT` when the browser refused the URL, `message` the text |
 
-Messages and errors are queued in the browser and handed over one per roundtrip, in the order they happened. A burst of messages during a running roundtrip is not lost. The queue holds 100 items; after that it drops new ones and logs it.
-
-After a connection the app did not close, the control reconnects with an increasing delay, from half a second up to thirty seconds. After five failed attempts in a row it stops until `path` or `checkActive` changes. Each failure has fired `error`, so the backend heard about every one.
+- **Queue.** Messages and errors are queued in the browser and handed over one per roundtrip, in the order they happened, so a burst during a running roundtrip is not lost. The queue holds 100 items; after that it drops new ones and logs it.
+- **Reconnect.** After a connection the app did not close, the control reconnects with an increasing delay, from half a second up to thirty seconds. After five failed attempts in a row it stops until `path` or `checkActive` changes. Each failure fires `error`.
 
 ## When to Reach For It
 
-WebSockets cost a permanent connection per user — comparable to a stateful session in resource terms. Use them when push really matters:
+A WebSocket costs a permanent connection per user — comparable to a stateful session in resource terms. Use it when push matters:
 
 - live dashboards, monitoring screens
 - multi-user collaboration (chat, shared editing)
 - long-running background jobs reporting status
 
-For *"refresh every few seconds"* the [Timer](/cookbook/browser_interaction/timer) is cheaper and simpler.
+For *"refresh every few seconds"* the [Timer](/cookbook/browser_interaction/timer) is cheaper.
 
 ::: warning
-ABAP Push Channels and ABAP Messaging Channels exist from ABAP Platform 7.40 SP05 on. In ABAP Cloud (BTP ABAP Environment, S/4 Public Cloud) only the released APIs of the two are available — the [samples-stack](https://github.com/abap2UI5/samples-stack) README says what its AMC/APC package needs from the system before you design around them.
+ABAP Push Channels and ABAP Messaging Channels exist from ABAP Platform 7.40 SP05 on. In ABAP Cloud (BTP ABAP Environment, S/4 Public Cloud) only the released APIs of the two are available — the [samples-stack](https://github.com/abap2UI5/samples-stack) README says what its AMC/APC package needs from the system.
 :::
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->

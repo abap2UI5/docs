@@ -64,10 +64,10 @@ The sample app in the repository's `abap/src` is the worked example.
 
 ## Distribution
 
-The shell reads its settings from the device management your organization
-already uses. The abap2UI5 URL, a forced app lock and screenshot protection come
-in as managed configuration on Android and iOS. So no user has to type an
-address. A device without such management is set up by scanning a QR code with
-the URL. The repository's
+The shell reads its settings from the device management of your organization:
+the abap2UI5 URL, a forced app lock and screenshot protection come in as
+managed configuration on Android and iOS, so no user has to type an address.
+A device without such management is set up by scanning a QR code with the
+URL. The repository's
 [distribution guide](https://github.com/abap2UI5-addons/embed-mobile/blob/main/docs/DISTRIBUTION.md)
 has the details and the checklist for production.

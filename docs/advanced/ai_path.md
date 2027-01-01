@@ -4,13 +4,12 @@ description: The recommended way to set up an AI assistant for abap2UI5 developm
 ---
 # AI Setup: The Recommended Path
 
-There are many tools around abap2UI5 for working with an AI assistant. You
-need three steps to start. Each step is useful on its own, so you can stop
-after any of them. None of them needs an SAP system.
+Three steps set up an AI assistant for abap2UI5 development. Each step is
+useful on its own, so you can stop after any of them. None needs an SAP
+system.
 
-To only try what an assistant can do, without installing anything, open the
-[AI Studio](https://abap2ui5.github.io/browser-playground/ai/) in the browser. The
-steps below are for the assistant you work with every day.
+To try what an assistant can do without installing anything, open the
+[AI Studio](https://abap2ui5.github.io/browser-playground/ai/) in the browser.
 
 ## The Three Steps
 
@@ -18,7 +17,7 @@ steps below are for the assistant you work with every day.
 
 In **Claude Code**, install the abap2UI5 plugin. It brings the skills that
 explain how an app is built, and the [MCP server](/advanced/mcp_server), a
-small program that lets the assistant check a view by itself:
+program that lets the assistant check a view by itself:
 
 ```text
 /plugin marketplace add abap2UI5/abap2UI5
@@ -58,8 +57,8 @@ It lists tools such as `examples`, `app_guide` and `validate_view`.
 
 If it lists none, the server is not registered for this project. Install the
 plugin or run the command above. A project with its own `.mcp.json` brings
-the server along. On your computer, Claude Code first asks once whether you
-trust the folder, then once more for the server. This setting in
+the server along. On your computer, Claude Code asks once whether you trust
+the folder, then once more for the server. This setting in
 `.claude/settings.json` approves the server in advance, so only the first
 question remains:
 
@@ -87,7 +86,7 @@ npm run check
 
 It runs two checks: abaplint says whether the ABAP compiles, and the
 [abap2UI5 linter](/advanced/linter) says whether the view names controls and
-properties that UI5 really has.
+properties that UI5 has.
 
 What you should see: the command ends without findings. From now on the
 assistant runs it after every change and repairs what it reports.

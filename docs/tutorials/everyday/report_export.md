@@ -6,18 +6,15 @@ description: The everyday report - a selection turned into range tables, one SEL
 ---
 # Report and Export
 
-Most screens in a system are reports: a few fields to narrow the data down, a
-table with the result, a total underneath, and a button that hands the same
-rows to Excel. In classic ABAP that is a selection screen and an ALV. In
-abap2UI5 it is one class with a form, a table and a download, and the
-selection logic stays the same.
+A report is a few selection fields, a result table, a total, and a button
+that hands the same rows to Excel. In classic ABAP that is a selection screen
+and an ALV. In abap2UI5 it is one class with a form, a table and a download;
+the selection logic stays the same.
 
 The worked example is `Z2UI5_CL_SMPS_APP_031` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
 `13`). It reports on the travels of the business object `Z2UI5_R_SMPS_TRV`
-and exports with the XCO XLSX library.
-
-To install it, pull the branch of that package with abapGit: see
+and exports with the XCO XLSX library. To install it, see
 [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Shape of the App
@@ -28,16 +25,15 @@ To install it, pull the branch of that package with abapGit: see
 | **Result** | A table, with the number of rows and the total per currency in its toolbar |
 | **Export** | A button that writes the rows on the screen into an `.xlsx` file and downloads it |
 
-The report runs once on start, with an empty selection. A user who opens it
-sees data right away and narrows it down from there, instead of facing an
-empty table and a form.
+The report runs once on start, with an empty selection, so the user sees data
+right away and narrows it down from there.
 
 ## Step 1: The Selection as Range Tables
 
 Bind each field of the form to a component of one structure. When the search
-runs, turn each field into a range table: an empty field is an empty range,
-and an empty range selects everything. That is the behavior of a selection
-screen, without one `IF` per field in the `WHERE`:
+runs, turn each field into a range table. An empty field is an empty range,
+and an empty range selects everything - the behavior of a selection screen,
+without one `IF` per field in the `WHERE`:
 
 ```abap
 DATA(t_agency) = VALUE ty_r_agency( ).
@@ -51,7 +47,7 @@ is. Two `DatePicker` controls with `valueFormat` `yyyyMMdd` deliver the dates
 in the internal format, so they go into the range unchanged.
 
 Check what the user typed before it reaches the `SELECT`. A letter in a `NUMC`
-field is not an error in ABAP, it silently becomes zeros - and the report
+field is not an error in ABAP: it silently becomes zeros, and the report
 shows nothing without saying why.
 
 ## Step 2: One SELECT
@@ -72,14 +68,13 @@ SELECT FROM z2ui5_r_smps_trv
 
 The row limit is part of the selection, as on a selection screen. When the
 result reaches it, say so in the toolbar ("the first 200 - narrow the
-selection"), so nobody takes a cut-off list for the whole answer.
+selection").
 
 ## Step 3: Show the Result
 
 The table's row type holds strings formatted for the screen: keys with
 `ALPHA = OUT`, dates with `DATE = ISO`. The total is calculated from the
-typed result of the `SELECT`, not from those strings, and once per currency -
-a sum across currencies is a number without a meaning:
+typed result of the `SELECT`, not from those strings, and once per currency:
 
 ```abap
 LOOP AT t_result INTO DATA(result).
@@ -91,8 +86,8 @@ ENDLOOP.
 ## Step 4: Export What the User Sees
 
 The export writes the rows that are on the screen, not the result of a second
-`SELECT`. The file then shows exactly what the user looked at, even if
-somebody changed the data in between:
+`SELECT`. The file then shows what the user looked at, even if somebody
+changed the data in between:
 
 ```abap
 LOOP AT t_travels INTO DATA(travel).
@@ -110,8 +105,8 @@ client->follow_up_action(
                      ( |travels_{ cl_abap_context_info=>get_system_date( ) }.xlsx| ) ) ).
 ```
 
-The first row carries the column headers. A file name with the date tells
-two exports of the same report apart in the user's download folder.
+The first row carries the column headers. The date in the file name tells
+two exports of the same report apart.
 
 `z2ui5_cl_smps_xlsx` is a small helper of the samples around the XCO XLSX
 library; [Spreadsheet](/cookbook/device_capabilities/spreadsheet) shows the
@@ -119,20 +114,20 @@ same export with the on-premise APIs and with abap2xlsx.
 
 ## Variants
 
-- **Export in the browser.** For a table that is on the screen anyway, the
-  browser can write the file itself, without a roundtrip - see
+- **Export in the browser.** The browser can write a table on the screen
+  into a file itself, without a roundtrip - see
   [Spreadsheet](/cookbook/device_capabilities/spreadsheet#export-in-the-browser).
-  The backend export is the right choice when the file needs more than the
-  screen shows, or must look the same for everybody.
-- **Value help for the fields.** An agency is easier to pick than to
-  remember - see [Value Help](/cookbook/expert_more/value_help).
+  Use the backend export when the file needs more than the screen shows, or
+  must look the same for everybody.
+- **Value help for the fields.** See
+  [Value Help](/cookbook/expert_more/value_help).
 - **Multiple values per field.** A `MultiInput` with tokens maps onto the same
   range table, one row per token, with `EQ` and `BT` as the user entered them.
 - **Variants and filter bars.** For many fields, a `FilterBar` with variant
   management saves the user's selections. Package `02` of samples-stack shows
   the classic FilterBar, `Z2UI5_CL_SMPS_APP_493`.
-- **Large results.** A report that regularly finds tens of thousands of rows
-  wants paging or an aggregation in the `SELECT`, not a longer table - see
+- **Large results.** For tens of thousands of rows, use paging or an
+  aggregation in the `SELECT`, not a longer table - see
   [Size Limit](/cookbook/model/size_limit).
 
 ## Related

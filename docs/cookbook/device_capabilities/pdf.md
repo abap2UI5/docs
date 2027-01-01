@@ -6,18 +6,16 @@ description: Show a PDF from a binary string inline with the UI5 PDF viewer cont
 ---
 # PDF
 
-Render a PDF directly in your app — for printouts from Adobe Forms, SmartForms,
-archived documents from the Content Server, or anything else that produces an
-`xstring`.
+Render a PDF in your app — printouts from Adobe Forms or SmartForms, archived
+documents from the Content Server, or anything else that produces an `xstring`.
 
 ## Show It in Your Own View
 
 `sap.m.PDFViewer` renders the document inline. It takes the PDF as a
-`data:application/pdf;base64,...` URI, so the whole job is: get the bytes,
-base64 them, bind the result.
+`data:application/pdf;base64,...` URI: get the bytes, base64 them, bind the
+result.
 
-Press **Run** — the base64 below is a real one-page PDF, so the viewer has
-something to show:
+Press **Run** — the base64 below is a one-page PDF:
 
 ```abap
 CLASS zcl_sample_pdf DEFINITION PUBLIC.
@@ -72,24 +70,22 @@ CLASS zcl_sample_pdf IMPLEMENTATION.
 ENDCLASS.
 ```
 
-`isTrustedSource` is what puts the document on the screen: without it, UI5
-1.121 and later, and the recent patches of the older maintenance lines (1.71
-from 1.71.63), show "The PDF cannot be displayed" in its place. Set it for a
-PDF your own system produced — a patch that does not know the property ignores
-it.
-
-To show the viewer as a dialog instead, keep it in the page's `dependents` and
-call its `open` method with `cs_event-control_by_id` — sample
-`Z2UI5_CL_SMP_APP_449` below does exactly that. Leaving `height` off does not
-make it one: the viewer stays in the page.
-
-The base64 string travels in the model, so a large document is a large
-roundtrip. Past a few megabytes, offer the
-[download](#download-instead-of-display) below rather than rendering it inline.
+- `isTrustedSource` is required: without it, UI5 1.121 and later, and the
+  recent patches of the older maintenance lines (1.71 from 1.71.63), show "The
+  PDF cannot be displayed". Set it for a PDF your own system produced — a
+  patch that does not know the property ignores it.
+- To show the viewer as a dialog, keep it in the page's `dependents` and call
+  its `open` method with `cs_event-control_by_id`, as sample
+  `Z2UI5_CL_SMP_APP_449` below does. Leaving `height` off does not make it a
+  dialog: the viewer stays in the page.
+- The base64 string travels in the model, so a large document is a large
+  roundtrip. Past a few megabytes, offer the
+  [download](#download-instead-of-display) instead.
 
 ## Download Instead of Display
 
-To let the user save the PDF rather than view it inline, use the [file download](/cookbook/device_capabilities/upload_download) pattern:
+To let the user save the PDF, use the
+[file download](/cookbook/device_capabilities/upload_download) pattern:
 
 ```abap
 client->follow_up_action(

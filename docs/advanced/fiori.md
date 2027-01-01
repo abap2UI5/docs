@@ -8,8 +8,8 @@ An abap2UI5 app can run inside the object page of a Fiori elements app, next to
 the sections the annotations make. The control `z2ui5.embed.Container` from the
 npm package
 [`@abap2ui5/embed-control`](https://www.npmjs.com/package/@abap2ui5/embed-control)
-does the work. It sits in a fragment and is bound to the object on the page. It
-hands fields of that object to the ABAP class as startup parameters.
+sits in a fragment, is bound to the object on the page, and hands fields of
+that object to the ABAP class as startup parameters.
 
 <img width="747" height="387" alt="abap2UI5 app embedded in Fiori Elements object page" src="https://github.com/user-attachments/assets/c14d5732-3b8c-4fa5-83ab-6d188a4d87db" />
 
@@ -198,7 +198,7 @@ sap.ui.define([], () => {
   binding with a formatter is all `params` needs - no `targetType`.
 - The templates keep the object page and bind it to the next object, so the
   control stays on the page. When the user opens another country, the running
-  abap2UI5 session ends. The control then starts a new one in place with the new
+  abap2UI5 session ends and the control starts a new one in place with the new
   fields.
 - The control needs a height here too.
 
@@ -235,8 +235,8 @@ what several containers on one page cost the server.
 
 The class name and the parameters are in the fragment, and the fragment runs
 in the browser. Whoever can reach the service node can send another class name
-or another key - exactly as with `?app_start=` on abap2UI5's own page, so
-embedding the app changes nothing here. The framework checks the type and not
+or another key - as with `?app_start=` on abap2UI5's own page, so embedding
+the app changes nothing here. The framework checks the type and not
 the user: a class that does not implement `z2ui5_if_app` is refused before it
 is instantiated, and a draft belongs to the user who created it. Who may run
 what is decided in the layers that
@@ -293,7 +293,7 @@ ENDMETHOD.
 
 An upgrade of abap2UI5 is a transport like any other: an abapGit pull on the
 development system, then the usual way to production. Nothing changes before
-that. An embedded section needs no test process of its own. It gets the same
+that. An embedded section needs no test process of its own: it gets the same
 check on the quality system as a SAPUI5 upgrade or a support package, which also
 move every Fiori app of the system at once. The frontend comes from the backend,
 so browser and server always run the same version.
@@ -382,11 +382,10 @@ ABAP, not ABAP Cloud.
 
 ## Superseded: `Component.create` in a controller extension
 
-Before the control, the add-on `abap2UI5-addons/fiori-elements-integration` (no
-longer published) embedded abap2UI5 by hand. A controller extension registered
-the launchpad integration. It created the `z2ui5` component with
-`Component.create` and put it into a `VBox` in a `ComponentContainer`. A
-launchpad target mapping for `z2ui5` had to exist. The control replaces all of
-it with a fragment bound to the object: no controller code, no target mapping.
-The parameters go in by name and no longer by position. Move an app built that
-way to the control.
+The add-on `abap2UI5-addons/fiori-elements-integration` (no longer published)
+embedded abap2UI5 by hand: a controller extension registered the launchpad
+integration, created the `z2ui5` component with `Component.create` and put it
+into a `VBox` in a `ComponentContainer`, and a launchpad target mapping for
+`z2ui5` had to exist. The control replaces all of it with a fragment bound to
+the object: no controller code, no target mapping, and the parameters go in
+by name, not by position. Move an app built that way to the control.

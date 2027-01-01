@@ -8,10 +8,9 @@ description: What happens when an exception escapes main( ) in abap2UI5 - the 50
 # Errors and Exceptions
 
 An exception that leaves your `main` method is caught in one place only:
-the top-level catch in `z2ui5_cl_ui5_http_handler`. Everything the framework
-does about errors happens there. This page describes that one path. The
-behavior is the same whether the exception came out of your code, out of the
-framework, or out of a wrong app name in the URL.
+the top-level catch in `z2ui5_cl_ui5_http_handler`. The behavior is the same
+whether the exception came out of your code, out of the framework, or out of
+a wrong app name in the URL.
 
 ## What Happens When One Escapes
 
@@ -20,23 +19,21 @@ framework, or out of a wrong app name in the URL.
    stateful (see [Statefulness](/cookbook/expert_more/statefulness)). The
    response body is not an SAP error page. The handler puts the **whole
    exception chain** in it, with each entry's class, message, source position
-   and attributes. That body is the only record of the error: nothing else
-   stores it.
+   and attributes. That body is the only record of the error.
 2. **The browser shows the error dialog.** An *Application Error* dialog
    shows a short preview of the message. It offers **Details** and **Copy** for
    the full text and **Restart** to start over. Escape does not close it. When
-   UI5 cannot render even that dialog, a fallback overlay drawn from raw DOM
-   takes its place: *Application Error - Please Restart The App*, with
-   **Refresh** / **Logout**. So the failure is reported even when it left the
-   UI5 core itself unusable.
-3. **The app is over.** The dialog has no *continue* button, by design. The
-   roundtrip that failed is the one that would have carried the app's next
-   state, so what is on screen no longer matches anything on the server. The
-   user restarts, and the app starts from its first screen. One exception: when
-   the id of its [app draft](/get_started/glossary) is in the URL, the app
-   comes back to where it was. That is the case with the
+   UI5 cannot render that dialog, a fallback overlay drawn from raw DOM takes
+   its place: *Application Error - Please Restart The App*, with
+   **Refresh** / **Logout**.
+3. **The app is over.** The dialog has no *continue* button. The failed
+   roundtrip would have carried the app's next state, so what is on screen no
+   longer matches anything on the server. The user restarts, and the app
+   starts from its first screen. One exception: when the id of its
+   [app draft](/get_started/glossary) is in the URL, the app comes back to
+   where it was. That is the case with the
    [app state](/cookbook/event_navigation/navigation/app_state) or with hash
-   routing in `KEEP` mode.
+   routing in `keep` mode.
 
 A short dump reaches the browser the same way — the application server's own
 500 page comes back instead of the handler's body, and the overlay strips it
@@ -55,19 +52,18 @@ ENDMETHOD.
 
 ::: warning The details are on by default, and are meant to be turned off
 The body carries RTTI and DDIC names, source positions and the system context
-of the failure — everything a developer needs and more than a production system
-should hand a browser. A hardened installation switches it off in the
+of the failure — more than a production system should hand a browser. A
+hardened installation switches it off in the
 [user exit](/advanced/extensibility/user_exits): set `check_hide_error_details`
-in `set_config_http_post`, and the body becomes a bare `Internal Server Error`
-while everything else on this page stays as it is.
+in `set_config_http_post`, and the body becomes a bare `Internal Server Error`.
+Everything else on this page stays as it is.
 :::
 
 ## Handling It Yourself
 
-Everything above is the fallback, and reaching it means the user has lost the
-screen. Catch what you can predict where it happens: a division by zero, a
-failed conversion, a locked object, a service that is not there. Show it as a
-message, which costs the user nothing:
+The path above is the fallback: the user has lost the screen. Catch what you
+can predict where it happens - a division by zero, a failed conversion, a
+locked object, a service that is not there - and show it as a message:
 
 ```abap
 CLASS zcl_sample_exception DEFINITION PUBLIC.
@@ -112,10 +108,9 @@ ENDCLASS.
 `message_box_display( )` takes the exception object directly and reads the text
 out of it — see [Message](/cookbook/translation_messages/message#sy-bapiret-cx-root),
 which does the same for `sy` and for a BAPI return table. The app stays on
-screen and the user can carry on, which is the whole difference from the
-overlay.
+screen and the user can carry on.
 
-Two things are worth catching even when you cannot do anything about them:
+Catch these two even when you cannot do anything about them:
 
 - **anything inside a loop over user data**, so one bad row does not cost the
   other ninety-nine;
@@ -125,13 +120,12 @@ Two things are worth catching even when you cannot do anything about them:
 
 ## When It Is Not an Exception at All
 
-A large class of abap2UI5 failures raises nothing: a binding path with a typo,
-a control name UI5 does not know, an aggregation that rejects its child. The
-roundtrip succeeds, the response is a valid 200, and the screen is simply wrong
-— empty, half-rendered, or showing a stale value. Nothing on this page applies
-to those; see [Common Failures](/cookbook/troubleshooting/common_failures), and
-run the [linter](/advanced/linter), which is written for exactly that class of
-defect.
+Many abap2UI5 failures raise nothing: a binding path with a typo, a control
+name UI5 does not know, an aggregation that rejects its child. The roundtrip
+succeeds, the response is a valid 200, and the screen is wrong — empty,
+half-rendered, or showing a stale value. Nothing on this page applies to
+those; see [Common Failures](/cookbook/troubleshooting/common_failures), and
+run the [linter](/advanced/linter), which is written for that class of defect.
 
 For EML-specific failure handling (`FAILED` / `REPORTED`, transactional
 behavior, `cx_abap_behv`, `cx_abap_lock_failure`, defensive `TRY`/`CATCH`

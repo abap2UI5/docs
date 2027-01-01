@@ -9,14 +9,13 @@ description: Set the title of the browser tab and of the Fiori Launchpad shell w
 
 Set the text the browser shows in the tab and window title bar, and the launchpad shell in its own.
 
-The running app is the only place this is decided. The page abap2UI5 generates
-always carries `<title>abap2UI5</title>` — that is what the tab says while UI5
-boots, before any app can speak — and from the first roundtrip on it says
-whatever the app last set.
+The page abap2UI5 generates always carries `<title>abap2UI5</title>`, which
+the tab shows while UI5 boots. From the first roundtrip on it shows what the
+app last set.
 
 ## Standalone
 
-To change the title after the app is running — for example, to reflect the current record — call the `set_title` frontend action from the backend:
+Call the `set_title` frontend action from the backend, for example to show the current record:
 
 ```abap
 CLASS zcl_sample_title DEFINITION PUBLIC.
@@ -55,9 +54,9 @@ ENDCLASS.
 
 ## Launchpad
 
-Inside an SAP Fiori Launchpad shell `set_title` titles the shell as well: it sets `document.title` and forwards the same text to the shell's `ShellUIService`. One call titles the app in both environments, so an app that runs standalone and in the launchpad needs nothing else.
+Inside an SAP Fiori Launchpad shell `set_title` titles the shell as well: it sets `document.title` and forwards the same text to the shell's `ShellUIService`. An app that runs standalone and in the launchpad needs this one call only.
 
-`set_title_launchpad` is the variant that writes the shell title only and leaves the tab alone:
+`set_title_launchpad` writes the shell title only and leaves the tab alone:
 
 ```abap
 client->follow_up_action(
@@ -65,7 +64,7 @@ client->follow_up_action(
     t_arg = VALUE #( ( `Invoice 4711` ) ) ).
 ```
 
-Outside the launchpad it does nothing — silently, there is no shell to tell.
+Outside the launchpad it does nothing, silently.
 
 ## Favicon
 
@@ -77,7 +76,7 @@ client->follow_up_action(
     t_arg = VALUE #( ( `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23f60'/></svg>` ) ) ).
 ```
 
-The frontend reuses the `<link rel="icon">` the page already has rather than appending a second one, so an app that switches its icon leaves nothing behind. A URL with a scheme other than `http`, `https`, `data` or `blob` is refused and logged.
+The frontend reuses the `<link rel="icon">` the page already has and appends no second one. A URL with a scheme other than `http`, `https`, `data` or `blob` is refused and logged.
 
 ## Embedded
 

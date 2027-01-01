@@ -4,11 +4,11 @@ description: Read and change database data with ABAP SQL in an abap2UI5 app and 
 ---
 # ABAP SQL
 
-ABAP SQL is the standard way to read and change data in the database directly from ABAP. In an abap2UI5 app class you can issue `SELECT`, `INSERT`, `UPDATE`, `DELETE`, and `MODIFY` statements the same way as in any ABAP program, and bind the result straight to a UI5 view.
+An abap2UI5 app class issues `SELECT`, `INSERT`, `UPDATE`, `DELETE`, and `MODIFY` as any ABAP program does, and binds the result straight to a UI5 view.
 
 ## Read Data
 
-The example below selects flights from the `sflight` table and shows them in a UI5 table:
+The example selects flights from the `sflight` table and shows them in a UI5 table:
 <!-- playground: no Run button — SELECTs from SFLIGHT, which no browser database has -->
 ```abap
 CLASS zcl_sample_sql DEFINITION PUBLIC.
@@ -112,7 +112,7 @@ ENDMETHOD.
 
 ## Aggregations and Joins
 
-Aggregations and joins work like in any ABAP report — the result table is then bound to the view:
+Aggregations and joins work as in any ABAP report; bind the result table to the view:
 ```abap
 SELECT FROM sflight AS f
   INNER JOIN scarr AS c ON c~carrid = f~carrid
@@ -125,7 +125,7 @@ SELECT FROM sflight AS f
 
 ## Change Data
 
-`INSERT`, `UPDATE`, `DELETE`, and `MODIFY` are issued from event handlers — wrap them in a transaction and commit explicitly:
+Issue `INSERT`, `UPDATE`, `DELETE`, and `MODIFY` from event handlers and end the transaction explicitly, with `COMMIT WORK` or `ROLLBACK WORK`:
 ```abap
 ELSEIF client->check_on_event( `SAVE` ).
 
@@ -138,5 +138,5 @@ ELSEIF client->check_on_event( `SAVE` ).
 ```
 
 ::: tip
-For data sourced from the Virtual Data Model, prefer reading from a [CDS view](/cookbook/eml_cds_sql/cds) instead of base tables — you get business semantics, associations, and authorization checks out of the box.
+For data of the Virtual Data Model, read from a [CDS view](/cookbook/eml_cds_sql/cds) instead of base tables — it brings business semantics, associations, and authorization checks.
 :::

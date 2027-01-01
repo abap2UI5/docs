@@ -8,8 +8,7 @@ ABAP Cloud is the development model of the **BTP ABAP Environment** and of **S/4
 Public Cloud**: code in the language version *ABAP for Cloud Development*, using
 released APIs only. abap2UI5 runs there as an ordinary ABAP Cloud development -
 classes, interfaces, one table, and an HTTP service with its IAM objects; no
-BSP, no function group. This page collects what is different there and links the
-pages that cover each step in detail.
+BSP, no function group.
 
 | I want to… | Section |
 | --- | --- |
@@ -33,9 +32,8 @@ pages that cover each step in detail.
 | stateful sessions | available | not available: `set_session_stateful( )` compiles and does nothing |
 | transport | the package travels in a transport request | the package belongs to a software component, which travels |
 
-Your apps are a separate question. The framework runs on both, and an app runs
-on ABAP Cloud when the app itself uses released APIs only: a `SELECT` on a
-released CDS view, not on a classic table.
+The framework runs on both. An app runs on ABAP Cloud when it uses released APIs
+only: a `SELECT` on a released CDS view, not on a classic table.
 
 ### What the framework decides at run time
 
@@ -57,7 +55,7 @@ other is named dynamically, so the framework activates on both.
 
 ## Installation
 
-The steps, in order - each one is shown with screenshots on
+Each step is shown with screenshots on
 [S/4 Public Cloud](/configuration/s4_public_cloud), which covers the BTP ABAP
 Environment as well:
 
@@ -150,8 +148,7 @@ is deprecated ([Deprecations](/resources/deprecations#http-client)).
 
 ## What Is Not Available
 
-What ABAP Cloud does not release is not there for an app either. The cases
-the pages of this site meet:
+What ABAP Cloud does not release is not available to an app either:
 
 - **Stateful sessions.** The released HTTP interface has no stateful mode, so
   `set_session_stateful( )` does nothing and every roundtrip lands in a fresh

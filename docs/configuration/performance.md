@@ -4,13 +4,10 @@ description: What one abap2UI5 roundtrip costs - draft, main( ), serialization, 
 ---
 # Performance
 
-Almost all processing of an abap2UI5 app runs in ABAP; the browser renders
-what the backend sends. So the time a user waits is mostly the time of a
-[roundtrip](/get_started/glossary), and an app decides most of what one
-costs. This page goes through the parts of a roundtrip, the figures the
-framework documents for them, and what an app does to keep each part small.
-What a roundtrip costs the system - work processes and table rows - is on
-[Sizing](/configuration/sizing).
+An abap2UI5 app runs in ABAP; the browser renders what the backend sends. The
+time a user waits is mostly the time of a [roundtrip](/get_started/glossary),
+and the app decides most of what one costs. What a roundtrip costs the system -
+work processes and table rows - is on [Sizing](/configuration/sizing).
 
 | I want to… | Section |
 | --- | --- |
@@ -40,13 +37,13 @@ directions:
 
 - **Browser to backend.** The browser sends only the paths the user changed
   (a delta), so read-only and untouched fields cost nothing on the way back.
-- **Backend to browser.** The framework takes a copy of the bound values
-  before `main( )` and compares after it. An event that changes nothing bound
-  sends no model; an event that changes a bound value sends the model of the
-  open view slots. From 1.149.0 on the copy is a copy of the values, not a
-  digest of the serialized model, so a roundtrip no longer serializes the
-  whole model before `main( )` runs, and an event without a display
-  serializes it only when it is sent.
+- **Backend to browser.** The framework takes a copy of the bound values before
+  `main( )` and compares after it. An event that changes nothing bound sends no
+  model; an event that changes a bound value sends the model of the open view
+  slots. From 1.149.0 on the copy holds the values, not a digest of the
+  serialized model: a roundtrip does not serialize the whole model before
+  `main( )` runs, and an event without a display serializes it only when it is
+  sent.
 - **Compression.** The handler asks the ICF to gzip the page and the JSON
   where the browser accepts it ([Sizing](/configuration/sizing#model-size)).
 
@@ -148,13 +145,12 @@ other tools exist:
   reads a page from the database the way an OData service does, so neither
   the model nor the draft holds more than the rows the user has seen.
 
-For a list the user has to search rather than scroll, a filtered read per
-search is still the cheapest table of all: the rows that match, and no
-others.
+For a list the user searches rather than scrolls, a filtered read per search is
+the cheapest table: the rows that match, and no others.
 
 ## Events Without a Roundtrip
 
-Not every click needs the backend. Three things run in the browser alone:
+Three things run in the browser alone:
 
 - **A frontend action in the view.** `client->follow_up_action( )` as the
   value of an event attribute runs when the user clicks, and `main( )` is not
@@ -204,14 +200,12 @@ does not exist ([Statefulness](/cookbook/expert_more/statefulness)).
 ## The Draft Table
 
 Every roundtrip of a stateless app that changed something inserts a row into
-`Z2UI5_T_01`. A chain of roundtrips keeps its two newest rows, and rows older
-than `draft_exp_time_in_hours` (4 by default) are deleted on every app start.
-How large the table gets from that is on
-[Sizing](/configuration/sizing#draft-table-growth). The size of a row is the
-size of the instance, which is why the section above matters twice. The table
-has no secondary index, on purpose: an index would cost time on every write. The
-expiry, the cleanup and what to watch are on the
-[Basis Runbook](/configuration/runbook#the-draft-table-z2ui5-t-01).
+`Z2UI5_T_01`, and the size of a row is the size of the instance
+([above](#keep-the-instance-small)). How the table grows and is pruned is on
+[Sizing](/configuration/sizing#draft-table-growth); the expiry, the cleanup and
+what to watch are on the
+[Basis Runbook](/configuration/runbook#the-draft-table-z2ui5-t-01). The table
+has no secondary index, on purpose: an index would cost time on every write.
 
 ## Work That Outlasts a Roundtrip
 
@@ -221,10 +215,10 @@ system limits how long a request may run
 large import, a month of forms - belongs in a background job: the handler
 schedules it and returns, and the app shows the result when the job is done.
 
-The dialog for scheduling one exists: `z2ui5_cl_utk_pop_job` of the
-[ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) schedules a job as the current user, at once or at
-a date and time, once or repeated. What a job is depends on the platform, so
-the popup takes both:
+`z2ui5_cl_utk_pop_job` of the
+[ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) schedules a
+job as the current user, at once or at a date and time, once or repeated. What a
+job is depends on the platform, so the popup takes both:
 
 ```abap
 client->nav_app_call( z2ui5_cl_utk_pop_job=>factory(
@@ -245,12 +239,11 @@ client->nav_app_call( z2ui5_cl_utk_pop_job=>factory(
   scheduled another way is not in that list.
 
 To look at the jobs afterwards, the
-[basis tools add-on](https://github.com/abap2UI5-addons/app-basis-tools) has a Background Jobs tool
-(`?app_start=z2ui5_cl_asc_app_job`): on Standard ABAP the jobs of a name,
-user, status and time span with their job log, as in SM37; on ABAP Cloud the
-application jobs scheduled through the popup, with their status. Both add-ons
-are installed separately with abapGit; the call above is taken from the README
-of ui-toolkit.
+[basis tools add-on](https://github.com/abap2UI5-addons/app-basis-tools) has a
+Background Jobs tool (`?app_start=z2ui5_cl_asc_app_job`): on Standard ABAP the
+jobs of a name, user, status and time span with their job log, as in SM37; on
+ABAP Cloud the application jobs scheduled through the popup, with their status.
+Both add-ons are installed separately with abapGit.
 
 ## Measuring It
 

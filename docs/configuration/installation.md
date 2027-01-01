@@ -5,7 +5,7 @@ description: Which abap2UI5 tag or branch belongs to which system - S/4 Public C
 # Deployment Scenarios
 To install the framework, start with the [Quickstart](/get_started/quickstart). This page answers three questions per system: which release tag to pull, whether business users can use the HTTP endpoint directly, and whether you need the launchpad app as well.
 
-abap2UI5 apps run directly behind an HTTP service. That is the simplest setup, and it works on every ABAP release and with both ABAP language versions (Standard ABAP and ABAP for Cloud). Only two things add work: an S/4 Public Cloud or BTP system, and the Fiori Launchpad.
+abap2UI5 apps run directly behind an HTTP service, on every ABAP release and with both ABAP language versions (Standard ABAP and ABAP for Cloud). Two things add work: an S/4 Public Cloud or BTP system, and the Fiori Launchpad.
 
 ## Which System, Which Setup
 
@@ -20,13 +20,13 @@ abap2UI5 apps run directly behind an HTTP service. That is the simplest setup, a
 
 `X.Y.Z` is the number of the newest release; the [Quickstart](/get_started/quickstart#_1-install-the-framework-via-abapgit) says how to find it. Every release is these three tags with the same number; the `-cloud` tag exists from 1.153.0 on ([below](#frontend-branches)).
 
-Every one of these is also published in the registered namespace `/Z2UI5/`, on the branches `standard-#z2ui5#`, `702-#z2ui5#` and `cloud-#z2ui5#`: see [Namespace /Z2UI5/](/configuration/namespace).
+Each of these is also published in the registered namespace `/Z2UI5/`, on the branches `standard-#z2ui5#`, `702-#z2ui5#` and `cloud-#z2ui5#`: see [Namespace /Z2UI5/](/configuration/namespace).
 
 ## What a Pull Brings {#frontend-branches}
 
 One pull of abap2UI5 is a running installation. From 1.151.0 (2026-11-25) on, the ICF node `/sap/bc/z2ui5`, its handler `z2ui5_cl_ui5_icf_handler` and the BSP `Z2UI5` for the launchpad are part of abap2UI5 itself (its package `src/03`). There is no second repository to pull.
 
-The repository has three branches to install from. This table is the one place that says what each carries; the other pages link here:
+The repository has three branches to install from:
 
 | | `main` | `702` | `cloud` |
 |---|---|---|---|
@@ -59,7 +59,7 @@ The same as `S/4 Private Cloud`. Follow the [Fiori Launchpad](/configuration/lau
 The same as `S/4 Private Cloud`. Whether you can add the apps to a Launchpad depends on your release. Follow the [Fiori Launchpad](/configuration/launchpad) guide.
 
 ## R/3 NetWeaver (<7.50)
-Below 7.50, install the downported version: the same release with its syntax rewritten for older systems. abap2UI5 runs on releases as far back as 7.02. The tag to pull is `X.Y.Z-702`. It brings the ICF node `/sap/bc/z2ui5` with its handler, but no BSP: the launchpad app needs a newer UI5 than these releases ship. See [Downporting](/advanced/downporting).
+Below 7.50, down to 7.02, install the downported version: the same release with its syntax rewritten for older systems. The tag to pull is `X.Y.Z-702`. It brings the ICF node `/sap/bc/z2ui5` with its handler, but no BSP: the launchpad app needs a newer UI5 than these releases ship. See [Downporting](/advanced/downporting).
 
 ## BTP ABAP Environment
 The same as `S/4 Public Cloud`: both are ABAP Cloud. [ABAP Cloud](/configuration/abap_cloud) says what differs from Standard ABAP and links each step; the screenshots of the installation are on [S/4 Public Cloud](/configuration/s4_public_cloud).

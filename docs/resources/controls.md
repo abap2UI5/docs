@@ -7,9 +7,9 @@ description: The custom controls abap2UI5 ships under the z2ui5 namespace - ever
 
 Besides the UI5 library controls, a view can use the controls the abap2UI5
 frontend ships itself: a camera, a file upload, the device position, a
-WebSocket, a dirty flag. Each is a UI5 control under the
-module namespace `z2ui5.cc`, so a view declares the namespace once and
-writes the control like any other:
+WebSocket, a dirty flag. Each is a UI5 control under the module namespace
+`z2ui5.cc`: a view declares the namespace once and writes the control like any
+other:
 
 ```abap
 DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
@@ -29,9 +29,8 @@ A property is bound like a property of any control, an event is wired to the
 backend with `client->_event( )`, and the event's parameters arrive as described
 on the [Backend Events](/cookbook/event_navigation/backend) page. What a control
 does and when to use it is on the cookbook page its section links. This page
-**is** the contract those pages explain against. It is generated from the
-control's own metadata on the framework's `main` branch by
-`npm run generate:controls`, and `check:controls` holds it fresh. Edit the
+is generated from the control's own metadata on the framework's `main` branch
+by `npm run generate:controls`, and `check:controls` holds it fresh. Edit the
 intro, never the block.
 
 Two controls in the list, `ExcelBridge` and `NativeBridgeScan`, are
@@ -84,6 +83,8 @@ No events of its own.
 Invisible control that marks the session as having unsaved changes: inside the Launchpad via the FLP dirty flag, standalone via the browser's "leave page?" confirmation prompt (a beforeunload listener).
 
 Module `z2ui5.cc.Dirty` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/Dirty.js)). Extends `sap.ui.core.Control`.
+
+Used on [Navigating Between Apps](/cookbook/event_navigation/navigation/inner_app).
 
 | Property | Type | Default |
 |---|---|---|
@@ -228,6 +229,8 @@ Module `z2ui5.cc.MessageManager` ([source](https://github.com/abap2UI5/abap2UI5/
 
 Module `z2ui5.cc.MultiInputExt` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/MultiInputExt.js)). Extends `sap.ui.core.Control`.
 
+Used on [Value Help](/cookbook/expert_more/value_help).
+
 | Property | Type | Default |
 |---|---|---|
 | `MultiInputId` | `string` |  |
@@ -314,6 +317,8 @@ No events of its own.
 
 Module `z2ui5.cc.UITableExt` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/UITableExt.js)). Extends `sap.ui.core.Control`.
 
+Used on [Tables](/cookbook/model/tables).
+
 | Property | Type | Default |
 |---|---|---|
 | `tableId` | `string` |  |
@@ -323,6 +328,8 @@ No events of its own.
 ## `z2ui5:UploadSetExt`
 
 Module `z2ui5.cc.UploadSetExt` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/UploadSetExt.js)). Extends `sap.ui.core.Control`.
+
+Used on [Upload, Download](/cookbook/device_capabilities/upload_download).
 
 | Property | Type | Default |
 |---|---|---|

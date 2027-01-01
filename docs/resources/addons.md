@@ -18,15 +18,13 @@ installation every system of the app has to carry. Look at the catalog when
 a requirement grows into a feature that would be a project of its own: table
 layouts the user saves, select-options with variants, a lock held across
 roundtrips, a classic report with a selection screen, a control UI5 does not
-ship. At that point, check whether an add-on already does it before you write
-it.
+ship.
 
 **Every add-on is on
 [Addons & Tools](https://abap2ui5-addons.github.io/){target="_self"}**, one
 tile each, leading to its repository — what it does, what it needs, how it is
-installed. This page only says which
-add-ons this manual has a chapter about. The same catalog is published for
-tools and AI assistants, as
+installed. This page lists only the add-ons this manual has a chapter about.
+The same catalog is published for tools and AI assistants, as
 [`llms.txt`](https://abap2ui5-addons.github.io/llms.txt) and
 [`addons.json`](https://abap2ui5-addons.github.io/addons.json): for each add-on
 when to use it, the classes an app calls and what it depends on.
@@ -65,15 +63,15 @@ Four more have no chapter here and answer questions that come up often:
 
 Installed in one system, the core and every add-on share one set of names.
 [Namespaces & tables](https://abap2ui5-addons.github.io/namespaces/){target="_self"}
-lists every ABAP object of the core and of each add-on. For each it names the
-name segment of its classes (`z2ui5_cl_<segment>_…`), its table numbers
-(`z2ui5_t_NN`, with the ones still free), its ICF nodes and its BSP
-applications. It also shows where two of them collide. Check it before you name
-a class or number a table of a new add-on.
+lists every ABAP object of the core and of each add-on: the name segment of
+its classes (`z2ui5_cl_<segment>_…`), its table numbers (`z2ui5_t_NN`, with
+the ones still free), its ICF nodes and its BSP applications, and where two of
+them collide. Check it before you name a class or number a table of a new
+add-on.
 
 ## Open Source Projects
 
-Other open-source projects use abap2UI5 — try them out:
+Other open-source projects that use abap2UI5:
 
 |  Repository | Description |
 | ------------- | ------------- |
@@ -83,6 +81,6 @@ Other open-source projects use abap2UI5 — try them out:
 
 ## Contribution
 
-Built a feature or your own open-source project with abap2UI5? Contribute to
-existing repositories or start your own. Add your project here so others can
-find, use, and contribute to your work.
+Built a feature or an open-source project with abap2UI5? Contribute to an
+existing repository or start your own, and add your project here so others can
+find it.

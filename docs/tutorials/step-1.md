@@ -31,10 +31,10 @@ CLASS zcl_app_walkthrough IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Press **Run this example** under the code — the class starts right here in
-the browser. To run it in your own system instead, copy it in, open the
-abap2UI5 startup page (see the [Quickstart](/get_started/quickstart)), and
-enter the class name.
+Press **Run this example** under the code — the class starts in the browser.
+To run it in your own system instead, copy it in, open the abap2UI5 startup
+page (see the [Quickstart](/get_started/quickstart)), and enter the class
+name.
 
 ::: tip You should see
 A message box with the text **Hello World** and an **OK** button, on an

@@ -6,10 +6,9 @@ description: Logging in abap2UI5 - the Business Application Log as in classic AB
 ---
 # Logging
 
-Logging is critical for business processes. In ABAP systems, the standard tool
-is the Business Application Log (BAL), available on-premise and in ABAP Cloud
-environments alike. With abap2UI5, use BAL like you would in classic ABAP — and
-to show a log, hand it straight to `client->message_box_display( )`.
+The standard logging tool in ABAP systems is the Business Application Log
+(BAL), available on-premise and in ABAP Cloud environments alike. Use BAL as
+in classic ABAP; to show a log, hand it to `client->message_box_display( )`.
 
 That method takes **any** message source, not just a string: a BAL table, a
 `cl_bali_log`, a `bapiret2` table, `sy`, an exception. Anything that is not a
@@ -61,9 +60,9 @@ ENDMETHOD.
 ```
 
 ## abap-logger
-You can also use the open-source project
-[**abap-logger**](https://github.com/ABAP-Logger/ABAP-Logger). It simplifies
-work with BAL logs and pairs well with abap2UI5:
+The open-source project
+[**abap-logger**](https://github.com/ABAP-Logger/ABAP-Logger) simplifies work
+with BAL logs. Its log object is handed over the same way:
 ```abap
 METHOD z2ui5_if_app~main.
 
@@ -79,7 +78,7 @@ ENDMETHOD.
 Whichever source it is, the box shows the messages by severity, and the most
 severe one decides its type. A log carries more than a message class does: a
 timestamp per entry and the sequence number. A box cannot show those; a view
-of your own can, as the tip below says.
+of your own can.
 
 ::: tip Something richer than a message box
 A message box is a list of lines. For a sortable table of the log with its

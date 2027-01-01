@@ -24,7 +24,7 @@ Every ICF node has a field *SAP Authorization* on its *Service Data* tab in `SIC
 2. In `PFCG`, add `S_ICF` to the role of the users who may use the apps behind that node: `ICF_FIELD` = `SERVICE`, `ICF_VALUE` = `Z2UI5_SALES`.
 3. A user without that value gets the standard *not authorized* page of the ICF before any ABAP of yours runs.
 
-The check is per node. Create one ICF node per department or application area, each with its own `S_ICF` value and its own handler class that calls `z2ui5_cl_ui5_http_handler=>run( )`. The node decides who may reach that area at all.
+The check is per node. Create one ICF node per department or application area, each with its own `S_ICF` value and its own handler class that calls `z2ui5_cl_ui5_http_handler=>run( )`.
 
 Which app of the area a user may run, and which data it may show, is decided in the app class ([below](#app-level)). A node per app does not help: the class name a node starts comes from the browser, so a user can send another one.
 
@@ -58,10 +58,10 @@ CLASS z2ui5_cl_my_http_handler IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The example uses a custom authorization object `Z_APP_AUTH` with an `APP` field — define the object in transaction `SU21` and assign it to the matching roles on your system. Create one node per user group or department, each with a handler like this, to separate who may reach which group of apps.
+The example uses a custom authorization object `Z_APP_AUTH` with an `APP` field — define the object in transaction `SU21` and assign it to the matching roles on your system.
 
 ::: warning Do not decide on `app_start` in the handler
-It is tempting to read the class from the request - ``server->request->get_form_field( `app_start` )`` - and refuse the ones a user may not run. That does not work. `app_start` is a URL parameter of the first page request only:
+Reading the class from the request - ``server->request->get_form_field( `app_start` )`` - to refuse the ones a user may not run does not work. `app_start` is a URL parameter of the first page request only:
 
 - The roundtrips are POSTs to the service URI.
 - The class travels in the body of the first one. From the launchpad and from the [embed control](/advanced/fiori) it is never in the URL at all.
@@ -75,7 +75,7 @@ A handler that refuses on that parameter either breaks every roundtrip or checks
 Whoever reaches the node can start any class that implements `z2ui5_if_app` - the class name comes from the browser, as the URL parameter, a launchpad parameter or the `app` property of the [embed control](/advanced/fiori). The framework checks the type, not the user: a class that does not implement the interface is refused before it is instantiated. So the decision which user may run which app belongs in the app class, the way a report checks before it selects. It holds however the app is started - its own page, the launchpad, a Fiori elements section, or `nav_app_call( )` from another app - and a transport carries the app and its guard together.
 
 ### Example: Authorization Check in an App Class
-In this approach, each app checks the user's permissions, like traditional ABAP apps.
+Each app checks the user's permissions itself, like traditional ABAP apps.
 
 <!-- playground: no Run button — an authority check needs a user and roles, and the browser has neither -->
 ```abap
@@ -130,9 +130,8 @@ CLASS z2ui5_cl_app IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The refusal branch matters as much as the check. Returning without displaying
-anything leaves the user on an empty frame with nothing to go on — indistinguishable
-from an app that crashed. Say what happened, then return.
+Returning without displaying anything leaves the user on an empty frame,
+indistinguishable from an app that crashed. Say what happened, then return.
 
 ## Startup Parameters Are User Input
 An app started with parameters - from the launchpad, or from a Fiori elements object page with the [embed control](/advanced/fiori) (`client->get( )-t_comp_params`) - can be started with any other value. An app that shows one sales order checks that the user may see *that* order, not only that they may run the app: the authorization for its sales organization, for example. Reading through a CDS view entity with an access control applies that access control, and EML on a RAP business object runs its authorization control; a plain `SELECT` on the database table checks nothing.

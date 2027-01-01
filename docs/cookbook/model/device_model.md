@@ -6,11 +6,11 @@ description: The device model in abap2UI5 - device, browser, OS and viewport inf
 ---
 # Device Model
 
-abap2UI5 offers two ways to access device information: directly in the view via the UI5 device model (frontend), or in ABAP logic via `client->get( )-s_device` (backend).
+Device information is available in two places: in the view via the UI5 device model (frontend), and in ABAP logic via `client->get( )-s_device` (backend).
 
 ## Frontend
 
-By default, the device model binds to the view under the name `device`. Use standard UI5 binding syntax to show device properties directly — no backend roundtrip needed:
+The device model is bound to the view under the name `device`. Standard UI5 binding syntax shows device properties without a backend roundtrip:
 ```abap
     )->tag( `Input`
         )->a( n = `description` v = `device model - resize - width`
@@ -19,7 +19,7 @@ By default, the device model binds to the view under the name `device`. Use stan
 For all parameters, see the [UI5 docs](https://sapui5.hana.ondemand.com/sdk/#/api/sap.ui.Device).
 
 ## Backend
-When you need device information in your ABAP logic (e.g., to adapt behavior based on the browser or screen size), read it from `client->get( )-s_device` — no custom control, no extra event needed. The value is shipped with every roundtrip:
+In ABAP logic (e.g., to adapt behavior to the browser or screen size), read the device information from `client->get( )-s_device`. It needs no custom control and no extra event: the value is sent with every roundtrip:
 
 ```abap
 DATA(device) = client->get( )-s_device.
@@ -47,8 +47,8 @@ need the literal: `client->cs_device-os-ios`, `cs_device-browser-chrome`,
 
 ## Both Together
 
-Press **Run** — the top half reads the device model straight in the view, the
-bottom half is the same information taken from ABAP:
+The top half reads the device model in the view, the bottom half is the same
+information taken from ABAP:
 
 ```abap
 CLASS zcl_sample_device DEFINITION PUBLIC.

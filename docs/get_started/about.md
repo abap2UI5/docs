@@ -6,7 +6,7 @@ description: The technical picture of abap2UI5 on one page — UI5 apps written 
 
 **Build UI5 Apps Purely in ABAP**
 
-abap2UI5 is an open-source framework that brings the simplicity of classic ABAP development to modern UI5 apps. Just as Selection Screens and ALV grids let you build working UIs with only a few lines of ABAP, abap2UI5 brings that same simplicity to modern web apps:
+abap2UI5 is an open-source framework for building UI5 apps in ABAP alone. As with a Selection Screen or an ALV grid, a working UI takes a few lines of ABAP:
 
 ```abap
 CLASS zcl_my_app DEFINITION PUBLIC.
@@ -24,9 +24,9 @@ CLASS zcl_my_app IMPLEMENTATION.
 ENDCLASS.
 ```
 
-That's it — your first UI5 app is ready. `client` is the single parameter of `main`, passed in by the framework. The [Hello World](/get_started/hello_world) page runs this same class in your system and explains it.
+`client` is the single parameter of `main`, passed in by the framework. [Hello World](/get_started/hello_world) runs this class in your system and explains it.
 
-A finished app looks like any other UI5 app, because it is one — a selection screen, a table, a dialog, all of it built from the same single class:
+A finished app is a UI5 app like any other — a selection screen, a table, a dialog, all built from one class:
 
 ![An abap2UI5 app: a selection form above a table of invoices, with a dialog editing one row](/tutorials/walkthrough-preview.webp)
 
@@ -40,21 +40,20 @@ same class in your browser.
 :::
 
 This page is the technical picture: what an app is, how one click travels, and
-what it runs on. What abap2UI5 means for an organization — what it can build,
-how it compares, what it costs — is on
+what it runs on. What it can build, how it compares and what it costs is on
 [abap2UI5 for decision makers](https://abap2ui5.github.io/docs-manager/).
 
 ## How It Works
 
 The frontend is a UI5 shell that only renders. Your ABAP class builds a UI5 XML view. The framework sends it to the browser in one response, together with the JSON model its controls bind to. Every user interaction comes back as a fresh call into `main( )`. No OData service sits in between.
 
-One click is one **roundtrip**: the browser sends a request, `main( )` runs once, the answer comes back. No ABAP session waits between two clicks. After each roundtrip the framework saves your app object on the server, and the browser keeps only the id of that copy. Before the next call of `main( )` the copy is restored, so your app is exactly as the user left it. The saved copy is called the app **draft** (it is not a RAP draft). This makes an app stateless like any other UI5 app, which is what makes it scale. Every word is in the [Glossary](/get_started/glossary). For the few cases that need a pinned session, a [stateful mode](/cookbook/expert_more/statefulness) exists.
+One click is one **roundtrip**: the browser sends a request, `main( )` runs once, the answer comes back. No ABAP session waits between two clicks. After each roundtrip the framework saves your app object on the server, and the browser keeps only the id of that copy. Before the next call of `main( )` the copy is restored, so your app is as the user left it. The saved copy is the app **draft** (not a RAP draft). An app is therefore stateless and scales like any other UI5 app. The terms are defined in the [Glossary](/get_started/glossary). For the few cases that need a pinned session, a [stateful mode](/cookbook/expert_more/statefulness) exists.
 
 ![One roundtrip in five steps: the draft is loaded, the user's changes are applied, main( ) runs, the response is built and the draft is saved under a new id](/get_started/roundtrip.svg)
 
 → *The [Insights](https://abap2ui5.github.io/docs-insights/07-one-click-one-request/) take each of the five steps apart, and compare the result with [RAP](https://abap2ui5.github.io/docs-insights/36-rap-or-abap2ui5/) and [UI5 freestyle](https://abap2ui5.github.io/docs-insights/37-freestyle-or-abap2ui5/)*
 
-Outside the SAP world this pattern has a name — *HTML Over-the-Wire*, the idea behind htmx, Hotwire and Phoenix LiveView. abap2UI5 applies it to UI5.
+The pattern is *HTML Over-the-Wire*, the idea behind htmx, Hotwire and Phoenix LiveView, applied to UI5.
 
 
 ## What Follows from That
@@ -79,7 +78,7 @@ Outside the SAP world this pattern has a name — *HTML Over-the-Wire*, the idea
 abap2UI5 uses released APIs only, so the same source runs on ABAP Cloud and on Standard ABAP; CDS, ABAP SQL and EML are available inside an app where the system has them.
 
 ### System Support
-Works with both ABAP Cloud and Standard ABAP:
+Supported systems:
 - S/4 Public Cloud and BTP ABAP Environment (ABAP for Cloud)
 - S/4 Private Cloud or On-Premise (ABAP for Cloud, Standard ABAP)
 - R/3 NetWeaver AS ABAP 7.02 or later (Standard ABAP)
@@ -88,7 +87,7 @@ Below 7.50 you pull the `X.Y.Z-702` tag instead of `X.Y.Z`, and on ABAP Cloud th
 from `main` automatically; the [Quickstart](/get_started/quickstart#_1-install-the-framework-via-abapgit) table says which tag belongs to which system. See [Downporting](/advanced/downporting).
 
 ### UI5 Versions
-The frontend is UI5 itself, loaded at bootstrap like it is for any other UI5 app. abap2UI5 bootstraps OpenUI5 from its public CDN by default. A single exit points it at SAPUI5, at a fixed version, or at the UI5 already delivered by your own system. A system without internet access uses the last option. `1.71` is the oldest supported release, and every change is tested against UI5 2.x as well.
+abap2UI5 bootstraps OpenUI5 from its public CDN by default. One exit points it at SAPUI5, at a fixed version, or at the UI5 delivered by your own system — the option for a system without internet access. `1.71` is the oldest supported release; every change is also tested against UI5 2.x.
 
 → *See [UI5 Versions](/configuration/ui5_versions) for the distributions, and [Bootstrapping](/configuration/setup/ui5_bootstrapping) for choosing the source*
 
@@ -106,7 +105,7 @@ An app runs in a browser tab on its own, or embedded into:
 
 ## Later
 
-None of this is needed for a first app; each line is a page of its own.
+Not needed for a first app:
 
 - **Tooling.** A [linter](/advanced/linter), an
   [MCP server](/advanced/mcp_server) and a
@@ -116,4 +115,4 @@ None of this is needed for a first app; each line is a page of its own.
   JavaScript — see [Working Off-Stack](/advanced/working_off_stack).
 - **Help and community.** [Support](/resources/support) on GitHub and Slack,
   the [Contribution Guide](/resources/contribution), and
-  [sponsorship](/resources/sponsor) if the project saves you time.
+  [sponsorship](/resources/sponsor).

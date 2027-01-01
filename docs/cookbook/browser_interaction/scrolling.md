@@ -7,7 +7,7 @@ description: Read the scroll positions of the page and the open dialogs from cli
 ---
 # Scrolling
 
-Read the current scroll positions from the backend, or scroll a control programmatically from the backend with two frontend actions:
+Read the current scroll positions in the backend, or scroll a control from the backend with two frontend actions:
 
 - **`cs_event-scroll_to`** — scroll a container to a specific pixel position.
 - **`cs_event-scroll_into_view`** — bring a control into the viewport, wherever the surrounding scroll container currently sits.

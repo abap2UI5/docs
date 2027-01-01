@@ -10,14 +10,13 @@ was called report2cloud. The `migrate_report` tool is part of the
 [MCP server](/advanced/mcp_server) since its 1.0.0.
 :::
 
-A classic report shows its user interface in the SAP GUI: a selection screen, a
-`WRITE` list, an ALV grid. The
-[abap-cloud-gui](https://github.com/abap2UI5-addons/abap-cloud-gui) add-on keeps
-the programming model of a report for abap2UI5. A class inheriting from
-`z2ui5_cl_cgui_report` has the event blocks as methods and `write( )`, `alv( )`
-and `message( )` as calls. It runs as a UI5 app in the browser. That makes the
-step from the SAP GUI of a report to an abap2UI5 app mechanical, and
-**report2UI5** does it.
+The [abap-cloud-gui](https://github.com/abap2UI5-addons/abap-cloud-gui) add-on
+keeps the programming model of a classic report for abap2UI5: a class
+inheriting from `z2ui5_cl_cgui_report` has the event blocks as methods and
+`write( )`, `alv( )` and `message( )` as calls, and runs as a UI5 app in the
+browser. That makes the step from the SAP GUI of a report - selection screen,
+`WRITE` list, ALV grid - to an abap2UI5 app mechanical, and **report2UI5**
+does it.
 
 **It converts the user interface and nothing else.** The selection screen,
 the event blocks, the list, the ALV, the messages and the popups become the
@@ -27,11 +26,11 @@ jobs - is copied as it is written. Whether that logic runs on the target
 system is up to you: the converter does not check whether a table or an API
 is released, and replaces nothing by a successor.
 
-The converter parses the report with `@abaplint/core`, the parser the whole
-ecosystem lints with. It is **deterministic**: the same report gives the same
-class, byte for byte. And it **refuses rather than guesses**. A part of the user
-interface that has no counterpart in a browser app is reported with file, line
-and column, and no class is written.
+The converter parses the report with `@abaplint/core`. It is
+**deterministic**: the same report gives the same class, byte for byte. And it
+**refuses rather than guesses**: a part of the user interface that has no
+counterpart in a browser app is reported with file, line and column, and no
+class is written.
 
 ## Running it
 
@@ -67,8 +66,7 @@ What it writes is abapGit format, ready to pull:
 
 The selection texts, the text symbols and the title live in the text pool, not
 in the source. abapGit writes them into `<report>.prog.xml`. With that file the
-class gets the real texts. Without it the class gets placeholders and a TODO for
-each.
+class gets the real texts, without it placeholders and a TODO for each.
 
 ### From an AI agent: `migrate_report`
 
@@ -251,9 +249,9 @@ in short:
 | a local class that reads the report's globals, calls `PERFORM` or writes to the list | a local class cannot reach the attributes, methods or list of the generated class |
 | OLE, kernel calls, `EDITOR-CALL` | SAP GUI desktop integration |
 
-The refusals stay with a person. They are the places where the user
-interface of the report does something a browser app does not do, and the
-answer is a design decision, not a translation.
+The refusals stay with a person: there the user interface of the report does
+something a browser app does not do, and the answer is a design decision,
+not a translation.
 
 ## The migration report
 
@@ -280,13 +278,13 @@ converts the user interface; the rest is yours:
 - **It has not run on a real system yet.** The evidence is the converter's own
   tests. Every class it generates from its set of classic test reports compiles
   with abaplint for 7.50 (no finding) and for 7.02 after the downport, and
-  passes the abap2UI5 linter. Every class also runs: it is transpiled with the
+  passes the abap2UI5 linter. Every class also runs, transpiled with the
   add-on against abap2UI5's Node runtime, with seeded flight tables. The test
-  operates it the way a user does: fill the selection screen, Execute, click a
-  hotspot or a grid row, pick in the F4 popup, read the message popover, go
-  back, run again. The results are compared with expectations written by hand
-  from what the classic report prints. None of that is an SAP system, and none
-  of the classes has been activated on one.
+  operates it the way a user does - fill the selection screen, Execute, click
+  a hotspot or a grid row, pick in the F4 popup, read the message popover, go
+  back, run again - and compares the results with expectations written by
+  hand from what the classic report prints. None of the classes has been
+  activated on an SAP system.
 
 ## Next Steps
 

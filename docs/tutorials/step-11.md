@@ -4,11 +4,11 @@ description: Take the finished walkthrough app to a real system — real data, a
 ---
 # Step 11: From Playground to Production
 
-The app from [Step 10](/tutorials/step-10) is finished — and so far it has run
-in the playground, or in your development system against demo data. This step
-takes it to the system your users work on. Unlike the ten steps before it, this
-step builds nothing new. Everything it needs already has a configuration
-chapter. What follows is those chapters in the order the invoice app meets them.
+The app from [Step 10](/tutorials/step-10) has so far run in the playground,
+or in your development system against demo data. This step takes it to the
+system your users work on. It builds nothing new: everything it needs already
+has a configuration chapter. What follows is those chapters in the order the
+invoice app meets them.
 
 If your framework installation is not done yet, that comes first — the
 [Quickstart](/get_started/quickstart) is the end-to-end path, including the
@@ -16,29 +16,27 @@ verify step at its end.
 
 ## Make the Data Real
 
-Step 10 gave every job its own method on purpose, and this is the first step
-that profits from it: `data_read` and `data_update` are the **only** two
-methods that touch data. Each carries the real statement as a comment —
-replace the `VALUE #( … )` demo table with the `SELECT` printed above it, and
-the in-memory update with the `UPDATE`, and no other method changes. View,
-events and popup never knew the data was fake.
+Step 10 gave every job its own method: `data_read` and `data_update` are the
+**only** two methods that touch data. Each carries the real statement as a
+comment — replace the `VALUE #( … )` demo table with the `SELECT` printed
+above it, and the in-memory update with the `UPDATE`. No other method
+changes: view, events and popup do not depend on where the data comes from.
 
-One caution before the class leaves your machine: only `SELECT` from tables
-that exist on every system the app will reach. A dependency on an SD table,
-for example, compiles fine on your system and is a syntax error on a system
-without SD.
+Only `SELECT` from tables that exist on every system the app will reach. A
+dependency on an SD table, for example, compiles on your system and is a
+syntax error on a system without SD.
 
 ## Pin the Framework
 
-Your app class travels through the landscape; the framework underneath it should
-hold still while it does. There is no fixed "stable" version. Install a
+The framework should not change while your app class travels through the
+landscape. There is no fixed "stable" version. Install a
 [release](https://github.com/abap2UI5/abap2UI5/releases/) and not `main`, and
 update when you decide to. Three pages help: the
 [Go-Live Checklist](/configuration/productive_usage) explains the policy, the
 [Release Notes](/resources/changelog) list every change, and the
 [Deprecations](/resources/deprecations) page names what will be removed and what
 replaces it. If other abap2UI5 apps already run in production and you want new
-development decoupled from them, that page also points to the
+development decoupled from them, the Go-Live Checklist also points to the
 [renaming feature](/advanced/renaming) — a second, independently versioned
 installation of the framework.
 
@@ -57,16 +55,16 @@ process you already have — with one ordering rule, spelled out on the
    the same check as the Quickstart's verify step, on the production system.
 4. Then transport the invoice app.
 
-That order exists so that when something fails, you know which layer failed:
-a broken step 3 is installation, not your app.
+With that order a failure names its layer: a broken step 3 is installation,
+not your app.
 
 ## Decide Who May Do What
 
-Two different questions, answered in two different places — the
+Two questions, answered in two places — the
 [Security](/configuration/security) page is the map:
 
-**Authentication** — who gets in at all — is the ICF node's job, exactly as for
-any other service on your system: logon procedure, visibility, all of it on the
+**Authentication** — who gets in at all — is the ICF node's job, as for any
+other service on your system: logon procedure, visibility, all of it on the
 service node `/sap/bc/z2ui5` you activated in the Quickstart. The framework's
 own defaults (a Content-Security-Policy, security response headers, CSRF
 protection on every POST) are already on; nothing to configure.
@@ -85,7 +83,7 @@ reach the app through navigation from another one.
 
 ## Give Users a Way In
 
-Your users do not open `SICF`. What they need is the URL from the Quickstart:
+Users start the app with the URL from the Quickstart:
 
 ```
 https://<host>:<port>/sap/bc/<your_service>?app_start=zcl_app_walkthrough
@@ -93,7 +91,7 @@ https://<host>:<port>/sap/bc/<your_service>?app_start=zcl_app_walkthrough
 
 That URL can be a bookmark, an intranet link, or a tile. The
 [Deployment Scenarios](/configuration/installation) page says what launching
-looks like per system. That ranges from the
+looks like per system, from the
 [Fiori Launchpad](/configuration/launchpad) on S/4 Private Cloud and On-Premise
 to the tile chain on [S/4 Public Cloud](/configuration/s4_public_cloud). On a
 phone the app can be a tile in [SAP Mobile Start](/configuration/mobile_start).
@@ -110,6 +108,6 @@ phone the app can be a tile in [SAP Mobile Start](/configuration/mobile_start).
 - Users start the app from a URL; everything else — tile, bookmark, home
   screen — is a wrapper around `?app_start=`
 
-The app is live. What keeps it safe from the *next* change is
-[Step 12](/tutorials/step-12) — unit tests against the app class,
-which the structure from Step 10 makes plain ABAP.
+Next, [Step 12](/tutorials/step-12) protects the app against the next
+change: unit tests against the app class, which the structure from Step 10
+makes plain ABAP.

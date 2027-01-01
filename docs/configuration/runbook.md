@@ -5,14 +5,12 @@ description: The Basis view of an abap2UI5 installation - the ICF node, ICM and 
 # Basis Runbook
 
 What the person who runs the system needs to know about an abap2UI5
-installation, object by object: where to look when something breaks, and what
-to do regularly. What to set once before go-live is the checklist on
+installation, object by object: where to look when something breaks, and what to
+do regularly. What to set once before go-live is on the
 [Go-Live Checklist](/configuration/productive_usage).
 
-Every statement here is either verified against the framework's source or
-says "check your system". The framework sets no profile parameter and knows
-nothing about your ICM, so the SAP side is yours to look up. The words
-*roundtrip* and *app draft* are explained in the
+The framework sets no profile parameter and knows nothing about your ICM, so the
+SAP side is yours to look up. *Roundtrip* and *app draft* are explained in the
 [Glossary](/get_started/glossary).
 
 ## The ICF Node
@@ -69,14 +67,12 @@ and deliberately without a secondary index.
 | `TIMESTAMPL` | when the row was written, UTC |
 | `DATA` | the app instance as XML - every attribute of the class, whatever its visibility, bound or not |
 
-**One `INSERT` per roundtrip, and one `DELETE` behind it.** Every roundtrip of
-a stateless app that changed something writes a new row with a fresh id. From
-1.151.0 on the same save deletes the draft two steps back in the app's chain,
-so a chain keeps two rows; the drafts Back and a popup return to are never
-deleted this way. The exit field `draft_keep_per_chain` sets the number, and 0
-keeps every row until it expires
-([Sizing](/configuration/sizing#draft-table-growth)). A stateful app writes a
-row only on the paths that need a bookmarkable draft -
+**One `INSERT` per roundtrip, and one `DELETE` behind it.** Every roundtrip of a
+stateless app that changed something writes a new row with a fresh id. From
+1.151.0 on the same save prunes the app's chain to `draft_keep_per_chain` rows,
+2 by default; the rules are on
+[Sizing](/configuration/sizing#draft-table-growth). A stateful app writes a row
+only on the paths that need a bookmarkable draft -
 [Statefulness](/cookbook/expert_more/statefulness).
 
 **To change how long a draft is kept**, set `draft_exp_time_in_hours` in
@@ -102,22 +98,19 @@ app fresh, with a toast saying so. An ordinary click on an expired draft is
 answered with the error page, and the next start is a fresh app.
 
 **What to watch.** The table's row count: on a system where every start cleans
-up, it settles at roughly two rows per app session of the last expiry window
-([Sizing](/configuration/sizing#draft-table-growth) has the estimate). It grows
-past that in three cases: nobody starts an app for a long time while users open
-new ones, so the cleanup has not run; the pruning is switched off or apps keep
-their state in the URL; or the instances are large. The framework's start page
-shows your own count and the total count. The Admin Cockpit's *Drafts &
-Housekeeping* tab shows rows, age, owners and expiry, and deletes the expired
-rows on demand. It also ships that deletion as a class for a background job
+up, it settles at roughly two rows per app session of the last expiry window.
+[Sizing](/configuration/sizing#draft-table-growth) has the estimate and the
+causes of a count above it. The framework's start page shows your own count and
+the total count. The Admin Cockpit's *Drafts & Housekeeping* tab shows rows,
+age, owners and expiry, and deletes the expired rows on demand. It also ships
+that deletion as a class for a background job
 ([Monitoring](/configuration/monitoring#admin-cockpit)). Without the cockpit, a
 job of your own that runs the same `DELETE` by the timestamp is the whole
 housekeeping.
 
-Do not add a secondary index on `TIMESTAMPL` or `UNAME`. The table takes one
-`INSERT` per click, and an index would cost time on every write. The maintainers
-decided against that cost, because the delete it would speed up runs only once
-per app start.
+Do not add a secondary index on `TIMESTAMPL` or `UNAME`: the table takes one
+`INSERT` per click, an index would cost time on every write, and the delete it
+would speed up runs only once per app start.
 
 ## The Monitor Tables
 
@@ -144,9 +137,8 @@ package is active and checked. Details and the field list:
 | `NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND` | the draft the browser named is gone - expired, cleaned up, written by another user, or never written because the previous roundtrip failed. The user gets a fresh start; a pattern of it points at an expiry shorter than a session, or at a rollback |
 | A 403 `CSRF validation failed` | the `Origin` of the POST does not match the host the handler sees - a proxy that does not set `X-Forwarded-Host`, or a page that frames the app from another origin - [Security](/configuration/security#cross-site-request-forgery-csrf) |
 
-The monitor records every failed roundtrip with its exception chain and
-class when it is switched on, which is the record that outlives the browser
-tab.
+When switched on, the monitor records every failed roundtrip with its exception
+chain and class: the record that outlives the browser tab.
 
 Where SAP GUI is not at hand, the
 [basis tools add-on](https://github.com/abap2UI5-addons/app-basis-tools) has three of these lists as apps in the
@@ -157,17 +149,17 @@ README states them for Standard ABAP only.
 
 ## Static Checks
 
-The framework's own CI lints the package with abaplint under three rule sets
-- Standard ABAP, ABAP Cloud (released APIs only, no classic statements) and
-  7.02 - over `src/00` to `src/03`. Only the two mirrored libraries in
-  `src/00/01` and `src/00/02` are exempt from findings
-  ([abaplint](/technical/tools/abaplint)). An ATC or Code Inspector run of your own over the
-  package will report findings against your variant that the project's rules do
-  not share. Most are naming conventions. Others are unavoidable for a framework
-  that creates objects and calls methods dynamically. Such findings come from
-  the rules of your variant, not from a defect, and need no action. When a
-  finding is a real defect, open an issue in the framework's repository and name
-  the object.
+The framework's own CI lints the package with abaplint under three rule sets:
+Standard ABAP, ABAP Cloud (released APIs only, no classic statements) and 7.02,
+over `src/00` to `src/03`. Only the two mirrored libraries in `src/00/01` and
+`src/00/02` are exempt from findings ([abaplint](/technical/tools/abaplint)).
+
+An ATC or Code Inspector run of your own over the package reports findings the
+project's rules do not share. Most are naming conventions; others are
+unavoidable for a framework that creates objects and calls methods dynamically.
+They come from the rules of your variant, not from a defect, and need no action.
+For a real defect, open an issue in the framework's repository and name the
+object.
 
 The objects are in the `Z2UI5_` namespace, which is a customer namespace by
 SAP's rules and reserved for abap2UI5 by the project's. A system whose ATC
@@ -182,18 +174,17 @@ Authentication belongs to the node, not to the framework: abap2UI5 adds no user
 store, no token and no session concept beyond the ICF session. The node's logon
 procedure may accept a logon ticket, a SAML assertion, SPNEGO, X.509 or basic
 authentication. In every case the handler sees the result as `sy-uname`.
-Configure it on the node like on any other ICF service. For logout, know one
-thing: a user of an abap2UI5 app may hold up to three sessions at once. They are
-the launchpad shell, the ICF session and a BSP context, and ending one does not
-end the others. [Logout](/configuration/logout) lists which startup context owns
-which session, and what the logout event ends.
+Configure it on the node like on any other ICF service. A user of an abap2UI5
+app may hold up to three sessions at once: the launchpad shell, the ICF session
+and a BSP context. Ending one does not end the others.
+[Logout](/configuration/logout) lists which startup context owns which session,
+and what the logout event ends.
 
 ## Housekeeping Checklist
 
-The settings for go-live - the node's authorization, the UI5 source, hidden
-error details, the CSP header, the proxy setting - are the checklist on
-[Go-Live Checklist](/configuration/productive_usage). What follows is what to
-look at regularly afterwards:
+The settings for go-live are on the
+[Go-Live Checklist](/configuration/productive_usage). To look at regularly
+afterwards:
 
 - [ ] `draft_exp_time_in_hours` fits the longest session a user keeps open
 - [ ] The row count of `Z2UI5_T_01` is watched, and a background job deletes

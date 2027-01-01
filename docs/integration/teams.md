@@ -6,9 +6,9 @@ description: Show an abap2UI5 app in Microsoft Teams as a personal tab - why it 
 
 An abap2UI5 app can open inside Microsoft Teams as a tab of its own, in the
 left rail of the client, next to Chat and Calendar. It is the full app, with
-every roundtrip going to your ABAP system as it does in a browser. What it
-takes is a Teams app of your own: a manifest, two icons and one small HTML
-page, plus a user exit that lets Teams put the app in a frame.
+every roundtrip going to your ABAP system as it does in a browser. It takes
+a Teams app of your own - a manifest, two icons and one small HTML page -
+plus a user exit that lets Teams put the app in a frame.
 
 ::: info A recipe, not a shipped feature
 Nothing on this page is part of the framework: it combines the
@@ -44,10 +44,10 @@ Teams client
     └── frame: https://sap.example.com/sap/bc/z2ui5?app_start=Z2UI5_CL_MY_APP
 ```
 
-The wrapper page is there because Teams shows a tab only after the page in it
-has called `app.initialize( )` of the Teams JavaScript library, and abap2UI5
-does not load that library. The wrapper loads it, calls it, and puts the app
-into a frame of its own. Nothing in your app class changes.
+Teams shows a tab only after the page in it has called `app.initialize( )` of
+the Teams JavaScript library, and abap2UI5 does not load that library. The
+wrapper loads it, calls it, and puts the app into a frame of its own. Nothing
+in your app class changes.
 
 The [Excel add-in](/integration/excel) goes one step further: its page embeds
 the app as a UI5 component with the embed control instead of a frame, so
@@ -212,8 +212,7 @@ The app then appears under **Apps**, and **Pin** puts it in the left rail.
 
 ## Sign-In
 
-The tab shows whatever the SAP system answers, including its sign-in, and
-that is the part to plan for:
+The tab shows whatever the SAP system answers, including its sign-in:
 
 - **Single sign-on is the setup that works.** Users are signed in to Microsoft
   Entra ID in Teams already. With SAML or OpenID Connect between the SAP system
@@ -222,9 +221,9 @@ that is the part to plan for:
   framed, for the same clickjacking reason abap2UI5 does. And the client decides
   whether it shows a basic authentication prompt inside a frame.
 - **The session cookie has to be allowed in a frame.** The tab is a frame inside
-  a Teams page. So the SAP session cookie is a third-party cookie there,
+  a Teams page, so the SAP session cookie is a third-party cookie there,
   wherever the wrapper page lives. A browser sends it only with
-  `SameSite=None; Secure`. On the ABAP side that is the profile parameter
+  `SameSite=None; Secure`; on the ABAP side that is the profile parameter
   `icf/set_SameSiteAttribute`. A browser that blocks third-party cookies
   altogether loses the session.
 

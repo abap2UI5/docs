@@ -105,20 +105,21 @@ Beside these, the runtime brings:
 - dynpros of fields
 - stand-ins of the SAP GUI controls
 - intent navigation in the Fiori launchpad
- The repository's
+
+The repository's
 [README](https://github.com/abap2UI5-addons/abap-cloud-gui#readme) is the
 reference for all of it.
 
 ## Trying It in the Browser
 
 The samples of the add-on run on its own page,
-[abap2ui5-addons.github.io/abap-cloud-gui](https://abap2ui5-addons.github.io/abap-cloud-gui/).
-The page shows each classic report beside the class report2UI5 writes from it,
-and that class running as an abap2UI5 app. It is a copy of the abap2UI5
-playground that carries the add-on. A report of your own can be pasted there,
+[abap2ui5-addons.github.io/abap-cloud-gui](https://abap2ui5-addons.github.io/abap-cloud-gui/),
+a copy of the abap2UI5 playground that carries the add-on. It shows each
+classic report beside the class report2UI5 writes from it, and that class
+running as an abap2UI5 app. A report of your own can be pasted there,
 converted and started the same way. The
-[abap2UI5 playground](https://abap2ui5.github.io/browser-playground/) itself runs the
-framework alone and does not carry the add-on.
+[abap2UI5 playground](https://abap2ui5.github.io/browser-playground/) itself
+does not carry the add-on.
 
 In a system, the samples are part of the package:
 `?app_start=z2ui5_cl_cgui_sample_05` starts a complete flight report with a

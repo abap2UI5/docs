@@ -15,11 +15,10 @@ business objects: `READ ENTITIES` reads them, `MODIFY ENTITIES` creates,
 changes and deletes them, and `COMMIT ENTITIES` saves. An abap2UI5 app can
 use all three in its event handlers.
 
-Use EML when a RAP business object for your data already exists. The
-validations and determinations of the object then run for your app as
-well. Without a business object, read and write with
-[ABAP SQL](/cookbook/eml_cds_sql/abap_sql); no example outside this chapter
-needs EML.
+Use EML when a RAP business object for your data exists: its validations
+and determinations then run for your app as well. Without a business
+object, read and write with [ABAP SQL](/cookbook/eml_cds_sql/abap_sql); no
+example outside this chapter needs EML.
 
 Two things differ from EML inside a RAP handler:
 
@@ -34,7 +33,7 @@ EML needs a recent ABAP release.
 ## Read and Modify {#eml-1}
 
 ### Read
-Use `READ ENTITIES` to fetch sales orders and show them in a UI5 table:
+`READ ENTITIES` fetches a sales order and the view shows it in a UI5 table:
 <!-- playground: no Run button — EML needs a CDS entity and a behavior definition, which only a system has -->
 ```abap
 CLASS zcl_sample_eml_read DEFINITION PUBLIC.
@@ -102,7 +101,7 @@ ENDCLASS.
 ```
 
 ### Modify
-The example below creates a sales order with `MODIFY` inside an abap2UI5 app:
+`MODIFY ENTITIES` creates a sales order:
 
 ```abap
   METHOD z2ui5_if_app~main.
@@ -135,23 +134,23 @@ The example below creates a sales order with `MODIFY` inside an abap2UI5 app:
 ENDMETHOD.
 ```
 Key Points:
-- EML calls in abap2UI5 apps run outside the RAP framework, so explicit transaction commits (COMMIT ENTITIES) are needed.
-- Restrictions inside the RAP framework, like disallowing direct calls to posting function modules or explicit commits, don't apply to abap2UI5 EML operations. You get more flexibility when handling commits and other actions.
+- EML in an abap2UI5 app runs outside the RAP framework, so the app commits explicitly (`COMMIT ENTITIES`).
+- The restrictions inside the RAP framework — no direct calls to posting function modules, no explicit commits — do not apply.
 
 ## Failure Handling
 
-EML statements (`MODIFY ENTITIES`, `READ ENTITIES`, `COMMIT ENTITIES`) report problems through the `FAILED` and `REPORTED` structures rather than by raising exceptions. They can also raise classic ABAP exceptions for infrastructure-level failures.
+EML statements (`MODIFY ENTITIES`, `READ ENTITIES`, `COMMIT ENTITIES`) report problems through the `FAILED` and `REPORTED` structures, not by raising exceptions. Infrastructure-level failures can still raise ABAP exceptions.
 
 What to handle:
-- **Business / validation failures** — inspect `FAILED` (which entities failed) and `REPORTED` (the messages explaining why) after each EML call. These are *not* exceptions; an unchecked `FAILED` will look like success in your code while the data was never written.
-- **Transactional behavior** — EML modifications stay in the transactional buffer until `COMMIT ENTITIES`. If you skip the commit, nothing is persisted. If `COMMIT ENTITIES` itself reports failures, you must decide whether to retry, roll back, or surface the error to the user.
+- **Business / validation failures** — inspect `FAILED` (which entities failed) and `REPORTED` (the messages explaining why) after each EML call. These are *not* exceptions: an unchecked `FAILED` looks like success while the data was never written.
+- **Transactional behavior** — EML modifications stay in the transactional buffer until `COMMIT ENTITIES`; without the commit, nothing is persisted. If `COMMIT ENTITIES` itself reports failures, decide whether to retry, roll back, or show the error to the user.
 - **Infrastructure exceptions** — wrap EML calls in `TRY … CATCH` for the cases that *do* raise:
   - `cx_root` / `cx_dynamic_check` — catch-all safety net.
   - `cx_abap_invalid_value`, `cx_sy_conversion_no_number` — data conversion problems before the EML statement runs.
   - `cx_abap_behv` and its subclasses — RAP behavior framework errors (e.g. unknown action, locking issues).
   - `cx_abap_lock_failure` — when `COMMIT ENTITIES` cannot acquire locks.
 
-A typical defensive pattern — the `REPORTED` structure goes to the user as it is, and the commit is skipped when anything failed:
+The `REPORTED` structure goes to the user as it is, and the commit is skipped when anything failed:
 
 ```abap
 TRY.
@@ -182,7 +181,10 @@ TRY.
 ENDTRY.
 ```
 
-`message_box_display( )` takes the RAP response structure as it is: it recognizes the `%msg` references in every entity's `REPORTED` table, reads their texts and shows one box typed by the most severe message, `error` before `warning`. A `REPORTED` without a single message shows nothing, so check `FAILED` rather than `REPORTED` to decide. An exception object works the same way — the box reads the text out of it. For what happens to an exception you do *not* catch, see [Errors and Exceptions](/cookbook/event_navigation/exception).
+- `message_box_display( )` takes the RAP response structure as it is: it recognizes the `%msg` references in every entity's `REPORTED` table, reads their texts and shows one box typed by the most severe message, `error` before `warning`.
+- A `REPORTED` without a single message shows nothing, so check `FAILED`, not `REPORTED`, to decide.
+- An exception object works the same way — the box reads the text out of it.
+- For an exception you do *not* catch, see [Errors and Exceptions](/cookbook/event_navigation/exception).
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

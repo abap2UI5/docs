@@ -8,10 +8,9 @@ description: Do something whenever a RAP business object changes - a log, a mail
 # React to Changes
 
 Every new ticket should be logged, a manager informed when a status changes,
-a follow-up document created when an order is released. The tempting place
-for that is the app's Save handler: after the COMMIT, write the log, send the
-mail. It works until the second app, the Fiori elements UI or the background
-job changes the same data and nothing happens.
+a follow-up document created when an order is released. A reaction written
+into the app's Save handler does not run when a second app, a Fiori elements
+UI or a background job changes the same data.
 
 The reaction belongs to the business object, not to one of its screens. RAP
 business events are the mechanism: the business object announces what
@@ -21,9 +20,7 @@ The worked example is package `05` of
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack):
 `Z2UI5_CL_SMPS_APP_011` creates and changes tickets, `Z2UI5_CL_SMPS_APP_012`
 shows the log the handler writes. Business events need ABAP Platform 2021 or
-ABAP Cloud.
-
-To install it, pull the branch of that package with abapGit: see
+ABAP Cloud. To install it, see
 [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Shape of the Solution
@@ -37,7 +34,7 @@ To install it, pull the branch of that package with abapGit: see
 
 ## Step 1: Declare What Is Announced
 
-Two kinds of event, and the choice between them is the main decision:
+There are two kinds of event:
 
 ```abap
 " notification event: the key, nothing else
@@ -49,10 +46,10 @@ event StatusChanged parameter Z2UI5_R_SMPS_TCK_STAT;
 
 A **notification** event says "this instance changed" and leaves it to the
 handler to read the current state. A **data** event carries the state along,
-so the handler needs no read - at the price of data that may be outdated by
-the time the handler runs. Take the notification when the handler needs the
-latest state anyway; take the data event when it needs to know what the
-state was at the moment of the change, as an audit log does.
+so the handler needs no read - but the data may be outdated by the time the
+handler runs. Take the notification when the handler needs the latest state;
+take the data event when it needs the state at the moment of the change, as
+an audit log does.
 
 ## Step 2: Raise in the Save Sequence
 
@@ -70,9 +67,8 @@ METHOD save_modified.
 ENDMETHOD.
 ```
 
-Raised here, an event is raised only for data that is actually saved. A
-validation that refuses the save also prevents the event, which a log
-written in the app's handler would not get right.
+Raised here, an event is raised only for data that is saved: a validation
+that refuses the save also prevents the event.
 
 ## Step 3: Consume in a Handler Class
 
@@ -87,7 +83,7 @@ CLASS lhe_ticket DEFINITION INHERITING FROM cl_abap_behavior_event_handler.
 ENDCLASS.
 ```
 
-That declaration is all it takes to listen; nothing is registered anywhere else.
+The declaration is the registration; nothing is registered anywhere else.
 A second handler for the same event runs as well, and deleting one leaves
 the business object unchanged. The handler receives all instances of the
 transaction as one table, so it writes its log rows with one `INSERT`.
@@ -109,10 +105,10 @@ read - the sample has a refresh button for it.
 
 For a screen that should update by itself:
 
-- **Polling.** A timer that reads again every few seconds - simple, and fine
-  for a monitor page. See [Timer](/cookbook/browser_interaction/timer).
+- **Polling.** A timer that reads again every few seconds - fine for a
+  monitor page. See [Timer](/cookbook/browser_interaction/timer).
 - **Push.** The handler publishes a message through ABAP Messaging Channels,
-  and the open screens receive it over a WebSocket without asking - see
+  and the open screens receive it over a WebSocket - see
   [WebSocket](/cookbook/expert_more/websocket). On-premise only.
 
 ## What Fits Here, and What Does Not

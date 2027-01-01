@@ -6,7 +6,7 @@ description: Bind a key combination to a named backend event with the keyboard_s
 ---
 # Keyboard Shortcuts
 
-The `keyboard_shortcut` frontend action binds a key combination to a **named backend event** — the declarative equivalent of a `sap.ui.core.CommandExecution` shortcut, which needs a controller method and therefore has no place in a controller-less abap2UI5 app. The binding is pure data: the key combination and the name of the backend event it fires.
+The `keyboard_shortcut` frontend action binds a key combination to a **named backend event** — the declarative equivalent of a `sap.ui.core.CommandExecution` shortcut, which needs a controller method and therefore has no place in a controller-less abap2UI5 app.
 
 ## Registering a Shortcut
 
@@ -60,7 +60,7 @@ CLASS zcl_sample_shortcut IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Pressing the combination fires the backend event exactly like a button press would — and the browser default for the combination is suppressed.
+Pressing the combination fires the backend event like a button press, and the browser default for the combination is suppressed.
 
 ## Behavior
 
@@ -78,7 +78,7 @@ client->follow_up_action( val   = client->cs_event-keyboard_shortcut
 
 - **Lifetime:** the registry lives in the frontend and survives every roundtrip until the app is left. Navigating to another app starts from an empty set.
 
-The same registration also works without a backend roundtrip: write the `follow_up_action( )` call where its result is consumed, as a view attribute, with the identical `t_arg` — see [the two positions](/cookbook/event_navigation/frontend#the-two-positions).
+The same registration works without a backend roundtrip: write the `follow_up_action( )` call as a view attribute, with the identical `t_arg` — see [the two positions](/cookbook/event_navigation/frontend#the-two-positions).
 
 ## Scoped Shortcuts
 

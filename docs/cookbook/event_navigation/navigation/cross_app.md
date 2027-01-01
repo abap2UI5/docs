@@ -17,12 +17,12 @@ never hears about.
 
 It only applies inside a launchpad. An abap2UI5 app served on its own has no
 shell to navigate through; see [Fiori Launchpad](/configuration/launchpad) for
-how an app gets there in the first place.
+how an app gets there.
 
 ## Am I in a Launchpad?
 
-`client->get( )-check_launchpad_active` answers it, which is what guards
-everything on this page:
+`client->get( )-check_launchpad_active` answers it. Guard everything on this
+page with it:
 
 ```abap
 IF client->get( )-check_launchpad_active = abap_true.
@@ -33,7 +33,7 @@ ENDIF.
 ## Navigating to Another App
 
 Fire `cross_app_nav_to_ext` with the target intent — a semantic object and an
-action, exactly as a Fiori app would — and, optionally, parameters. Do **not**
+action, as a Fiori app would — and, optionally, parameters. Do **not**
 route this through a backend roundtrip: the shell has to do the navigating, or
 the launchpad's history and back button lose track of where the user is.
 
@@ -47,9 +47,9 @@ the launchpad's history and back button lose track of where the user is.
                   ( `$` && client->_bind( nav_params ) ) ) )
 ```
 
-The second argument carries the parameters. Binding a structure to it (rather
-than writing the values into the string) means the parameters are read from the
-model at press time, so they are whatever the user has just entered.
+The second argument carries the parameters. A bound structure (rather than
+values written into the string) is read from the model at press time, so it
+holds what the user has just entered.
 
 To go back to the launchpad app the user came from:
 
@@ -59,13 +59,12 @@ To go back to the launchpad app the user came from:
     )->a( n = `press` v = client->follow_up_action( client->cs_event-cross_app_nav_to_prev_app )
 ```
 
-Both are ordinary [frontend actions](/cookbook/event_navigation/frontend), so
-they work in the two positions every frontend action does. Write them into a
-view attribute as above, or as a statement in `main` when the navigation should
-follow some backend work. The arguments differ between the two positions. In a
-view attribute, UI5 resolves the object literal and the `$` binding when the
-press fires. A statement sends its arguments as data. So there the target has to
-be JSON, `{"semanticObject":"Z2UI5_CL_LP_SAMPLE_04","action":"display"}`. The
+Both are [frontend actions](/cookbook/event_navigation/frontend) and work in
+both positions: in a view attribute as above, or as a statement in `main` when
+the navigation follows backend work. The arguments differ. In a view
+attribute, UI5 resolves the object literal and the `$` binding when the press
+fires. A statement sends its arguments as data, so there the target has to be
+JSON, `{"semanticObject":"Z2UI5_CL_LP_SAMPLE_04","action":"display"}`. The
 parameters are a JSON object of their values, or the binding of a flat
 structure with one component per parameter,
 `|${ client->_bind( ms_params ) }|`, which works in both positions.

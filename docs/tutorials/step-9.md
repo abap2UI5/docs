@@ -10,8 +10,8 @@ A list shows three fields per row. A table shows columns — with headers, with
 a cell per field, and with room for a row action. This step swaps
 `sap.m.List` for `sap.m.Table` and brings back the edit dialog from
 [Step 7](/tutorials/step-7), now opened by a button in a column of
-its own. To keep the table in focus, it leaves Step 8's selection form out and
-fills the table on navigation, as Step 7 did; the form comes back in
+its own. It leaves Step 8's selection form out and fills the table on
+navigation, as Step 7 did; the form comes back in
 [Step 10](/tutorials/step-10), which puts all the parts together:
 
 ```abap
@@ -168,7 +168,7 @@ Step 8 is not there in this step.
   rather than a child.
 - **`tab` holds the table.** The chain is split again: the `Table` goes into a
   variable, and `columns` and `items` are filled from it in two statements. A
-  single chain would work too. But it would need two bare `end( )` calls after
+  single chain would work too, but it would need two bare `end( )` calls after
   the last column before `items` could open: one out of the `Column`, one out of
   `columns`. That count is easy to get wrong.
 - **The fifth column has no header text and a fixed `10%` width.** It only

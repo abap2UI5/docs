@@ -11,9 +11,9 @@ variant when your system takes third-party code only in a registered namespace,
 or when objects in the customer namespace `Z…` are not wanted for something
 you did not write.
 
-The installation runs exactly like the original, with two differences: the
-namespace has to be entered in the system before the first pull, and you pull
-a branch with the namespace in its name instead of a release tag.
+The installation runs like the original, with two differences: the namespace is
+entered in the system before the first pull, and you pull a branch with the
+namespace in its name instead of a release tag.
 
 ## 1. Enter the Namespace in the System
 
@@ -36,9 +36,9 @@ Save the entry. Then set the namespace to modifiable: in `SE03`, open
 *Administration* → *Set System Change Option* and change the entry
 `/Z2UI5/` to *Modifiable*. Without it, abapGit cannot create the objects.
 
-The repair license is the key of the installation. It lets a system receive
-and repair objects of the namespace; the developer license, which only the
-owner of a namespace holds, is not needed and not published.
+The repair license lets a system receive and repair objects of the namespace;
+the developer license, which only the owner of a namespace holds, is not needed
+and not published.
 
 ::: details ABAP Cloud
 On BTP ABAP Environment and S/4 Public Cloud there is no `SE03`. The namespace
@@ -89,8 +89,8 @@ deeper: `default_host` → `sap` → `bc` → `z2ui5` → `ui5`. The start page 
 then served from `/sap/bc/z2ui5/ui5`.
 
 Your own apps stay in your own namespace and implement `/z2ui5/if_app` in place
-of `z2ui5_if_app`. Everything else of an app works as described in this
-documentation, with the prefix `/z2ui5/` in front of each framework name.
+of `z2ui5_if_app`. Everything else works as documented, with the prefix
+`/z2ui5/` in front of each framework name.
 
 ## The Add-ons and Samples
 

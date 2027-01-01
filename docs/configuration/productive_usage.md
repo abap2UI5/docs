@@ -4,18 +4,15 @@ description: The go-live checklist of an abap2UI5 installation - the six things 
 ---
 # Go-Live Checklist
 
-This is the go-live checklist. Technically, abap2UI5 is an HTTP handler: a
-package of ABAP classes and interfaces and one table, behind an ICF node. Run
-it the way any other HTTP service of the system is run.
+abap2UI5 is an HTTP handler: a package of ABAP classes and interfaces and one
+table, behind an ICF node. Run it like any other HTTP service of the system.
 
-A fresh installation starts without any configuration. Some of its defaults
-are chosen for that first start and not for production. Work through the list
-below once per system, then use the table under
-[Operating It](#operating-it) to find the page for each later task.
+A fresh installation starts without configuration; some defaults suit the first
+start, not production. Work through the list below once per system.
+[Operating It](#operating-it) names the page for each later task.
 
 ## Before Go-Live {#four-defaults-to-change-before-go-live}
 
-Every row names what to do, where to do it and how to see that it worked.
 Rows 2 to 5 are fields of the
 [user exit](/advanced/extensibility/user_exits), a class of your own; the
 complete class is [below](#a-production-user-exit).
@@ -43,11 +40,10 @@ Why each row matters:
 - **Row 5.** The setting is on by default so that a proxy works at once. Any
   client can send that header, so an installation without a proxy switches
   the setting off.
-- **Row 6.** The security policy supports the latest release only. Small,
-  regular upgrades keep each step easy.
+- **Row 6.** The security policy supports the latest release only.
 
-With the [Admin Cockpit](/configuration/monitoring#admin-cockpit) installed,
-its security traffic light checks rows 3 to 5 for you: green means done.
+With the [Admin Cockpit](/configuration/monitoring#admin-cockpit) installed, its
+security traffic light checks rows 3 to 5: green means done.
 
 ### A Production User Exit
 
@@ -117,12 +113,12 @@ blocked script names the directive of the policy that refused it.
 
 The ICF node serves the frontend itself: the page is a minimal UI5 app around
 the embed control, which loads the frontend bundle from the same node
-(`?z2ui5-bundle`), and UI5 is loaded from the bootstrap source the exit names.
-A system whose code still uses the predecessor view builder, the built-in
-popups or the utility classes installs
+(`?z2ui5-bundle`), and UI5 is loaded from the bootstrap source the exit names. A
+system whose code still uses the predecessor view builder, the built-in popups
+or the utility classes installs
 [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) next to the framework.
 An installation without a launchpad has no frontend deployment of its own.
-The words *roundtrip* and *app draft* are explained in the
+*Roundtrip* and *app draft* are explained in the
 [Glossary](/get_started/glossary).
 
 ## How a Release Is Tested
@@ -155,6 +151,6 @@ page. There is no fixed release cadence; the
 
 ## Transport
 
-abap2UI5 ships as ABAP objects and goes to production through the transport
-process you already have. The order of the transports and a picture of the
-landscape are on [Transport, Landscape](/configuration/transport).
+abap2UI5 ships as ABAP objects and travels through your existing transport
+process. Order of the transports and the landscape:
+[Transport, Landscape](/configuration/transport).

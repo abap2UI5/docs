@@ -3,7 +3,7 @@ outline: [2, 4]
 description: Debugging an abap2UI5 app - the external breakpoint for an HTTP request, what the 500 body carries, and the error id that links a user's report to the monitor. Also the built-in developer tools, the ICM and ICF traces, and the debugger of the playground.
 ---
 # Debugging
-Since all logic runs in ABAP, you can debug everything in the ABAP environment. Set an external breakpoint, because abap2UI5 apps are called externally via HTTP.
+All logic runs in ABAP, so you debug everything in the ABAP environment. Set an external breakpoint: abap2UI5 apps are called externally via HTTP.
 
 ## Backend
 
@@ -16,14 +16,15 @@ A session breakpoint stops only the SAP GUI session it was set in, and an abap2U
 Then fire the event in the browser: the debugger opens on the next roundtrip that reaches the line. Put the breakpoint in `z2ui5_if_app~main` of your class, or on the event branch you are after; a breakpoint in the framework is rarely needed, since everything an app does runs inside its own `main( )`.
 
 ### The 500 and what it carries
-An exception that leaves `main( )` ends the roundtrip with HTTP 500. The body of that response is the only diagnostic the developer gets. The browser shows it in the fatal-error overlay. Nothing of it is kept anywhere else unless a [monitor](/configuration/monitoring) is on. The body is the **full** exception chain: every previous exception with its class, source position and attributes, not only the outermost message. It also holds a short context block with the system id, the release and the time, and an **error id** (`id : …`). Host name, client and user are deliberately left out of it, because the body reaches the browser.
+An exception that leaves `main( )` ends the roundtrip with HTTP 500. The body of that response is the only diagnostic the developer gets: the browser shows it in the fatal-error overlay, and nothing of it is kept anywhere else unless a [monitor](/configuration/monitoring) is on. The body is the **full** exception chain: every previous exception with its class, source position and attributes, not only the outermost message. It also holds a short context block with the system id, the release and the time, and an **error id** (`id : …`). Host name, client and user are deliberately left out of it, because the body reaches the browser.
 
-Set `check_hide_error_details = abap_true` in the user exit's `set_config_http_post` (see [User Exits](/advanced/extensibility/user_exits)) and the body is replaced by `Internal Server Error`. The [Security](/configuration/security) page describes this hardening for productive systems. The id is then the only thing a user can report. It connects the report to the roundtrip monitor: `error_text` of the monitor's roundtrip structure is the same rendering of the chain, with the same id. So the full chain is on the server even when the browser got nothing. The Admin Cockpit's Errors tab groups by the id. A monitor of your own gets it in `is_roundtrip-error_text`. On a development system leave the details visible. On a productive system switch the monitor on before you hide them. Otherwise the details of an error are lost with the response.
+With `check_hide_error_details = abap_true` in the user exit's `set_config_http_post` (see [User Exits](/advanced/extensibility/user_exits)), the body is replaced by `Internal Server Error` — the hardening for productive systems on the [Security](/configuration/security) page. The id is then the only thing a user can report. It connects the report to the roundtrip monitor: `error_text` of the monitor's roundtrip structure is the same rendering of the chain, with the same id, so the full chain is on the server even when the browser got nothing. The Admin Cockpit's Errors tab groups by the id; a monitor of your own gets it in `is_roundtrip-error_text`.
 
-Check that the XML view builds correctly and that all events fire on the backend as expected.
+- On a development system, leave the details visible.
+- On a productive system, switch the monitor on before you hide them. Otherwise the details of an error are lost with the response.
 
 ## Frontend
-On the frontend, abap2UI5 behaves like a standard UI5 app, so the usual tools and debugging features work.
+On the frontend, abap2UI5 is a standard UI5 app: the usual tools and debugging features work.
 
 ### Developer Tools
 Press `Ctrl+F12` to open the built-in **Developer Tools** of abap2UI5:
@@ -70,4 +71,4 @@ It also offers:
 It stops in your own classes only; the framework runs without breakpoints. It stops in unit tests and class constructors as well as in roundtrips.
 
 ## Issues
-If your code looks correct but you suspect a bug in the abap2UI5 framework, build a minimal sample that reproduces the bug and open an issue on the abap2UI5 repository. The maintainers investigate it there.
+If you suspect a bug in the abap2UI5 framework, build a minimal sample that reproduces it and open an issue on the abap2UI5 repository.

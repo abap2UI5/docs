@@ -4,12 +4,10 @@ description: Show the HTML that cl_demo_output=>get( ) produces inside an abap2U
 ---
 # Demo Output
 
-Familiar with `CL_DEMO_OUTPUT` from classic ABAP? You can show its HTML output inside an abap2UI5 app too. This is handy for quick data visualization or when porting existing demos.
-
-The approach: build the HTML with `cl_demo_output=>get( )` and render it, together with a stylesheet, as the content of one `core:HTML` control. The CSS block is needed because `CL_DEMO_OUTPUT` produces HTML with specific class names (e.g., `heading1`, `header`, `body`) that need matching style definitions to render correctly.
+An abap2UI5 view can show the HTML output of `CL_DEMO_OUTPUT`: build the HTML with `cl_demo_output=>get( )` and render it, together with a stylesheet, as the content of one `core:HTML` control. The stylesheet is needed because the HTML uses class names (e.g., `heading1`, `header`, `body`) that have no style definitions in the page.
 
 ::: tip
-This technique fits prototyping or porting existing demo programs. For production apps, build proper UI5 views instead.
+Use this for prototypes and for porting demo programs. For production apps, build UI5 views.
 :::
 
 <!-- playground: no Run button — cl_demo_output is an on-premise class the browser runtime does not implement -->
@@ -116,7 +114,7 @@ ENDCLASS.
 
 ## A Whole HTML Document: `z2ui5:HTMLFrame`
 
-`core:HTML` puts markup into the page of the app, so it shares the page's styles. A report that builds a complete HTML page of its own, with its own stylesheet and with links that talk back, is what `cl_gui_html_viewer` and its `SAPEVENT` are in the SAP GUI. The custom control `z2ui5:HTMLFrame` is the same thing in abap2UI5: it shows the document in an iframe beside the controls of the view and raises the links and forms of the document as an event.
+`core:HTML` puts markup into the page of the app, so it shares the page's styles. For a complete HTML document with its own stylesheet and with links that talk back — what `cl_gui_html_viewer` and its `SAPEVENT` are in the SAP GUI — use the custom control `z2ui5:HTMLFrame`: it shows the document in an iframe beside the controls of the view and raises the links and forms of the document as an event.
 
 ```abap
 " PUBLIC SECTION

@@ -4,16 +4,16 @@ description: Sponsor abap2UI5 and the open-source projects it is built on; the f
 ---
 # Sponsor
 
-abap2UI5 is a community-driven project built by developers who spend their free time to create, maintain, and improve it. Your sponsorship supports their efforts and fuels the project's ongoing growth.
+abap2UI5 is built and maintained by developers in their free time. Sponsoring supports their work.
 
 ## Support the Contributors
-abap2UI5 thrives on contributions from its dedicated developers. Every contributor makes a unique difference. Please consider sponsoring them to help keep their work going. See the [full list of contributors](https://github.com/abap2UI5/abap2UI5/graphs/contributors) on GitHub.
+Consider sponsoring the developers who contribute to abap2UI5: see the [full list of contributors](https://github.com/abap2UI5/abap2UI5/graphs/contributors) on GitHub.
 
 ## abapGit — The Foundation of ABAP Open Source
-abap2UI5 wouldn't exist without abapGit — the backbone of ABAP open-source development — and the supportive people behind it. If you find abap2UI5 useful, you also benefit from abapGit. Browse its contributors and please consider [sponsoring them](https://abapgit.org/sponsor.html).
+abap2UI5 wouldn't exist without abapGit, the basis of ABAP open-source development. Consider [sponsoring its contributors](https://abapgit.org/sponsor.html).
 
 ## Tools That Make It Possible
-Other open-source projects extend abap2UI5. Please consider sponsoring their maintainers:
+abap2UI5 also depends on the open-source projects below. Consider sponsoring their maintainers:
 - Static code analysis with [abaplint](https://abaplint.org/) [(contributors)](https://github.com/abaplint/abaplint/graphs/contributors)
 - Unit testing with [open-abap](https://github.com/open-abap) [(contributors)](https://github.com/open-abap/open-abap-core/graphs/contributors)
 - JSON handling with [ajson](https://github.com/sbcgua/ajson) [(sbcgua)](https://github.com/sbcgua)
@@ -25,5 +25,3 @@ Other open-source projects extend abap2UI5. Please consider sponsoring their mai
 - Live demos via the [playground](https://abap2ui5.github.io/browser-playground/){target="_self"}, built in [abap2UI5/browser-playground](https://github.com/abap2UI5/browser-playground) on that runtime
 - Code cleanup with [ABAP Cleaner](https://github.com/SAP/abap-cleaner) [(contributors)](https://github.com/SAP/abap-cleaner/graphs/contributors)
 - Documentation built with [VitePress](https://vitepress.dev/) [(contributors)](https://github.com/vuejs/vitepress/graphs/contributors)
-
-_Your support keeps abap2UI5 and the broader ABAP open-source community thriving!_

@@ -14,7 +14,7 @@ Nothing under `src/01/03` or `src/03/02` is edited by hand: those are the
 generated ABAP copies of the two folders.
 
 ## Setup
-Open VS Code (or your editor of choice), then run in the terminal:
+Run in a terminal:
 ```sh
 git clone https://github.com/abap2UI5/abap2UI5
 cd abap2UI5
@@ -43,5 +43,5 @@ Write the change into the generated ABAP classes and the BSP:
 npm run app2abap
 ```
 It formats `bundle/webapp`, regenerates `src/01/03` and `src/03/02`, and
-normalizes the result, exactly as CI does. Commit the regenerated files
-together with the change.
+normalizes the result, as CI does. Commit the regenerated files together with
+the change.
