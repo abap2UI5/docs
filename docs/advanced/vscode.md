@@ -37,7 +37,8 @@ Files ending in `.abap` are recognized as ABAP by the extension itself, so
 F9, the checks and the snippets work on a fresh install. Syntax colors come
 from an ABAP language extension such as
 [ABAP](https://marketplace.visualstudio.com/items?itemName=larshp.vscode-abap);
-install one beside it.
+install one beside it. Without one, the first ABAP file you open gets a
+notice that offers it.
 
 For the parts that talk to a system you also need an ABAP connection — the
 [ABAP remote filesystem](https://marketplace.visualstudio.com/items?itemName=murbani.vscode-abap-remote-fs)
@@ -540,7 +541,7 @@ does not have: your configured **systems**.
 | --- | --- |
 | `list_systems` | The configured launch systems and which one is active |
 | `search_apps` | Class names on the system, via the ADT quick search |
-| `run_app_on_system` | The app rendered **on the real system**, headless, as a screenshot |
+| `run_app_on_system` | The app rendered **on the real system**, headless, as a screenshot. Refused on a system marked `"role": "production"` |
 | `get_activation_result` | The last Push and Activate outcome per class in this window — yours or an agent's — with every activation message, file and line, as Problems shows it. Read-only |
 | `push_and_activate` | Pushes class files on disk to the active system and activates them: your Push and Activate |
 | `run_workspace_unit_tests` | The ABAP Unit tests of one class or of `src/`, run without a system through the Testing view's runner, per method with status, message, file and line |
@@ -651,7 +652,9 @@ Every command is in the Command Palette (`Ctrl/Cmd + Shift + P`) under
 [command](https://github.com/abap2UI5/vscode-extension/blob/main/docs/commands.md)
 and
 [settings](https://github.com/abap2UI5/vscode-extension/blob/main/docs/settings.md)
-tables are in the extension's repository, and
+tables are in the extension's repository (the Settings editor groups the
+settings under *abap2UI5* into Systems, Running an App, View Check, Editor,
+AI Agents and Tools), and
 [what has not been confirmed on a real system yet](https://github.com/abap2UI5/vscode-extension/blob/main/docs/verification.md)
 is listed beside them.
 
