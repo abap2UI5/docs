@@ -80,7 +80,7 @@ CLASS zcl_sample_email IMPLEMENTATION.
 ENDCLASS.
 ```
 
-`send( )` hands the request to SAPconnect; the `COMMIT WORK` is what actually queues it, so a handler that forgets it sends nothing and reports no error. `message_box_display( )` takes the exception object as it is and shows its text.
+`send( )` hands the request to SAPconnect; the `COMMIT WORK` is what queues it, so a handler that forgets it sends nothing and reports no error. `message_box_display( )` takes the exception object as it is and shows its text.
 
 ## Attachment
 
@@ -99,7 +99,7 @@ lo_document->add_attachment(
 `i_attachment_type` is the three-letter document class of the SAP office functions — `PDF`, `XLS`, `BIN` — not the MIME type of the data URL.
 
 ::: tip
-SAPconnect (`SCOT`) must be configured for the mail to actually leave the system. If you do not see anything in `SOST`, that is where to look first.
+SAPconnect (`SCOT`) must be configured for the mail to leave the system. If you do not see anything in `SOST`, that is where to look first.
 :::
 
 ## Compatibility

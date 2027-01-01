@@ -54,7 +54,7 @@ view->ele( n = `View` ns = `mvc`
 ```
 
 Nothing else is needed on the ABAP side. The builder writes whatever element
-and namespace you pass, verbatim, so a custom control is just another tag —
+and namespace you pass, verbatim, so a custom control is another tag —
 there is no wrapper class to extend and no method to add before it can be
 used.
 

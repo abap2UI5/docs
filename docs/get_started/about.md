@@ -6,7 +6,7 @@ description: The technical picture of abap2UI5 on one page — UI5 apps written 
 
 **Build UI5 Apps Purely in ABAP**
 
-abap2UI5 is an open-source framework that brings the simplicity of classic ABAP development to modern UI5 apps. Just as Selection Screens and ALV grids let you build working UIs with only a few lines of ABAP, abap2UI5 brings that same simplicity to modern web apps:
+abap2UI5 is an open-source framework for building UI5 apps in ABAP alone. An app is one class, the way a selection screen or an ALV is a few lines of a report:
 
 ```abap
 CLASS zcl_my_app DEFINITION PUBLIC.
@@ -24,7 +24,7 @@ CLASS zcl_my_app IMPLEMENTATION.
 ENDCLASS.
 ```
 
-That's it — your first UI5 app is ready. `client` is the single parameter of `main`, passed in by the framework. The [Hello World](/get_started/hello_world) page runs this same class in your system and explains it.
+That is a complete app. `client` is the single parameter of `main`, passed in by the framework. The [Hello World](/get_started/hello_world) page runs this same class in your system and explains it.
 
 A finished app looks like any other UI5 app, because it is one — a selection screen, a table, a dialog, all of it built from the same single class:
 

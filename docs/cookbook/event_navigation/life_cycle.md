@@ -90,7 +90,7 @@ For a tiny app with one or two events, inline the view and the handler directly 
 
 ## Lifecycle Pitfalls
 
-A few details of the request lifecycle are easy to miss and produce bugs that look like framework issues but are actually pattern mistakes. None of them is enforced by the compiler, and all but the first go unreported at runtime.
+A few details of the request lifecycle are easy to miss and produce bugs that look like framework issues but are pattern mistakes. None of them is enforced by the compiler, and all but the first go unreported at runtime.
 
 ### Bound Attributes Must Be Public
 Anything passed to `client->_bind( )` must live in `PUBLIC SECTION` — the framework binds via dynamic ASSIGN and cannot see `PROTECTED`/`PRIVATE` attributes. This one *is* reported: the roundtrip fails with `BINDING_ERROR - No class attribute for binding found`. Helper variables that never appear in a `_bind( )` call can stay private. Details and rationale on [Binding → Bound Attributes Must Be Public](/cookbook/model/binding).
@@ -101,7 +101,7 @@ abap2UI5 does not re-render the view automatically. After an event, if you do **
 Call `view_display( )` again only when the **structure** of the view needs to change: different controls, different bindings, a new dialog, navigation to a different screen. Rebuilding and re-sending the view on every event is wasteful and can cause visible flicker, lost scroll position, and lost focus.
 
 ### Returning From a Sub-App Hits `check_on_navigated`, Not `check_on_init`
-`check_on_init( )` is `abap_true` **exactly once** — on the very first call of an app instance. It does *not* fire again when control comes back to the app after a `nav_app_call( )` (a popup or a fullscreen sub-app) is closed with `nav_app_leave( )`. That return is signaled by `check_on_navigated( )`.
+`check_on_init( )` is `abap_true` **exactly once** — on the first call of an app instance. It does *not* fire again when control comes back to the app after a `nav_app_call( )` (a popup or a fullscreen sub-app) is closed with `nav_app_leave( )`. That return is signaled by `check_on_navigated( )`.
 
 This trips up apps that build their view only under `check_on_init`:
 
@@ -114,7 +114,7 @@ ELSEIF client->check_on_event( `OPEN_POPUP` ).
 ENDIF.
 ```
 
-When the sub-app is left, `main` runs again, but neither `check_on_init` nor any event matches, so `view_display( )` is never called and the user is left looking at a stale or empty screen. Nothing reports it: the response simply carries no view, and the browser keeps showing whatever was on it.
+When the sub-app is left, `main` runs again, but neither `check_on_init` nor any event matches, so `view_display( )` is never called and the user is left looking at a stale or empty screen. Nothing reports it: the response carries no view, and the browser keeps showing whatever was on it.
 
 Display from the navigation-return branch as well. `check_on_navigated( )` is true in every case where `check_on_init( )` is true. It is also true in three more cases: after a `nav_app_leave( )`, when a called sub-app or value help closes, and when a bookmarked [app draft](/get_started/glossary) is restored. An app with no one-time setup can therefore react to it alone and drop the init branch:
 
@@ -140,7 +140,7 @@ Two consequences follow:
 - **Do not assume event ordering inside one `main`.** You cannot look at "the previous event" from within an event handler; the previous event ran in a separate request and the work process has been released since.
 - **State across events lives in class attributes.** Between two events abap2UI5 serializes the whole app instance and stores it **on the server**: the app draft, a row in `z2ui5_t_01` that expires after four hours by default. Older drafts of the same app go earlier: each save keeps the newest two (`draft_keep_per_chain` in the [User Exits](/advanced/extensibility/user_exits)). The browser carries the id of the app draft, never the state.
 
-  Every attribute survives, whatever its visibility: `PUBLIC` is what `_bind( )` needs in order to *reach* an attribute, not what keeps it alive. Unbound working state therefore belongs in `PROTECTED` — a bloated public section only makes every roundtrip serialize more. What does not survive is what the serializer cannot write: local variables, open cursors, acquired locks, and references to classes that are not serializable. For sessions that need surviving server-side resources, see [Statefulness](/cookbook/expert_more/statefulness).
+  Every attribute survives, whatever its visibility: `PUBLIC` is what `_bind( )` needs to *reach* an attribute, not what keeps it alive. Unbound working state therefore belongs in `PROTECTED` — a bloated public section only makes every roundtrip serialize more. What does not survive is what the serializer cannot write: local variables, open cursors, acquired locks, and references to classes that are not serializable. For sessions that need surviving server-side resources, see [Statefulness](/cookbook/expert_more/statefulness).
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

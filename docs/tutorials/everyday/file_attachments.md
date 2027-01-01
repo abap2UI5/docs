@@ -115,7 +115,7 @@ client->follow_up_action(
 ```
 
 Check `t_result` before the table expression: a file deleted in another tab
-is not an exception, the result is simply empty. The frontend refuses data
+is not an exception, the result is empty. The frontend refuses data
 URLs of an active type such as HTML or SVG, so a stored file cannot run as a
 page in the user's browser - see
 [Upload, Download](/cookbook/device_capabilities/upload_download#download).

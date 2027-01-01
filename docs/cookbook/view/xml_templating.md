@@ -402,7 +402,7 @@ ELSEIF client->check_on_event( `TOGGLE_AGE` ).
 
 ## Templating vs ABAP-side Composition
 
-The two demo apps both build *dynamic* views, but with different mechanics. Pick based on what the dynamic part actually is:
+The two demo apps both build *dynamic* views, but with different mechanics. Pick based on what the dynamic part is:
 
 | Situation                                                            | Approach                                                                             |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |

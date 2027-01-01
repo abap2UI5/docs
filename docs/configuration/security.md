@@ -34,8 +34,7 @@ authorization for your endpoint, see the
 [Authorization](/configuration/authorization) page.
 
 ## What Leaves the Server
-One rule decides what the browser gets to see, and it is worth stating
-precisely:
+One rule decides what the browser gets to see:
 
 - **What is bound goes to the browser.** An attribute passed to `_bind( )` is
   part of the JSON model of the view and is sent with the response. Two-way
@@ -283,7 +282,7 @@ The Cross-Origin-Opener-Policy header has been ignored, because the URL's
 origin was untrustworthy.
 ```
 
-Nothing is broken there — the header simply did nothing — which is why it is no
+Nothing is broken there — the header did nothing — which is why it is no
 longer sent by default. Behind HTTPS both are worth having, and the exit is
 where they go:
 

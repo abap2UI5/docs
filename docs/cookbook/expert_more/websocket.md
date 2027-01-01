@@ -114,7 +114,7 @@ After a connection the app did not close, the control reconnects with an increas
 
 ## When to Reach For It
 
-WebSockets cost a permanent connection per user — comparable to a stateful session in resource terms. Use them when push really matters:
+WebSockets cost a permanent connection per user — comparable to a stateful session in resource terms. Use them when push matters:
 
 - live dashboards, monitoring screens
 - multi-user collaboration (chat, shared editing)

@@ -52,7 +52,7 @@ client->view_display( view->stringify( ) ).
 For a *"pick from this list"* dialog, open a popup with the candidates in it
 and let the press event write the chosen value back. No sub-app and no
 navigation are involved — the popup is a second view of the same class, so the
-selected row is simply an attribute.
+selected row is an attribute.
 
 ```abap
 CLASS zcl_sample_f4 DEFINITION PUBLIC.
@@ -131,6 +131,27 @@ ENDCLASS.
 The chosen key travels in the event argument, so nothing has to be looked up
 again on the way back. `type="Active"` is what makes a `StandardListItem`
 pressable — without it the `press` event never fires.
+
+## Several Values: MultiInput
+
+A `sap.m.MultiInput` holds several values as tokens. Its `tokens` bind to an internal table, but a token the user adds or removes is not written back to it. The invisible companion `z2ui5:MultiInputExt` reports both: it writes the added and the removed tokens into two bound tables, rows of `KEY` and `TEXT`, and fires `change`. It finds the input by `id`:
+
+```abap
+)->tag( n = `MultiInputExt` ns = `z2ui5`
+    )->a( n = `MultiInputId`  v = `multi`
+    )->a( n = `addedTokens`   v = client->_bind( mt_tokens_added )
+    )->a( n = `removedTokens` v = client->_bind( mt_tokens_removed )
+    )->a( n = `change`        v = client->_event( `TOKENS_CHANGED` )
+)->ele( `MultiInput`
+    )->a( n = `id`     v = `multi`
+    )->a( n = `tokens` v = client->_bind( mt_token )
+    )->ele( `tokens`
+        )->tag( `Token`
+            )->a( n = `key`  v = `{KEY}`
+            )->a( n = `text` v = `{TEXT}` )
+```
+
+The handler applies both tables to `mt_token` and clears them. Free text always becomes a token. A picked row of tabular suggestions becomes one once `TokenKeyCell` names the cell of its key and `TokenTextCells` the cells of its text (`2,3`). `Z2UI5_CL_SMP_APP_078` is the whole app; `z2ui5:SmartMultiInputExt` does the same for a `SmartMultiInput` and adds its ranges as `rangeData`.
 
 ## DDIC Search Help
 

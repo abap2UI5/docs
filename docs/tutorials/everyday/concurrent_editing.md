@@ -113,7 +113,7 @@ Why this order and not check first, then update:
 
 A refused save is not an error of the user. Say what happened and what to do
 next, close the popup and show the current data, so the next attempt starts
-from what is really saved:
+from what is saved:
 
 ```abap
 client->popup_destroy( ).

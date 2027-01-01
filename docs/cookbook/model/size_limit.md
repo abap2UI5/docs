@@ -126,7 +126,7 @@ it. The `CLEAR t_combo` before each fill keeps the second press from doubling
 the list.
 
 ## Other Views
-The same call applies to nested views, popups and popovers — just swap the view key:
+The same call applies to nested views, popups and popovers — swap the view key:
 ```abap
 " Popup
 client->follow_up_action(
@@ -155,7 +155,7 @@ while the nested one still asks for more. Reset all three to get back to
 :::
 
 ::: tip **When to raise it**
-Raise the limit only as high as you actually need. Large bindings increase memory consumption on the frontend and slow down rendering. For very large datasets, send the browser a page of the table instead of all of it: [Paging in the App](/cookbook/model/tables#paging-in-the-app).
+Raise the limit only as high as you need. Large bindings increase memory consumption on the frontend and slow down rendering. For very large datasets, send the browser a page of the table instead of all of it: [Paging in the App](/cookbook/model/tables#paging-in-the-app).
 :::
 
 For a runnable sample, see `Z2UI5_CL_SMP_APP_071` in the [samples repository](https://github.com/abap2UI5/samples).

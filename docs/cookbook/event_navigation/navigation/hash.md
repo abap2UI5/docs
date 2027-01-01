@@ -169,7 +169,7 @@ ENDIF.
 
 Because `s_config-hash` arrives on *every* request, a cold start on `#/detail`
 — a reload, a bookmark, a shared link — is the same read in `view_display( )`:
-the render that follows simply starts on the detail page. That is the
+the render that follows starts on the detail page. That is the
 `routeMatched` of a cold boot, and it is why a deep link works without any
 extra branch.
 

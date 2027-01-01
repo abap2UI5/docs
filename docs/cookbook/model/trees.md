@@ -102,7 +102,7 @@ The child table field (`nodes` in the example above) is the key: UI5 follows
 that field name to locate sub-items at each level. The name must match across
 all levels but can be anything you choose.
 
-Note that the example binds `IS_SELECTED` to the item's `selected` property
+The example binds `IS_SELECTED` to the item's `selected` property
 and puts the tree in `MultiSelect` mode, so the user's selection is synced
 back to ABAP. In the default mode `None` an item cannot be selected and
 `selected` is ignored. A display-only tree needs no editable cells.

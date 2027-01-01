@@ -16,7 +16,7 @@ abap2UI5 is OData/RAP-agnostic — it doesn't care where data lives. You keep al
 
 **RAP (RESTful Application Programming Model)** is a full-stack programming model. It prescribes how you design, expose, and consume business objects. You define entities with CDS views and declare their behavior in Behavior Definitions (BDEFs). You implement handlers in Behavior Implementation classes. Then you expose everything as an OData V4 service consumed by a Fiori Elements frontend. Every layer is part of the model.
 
-**abap2UI5 is not a programming model.** It is a UI rendering library — a single ABAP interface your class implements. It has no opinion on how you structure your data, which access layer you use, or how your business logic is organized. There is no CDS requirement, no BDEF, no OData service. abap2UI5 simply calls your `main` method on each user interaction and renders whatever view you return.
+**abap2UI5 is not a programming model.** It is a UI rendering library — a single ABAP interface your class implements. It has no opinion on how you structure your data, which access layer you use, or how your business logic is organized. There is no CDS requirement, no BDEF, no OData service. abap2UI5 calls your `main` method on each user interaction and renders whatever view you return.
 
 This distinction matters: RAP defines the architecture *around* your application. abap2UI5 only defines how the UI is built *inside* your ABAP class.
 

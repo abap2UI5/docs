@@ -284,13 +284,13 @@ the findings land in the Problems panel before the app ever reaches a system:
   or PATH setup.
 - **The system can answer the settings.** After the first F9 the extension
   reads the system's `sap-ui-version.json` and offers, once per system, to
-  align `viewCheck.minUi5` and `.distribution` with what the system actually
+  align `viewCheck.minUi5` and `.distribution` with what the system
   runs. The detected version stays visible in the status bar. It also reads
   which abap2UI5 release the system runs (the `version` constant of
   `z2ui5_if_app`, over ADT), shows it beside the UI5 version and judges the
   release-gated rules `abap2ui5-api-too-new` and `removed-api` against it -
   unless the repository's `abap2ui5lint.jsonc` sets `abap2ui5`, which wins as
-  in CI. Without ADT authorization those rules simply stay silent.
+  in CI. Without ADT authorization those rules stay silent.
 - **What the checker could not read is marked.** A value or call the linter
   cannot resolve — a method result, a variable filled at runtime — is dropped
   from the view the rules judge, so a clean file is clean only as far as it was
@@ -342,7 +342,7 @@ can help while the chain is being written rather than after it:
   namespace in play), for the members of exactly that control in the `a( )`
   chained to it, and for the values an enum property accepts.
 - **Binding paths complete too.** Typing `{` offers the paths the derived model
-  actually has — the same model the `unknown-binding-path` rule checks against,
+  has — the same model the `unknown-binding-path` rule checks against,
   so what is offered is exactly what will not squiggle afterwards. Inside an
   aggregation template the fields of the bound row come first.
 - **`client->` completes and explains itself** — every `z2ui5_if_client` method,
@@ -388,7 +388,7 @@ can help while the chain is being written rather than after it:
 
 ### Seeing the view and the structure
 
-- **Show Reconstructed XML View** opens the XML the builder calls actually
+- **Show Reconstructed XML View** opens the XML the builder calls
   produce, live beside the class and following the editor the way the Markdown
   preview does. The findings are mirrored onto the XML lines they concern, and
   **Go to Definition** on any line jumps back to the builder call that produced

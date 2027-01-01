@@ -58,7 +58,7 @@ A draft waits on the server between two visits. **Resume** continues one that al
 
 ## The Four Building Blocks
 
-Everything on this page is built from just four EML operations. If you come from RAP, you will recognize them immediately — they are the standard draft actions every draft-enabled BO ships with. Read these once. The [full edit screen](/cookbook/eml_cds_sql/draft_edit_screen) is simply these four, wired to buttons.
+Everything on this page is built from four EML operations. If you come from RAP, you will recognize them immediately — they are the standard draft actions every draft-enabled BO ships with. Read these once. The [full edit screen](/cookbook/eml_cds_sql/draft_edit_screen) is simply these four, wired to buttons.
 
 ### 1. Open a Draft — `Edit`
 Open (acquire) a draft for an existing active record. This takes the lock:
@@ -134,7 +134,7 @@ COMMIT ENTITIES.
 
 ## Your First Draft App (Minimal)
 
-Before the full-featured version, here is the **smallest app that actually works**. It does exactly three things: read the record, let the user edit, and save with one button. Start here — once this makes sense, the advanced version is just more buttons.
+Before the full-featured version, here is the **smallest app that works**. It does exactly three things: read the record, let the user edit, and save with one button. Start here — once this makes sense, the advanced version is just more buttons.
 
 <!-- playground: no Run button — EML needs a CDS entity and a behavior definition, which only a system has -->
 ```abap

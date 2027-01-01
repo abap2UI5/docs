@@ -14,7 +14,7 @@ In abap2UI5 you share data between your ABAP code and the UI5 frontend with
 `client->_bind( )`. There is only one binding, and it works **in both
 directions**: when the value is changed in an editable control, the framework
 writes it back to your ABAP attribute before the next event handler runs. Only
-the paths the user actually edited are transported back (a delta), so read-only
+the paths the user edited are transported back (a delta), so read-only
 data costs nothing on the way back.
 
 ## Displaying Data

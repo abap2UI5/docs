@@ -206,7 +206,7 @@ To run a checkout instead, swap those two lines for `"command": "node"` and
 
 The three `env` entries point the server at checkouts that are not its siblings
 — which they cannot be when it runs from npx. Set one only for a checkout you
-actually have, and to its real path; leave the others out, and leave `env` out
+have, and to its real path; leave the others out, and leave `env` out
 entirely without any. When a variable is set, the server uses only that path.
 With a placeholder or a wrong path, the tools report the checkout as missing.
 They do not fall back to the linter npx installed beside the server or to the

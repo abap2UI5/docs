@@ -78,7 +78,7 @@ arguments, straight from the interface on `main`. They fall into families:
 | --- | --- |
 | close a popup or popover | the two `*_close` events |
 | browser | `clipboard_copy`, `set_title`, `set_favicon`, `open_new_tab`, `download_b64_file`, `system_logout`, … |
-| view | `set_focus`, `scroll_to`, `scroll_into_view`, `set_size_limit`, `set_odata_model` |
+| view | `set_focus`, `scroll_to`, `scroll_into_view`, `set_size_limit`, `set_odata_model`, `set_content_density` |
 | control calls | `control_by_id`, `control_global`, `binding_call`, `bind_element` |
 | launchpad | `cross_app_nav_to_ext`, `cross_app_nav_to_prev_app`, `cross_app_nav_get_links`, `set_title_launchpad`, `set_app_full_width` |
 | URL | the `hash_*` and `app_state_*` family |
@@ -89,11 +89,21 @@ One of them takes an argument that is easy to miss.
 `start_timer` raises a backend event once after a delay (`t_arg` = event
 name, milliseconds). An optional **third** argument `X` keeps the global busy
 indicator off for that tick. It is the `check_no_busy` of `_event( )` for a
-timer: a poll whose backend call takes longer than a second no longer flashes
+timer: a poll whose backend call takes longer than a second does not flash
 the overlay. A **fourth** argument `X` makes the timer repeat until
 `stop_timer` ends it. For a poll, `client->timer_set( )` is the simpler
 choice: the framework keeps that timer running while the app has the screen -
 [Timer](/cookbook/browser_interaction/timer).
+
+`set_content_density` sets the size of every control of the page: `compact`,
+the start value, for mouse and keyboard, or `cozy` for touch - a scanner, a
+tablet. The density stays until an app sets another; any other value is logged
+and changes nothing:
+
+```abap
+client->follow_up_action( val   = client->cs_event-set_content_density
+                          t_arg = VALUE #( ( `cozy` ) ) ).
+```
 
 Some of these actions have their own pages:
 
@@ -166,7 +176,7 @@ For `control_by_id`, any public control method can be called unless it is on
 the framework's **denylist**. The denylist blocks methods that would break
 abap2UI5 itself: destroying views, re-rendering, detaching the framework's
 handlers. Ordinary setters and toggles (`setVisible`, `toggleBy`,
-`enablePostButton`, …) simply work. A small set of methods also gets typed
+`enablePostButton`, …) work. A small set of methods also gets typed
 arguments.
 
 `control_global` and `binding_call` are strict allow lists: only the listed

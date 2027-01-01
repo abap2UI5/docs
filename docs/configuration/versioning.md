@@ -41,6 +41,7 @@ The released API is the package `src/02`, ten objects:
 | `z2ui5_if_ui5_monitor` | the roundtrip monitor - [Monitoring](/configuration/monitoring) |
 | `z2ui5_cl_ui5_http_handler` | the handler your ICF handler class calls |
 | `z2ui5_cl_ui5_view_builder` | the view builder |
+| `z2ui5_cl_ui5_headless` | one roundtrip without HTTP: `request( )` takes the request JSON the frontend sends and returns the response JSON - what [headless-frontend](https://github.com/abap2UI5/headless-frontend) builds on |
 | `z2ui5_cl_ui5_test` | the test harness that drives an app from ABAP Unit, one roundtrip per call - **deprecated**, the successor is [headless-frontend](https://github.com/abap2UI5/headless-frontend) ([Deprecations](/resources/deprecations#ui5-test)) |
 
 A normalized snapshot of this package is compared on every pull request, so a

@@ -259,7 +259,7 @@ ENDCLASS.
 ```
 
 ::: tip
-This is just a demo. Reading `name` directly would be easier — the framework
+This is a demo. Reading `name` directly would be easier — the framework
 updates it automatically.
 :::
 

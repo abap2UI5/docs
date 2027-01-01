@@ -72,7 +72,7 @@ ENDCLASS.
 
 ## Conditionally Set Input Field Editability
 
-The `enabled` property uses an expression binding that resolves to `{= 500===${/QUANTITY} }` — the product field becomes editable only when the quantity equals 500 exactly. Note that `===` is the JavaScript strict equality operator.
+The `enabled` property uses an expression binding that resolves to `{= 500===${/QUANTITY} }` — the product field becomes editable only when the quantity equals 500 exactly. `===` is the JavaScript strict equality operator.
 
 ```abap
 CLASS zcl_sample_editable DEFINITION PUBLIC.

@@ -185,7 +185,7 @@ ENDMETHOD.
 This helper is called before **Activate** and before exiting edit mode with **Keep Draft**, so nothing the user typed is silently dropped.
 
 ## 7. Exiting Edit Mode — Compare Draft vs Active
-Switching back to VIEW asks: did the user actually change anything? If not, just discard the draft silently. If yes, show a popup so the user explicitly chooses Keep or Discard.
+Switching back to VIEW asks: did the user change anything? If not, discard the draft silently. If yes, show a popup so the user explicitly chooses Keep or Discard.
 ```abap
 METHOD has_changes_vs_active.
   READ ENTITIES OF i_banktp

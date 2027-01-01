@@ -70,7 +70,7 @@ METHOD save_modified.
 ENDMETHOD.
 ```
 
-Raised here, an event is raised only for data that is actually saved. A
+Raised here, an event is raised only for data that is saved. A
 validation that refuses the save also prevents the event, which a log
 written in the app's handler would not get right.
 

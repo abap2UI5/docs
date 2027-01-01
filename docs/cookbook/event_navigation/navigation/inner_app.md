@@ -305,7 +305,7 @@ ENDCLASS.
 ```
 
 `check_app_prev_stack( )` is what grays out *leave* at the bottom of the stack —
-there `nav_app_leave( )` has nothing to return to, the roundtrip simply ends on
+there `nav_app_leave( )` has nothing to return to, the roundtrip ends on
 this app, and an enabled button would do nothing at all.
 
 ::: tip Browser Back & Forward

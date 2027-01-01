@@ -36,7 +36,7 @@ Up to three independent SAP sessions can exist at once. Different cookies, diffe
 - **ICF / SSO session** — the authenticated AS ABAP session. Cookies `MYSAPSSO2` and `SAP_SESSIONID_*`. Killed by the standard endpoint `/sap/public/bc/icf/logoff`.
 - **BSP stateful context** — the per-app server-side state that BSP applications keep alive by default. Cookie `sap-contextid`, scoped to `/sap/bc/bsp/sap/<app>/`. Visible in `SM04` as a Plugin HTTP session. Killed by appending `?sap-sessioncmd=logoff` to a URL inside the BSP app.
 
-The sessions are independent. Ending one does not end the others, and the client can only end sessions that the current page actually loaded.
+The sessions are independent. Ending one does not end the others, and the client can only end sessions that the current page loaded.
 
 ### What `system_logout` Does
 The event terminates whichever layers the current startup context owns:

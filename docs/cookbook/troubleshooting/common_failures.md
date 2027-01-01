@@ -6,7 +6,7 @@ description: The ten most common ways an abap2UI5 app fails without an ABAP exce
 ---
 # Common Failures
 
-Not every problem raises an ABAP exception. Many failures surface only in the browser, fail silently, or look like framework bugs when they are actually pattern mistakes. The sections below cover the ten most common ones — what the symptom looks like and where to find the real cause.
+Not every problem raises an ABAP exception. Many failures surface only in the browser, fail silently, or look like framework bugs when they are pattern mistakes. The sections below cover the ten most common ones — what the symptom looks like and where to find the real cause.
 
 ::: tip Developer Tools first
 Press `Ctrl+F12` in the running app to open the built-in [Developer Tools](/configuration/debugging). Its **Error** and **Log** tabs (under **Problems**) and its **Request** and **Response** tabs (under **Roundtrips**) show most of what the browser-DevTools steps below look for, without leaving the app.
@@ -14,7 +14,7 @@ Press `Ctrl+F12` in the running app to open the built-in [Developer Tools](/conf
 
 ## Binding-Path Mismatch
 
-Sometimes a `_bind` path does not resolve against the JSON model on the frontend. Typical causes: the public attribute was renamed, the data was never sent, or the path is mistyped. UI5 does **not** raise an ABAP exception. The control simply renders empty or with a default value.
+Sometimes a `_bind` path does not resolve against the JSON model on the frontend. Typical causes: the public attribute was renamed, the data was never sent, or the path is mistyped. UI5 does **not** raise an ABAP exception. The control renders empty or with a default value.
 
 Where to look:
 - **Browser console.** UI5 logs a warning like `Binding "/path/to/field" was not found in model` from `sap.ui.model.json.JSONModel`. Open the browser DevTools console and filter by `sap.ui.model`.
@@ -85,7 +85,7 @@ abap2UI5 does not re-render automatically. After `check_on_init( )`, after a nav
 
 Where to look:
 - **Symptom**: blank page on first load (the `check_on_init` branch is missing `view_display`), or a button that "does nothing visible" even though state changed and the handler ran.
-- **ABAP debugger**: confirm the `ELSEIF client->check_on_event( ... )` branch actually executes. The bug is almost always a missing `view_display( )` call, not a wrong event.
+- **ABAP debugger**: confirm the `ELSEIF client->check_on_event( ... )` branch executes. The bug is almost always a missing `view_display( )` call, not a wrong event.
 
 See [Life Cycle → The View Is Only Sent When You Call `view_display`](/cookbook/event_navigation/life_cycle#the-view-is-only-sent-when-you-call-view-display).
 
@@ -133,7 +133,7 @@ Where to look:
 The sections above start from a behavior — nothing renders, data does not
 update. This index starts from the other end: a literal message in front of
 you, in the error dialog of a failed roundtrip or in the browser console. Every
-message below is one the framework or UI5 actually produces; find yours, and
+message below is one the framework or UI5 produces; find yours, and
 the entry says what caused it and where the fix is explained.
 
 ### `The app 'ZCL_...' does not exist in the system or does not implement z2ui5_if_app.`
@@ -198,7 +198,7 @@ target, without a system.
 
 ### `Binding "/PATH" was not found in model` — browser console warning, control renders empty
 
-Not an error — the control simply stays empty. Covered in full under
+Not an error — the control stays empty. Covered in full under
 [Binding-Path Mismatch](#binding-path-mismatch) above.
 
 ### `"" is of type string, expected <enum type> for property "..."` — browser console, app dies when a table empties
@@ -236,7 +236,7 @@ than 255 characters. abapGit reports the error for that object and **carries
 on**. What stays behind is an empty class stub: the tree looks imported, but
 the app is gone. Split the line (in your own code: break long literals into
 `&&` chunks) and pull again. Check the abapGit log, not the package tree, to
-see which objects really arrived.
+see which objects arrived.
 
 ### An icon is simply missing — no message anywhere
 

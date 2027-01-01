@@ -43,10 +43,8 @@ directions:
 - **Backend to browser.** The framework takes a copy of the bound values
   before `main( )` and compares after it. An event that changes nothing bound
   sends no model; an event that changes a bound value sends the model of the
-  open view slots. From 1.149.0 on the copy is a copy of the values, not a
-  digest of the serialized model, so a roundtrip no longer serializes the
-  whole model before `main( )` runs, and an event without a display
-  serializes it only when it is sent.
+  open view slots. The copy holds the values, not the serialized model, so
+  the model is serialized only when it is sent.
 - **Compression.** The handler asks the ICF to gzip the page and the JSON
   where the browser accepts it ([Sizing](/configuration/sizing#model-size)).
 

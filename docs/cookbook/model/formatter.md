@@ -199,7 +199,7 @@ An **initial or empty** value yields `null`, never an `Invalid Date`. This
 is important. An Invalid Date counts as a value, so a control accepts it and
 fails much later: a `sap.ui.unified` calendar throws for every rendered day
 and takes the whole view down. To a UI5 date property, `null` means "no
-date", so an optional date field in a bound row simply stays empty.
+date", so an optional date field in a bound row stays empty.
 
 The module grows through framework pull requests only; a helper of your own
 goes in your own module and is required the same way. See

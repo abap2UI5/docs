@@ -27,6 +27,7 @@ every line of the internal table.
 | know which cell was changed | [Events on Cell Level](#events-on-cell-level) |
 | let the user select rows, add and delete rows | [Selection](#selection) |
 | sort or filter | [Sorting and Filtering](#sorting-and-filtering) |
+| keep the column filters of a grid table | [Keeping the Filters of a Grid Table](#keeping-the-filters-of-a-grid-table) |
 | show a long table | [Growing](#growing) |
 | show a table too large to send whole | [Paging in the App](#paging-in-the-app) |
 
@@ -470,6 +471,22 @@ client->follow_up_action( val   = client->cs_event-binding_call
 The table needs an `id` (`tab` above) for the call to find it. A sort in the
 browser changes only what the user sees: the internal table keeps its order,
 and the next `view_display( )` shows that order again.
+
+### Keeping the Filters of a Grid Table
+
+A `sap.ui.table.Table` filters and sorts in the browser, through its column
+menu. A `view_display( )` rebuilds the table, and the new binding starts
+without both. The invisible companion `z2ui5:UITableExt` reads the filters and
+sorters before every roundtrip and applies them to a rebuilt table, column
+indicators included. It finds the table by its `id`:
+
+```abap
+)->tag( n = `UITableExt` ns = `z2ui5`
+    )->a( n = `tableId` v = `Table1` )
+```
+
+The view declares `xmlns:z2ui5` as `z2ui5.cc`. `Z2UI5_CL_SMP_APP_143` is the
+whole app.
 
 ## Events on Cell Level
 

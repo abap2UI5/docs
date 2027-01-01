@@ -208,7 +208,7 @@ What can be reproduced, all of it stated in the dialog:
   the event's arguments are not recorded, so they are not replayed.
 
 The cockpit names the simulator only at run time: it activates without it and
-simply does not offer the button.
+does not offer the button.
 
 ### Agents
 

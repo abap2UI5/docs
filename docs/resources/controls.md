@@ -228,6 +228,8 @@ Module `z2ui5.cc.MessageManager` ([source](https://github.com/abap2UI5/abap2UI5/
 
 Module `z2ui5.cc.MultiInputExt` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/MultiInputExt.js)). Extends `sap.ui.core.Control`.
 
+Used on [Value Help](/cookbook/expert_more/value_help).
+
 | Property | Type | Default |
 |---|---|---|
 | `MultiInputId` | `string` |  |
@@ -266,6 +268,8 @@ Used on [Native Mobile Shell](/integration/mobile_shell).
 ## `z2ui5:SmartMultiInputExt`
 
 Module `z2ui5.cc.SmartMultiInputExt` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/SmartMultiInputExt.js)). Extends `sap.ui.core.Control`.
+
+Used on [Value Help](/cookbook/expert_more/value_help).
 
 | Property | Type | Default |
 |---|---|---|
@@ -314,6 +318,8 @@ No events of its own.
 
 Module `z2ui5.cc.UITableExt` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/UITableExt.js)). Extends `sap.ui.core.Control`.
 
+Used on [Tables](/cookbook/model/tables).
+
 | Property | Type | Default |
 |---|---|---|
 | `tableId` | `string` |  |
@@ -323,6 +329,8 @@ No events of its own.
 ## `z2ui5:UploadSetExt`
 
 Module `z2ui5.cc.UploadSetExt` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/UploadSetExt.js)). Extends `sap.ui.core.Control`.
+
+Used on [Upload, Download](/cookbook/device_capabilities/upload_download).
 
 | Property | Type | Default |
 |---|---|---|

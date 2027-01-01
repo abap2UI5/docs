@@ -155,7 +155,7 @@ give the shape of them:
 
 | Rule | What it catches |
 | --- | --- |
-| `unknown-binding-path` | a hand-written `{/TYPO}` the derived model has no path for — the field just stays empty. Inside a bound aggregation a relative `{TYPO}` is resolved against the **row**, so a misspelled column is caught too |
+| `unknown-binding-path` | a hand-written `{/TYPO}` the derived model has no path for — the field stays empty. Inside a bound aggregation a relative `{TYPO}` is resolved against the **row**, so a misspelled column is caught too |
 | `frozen-view-builder` | the class builds its view with the frozen predecessor of `z2ui5_cl_ui5_view_builder`, which left the framework in 1.151.0 and compiles only with [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) installed (see [Deprecations](/resources/deprecations)). That is fine to keep, but no view rule can read it: the rules that read the class itself still run, the ones that judge controls, properties, bindings and the render do not. Switching to `z2ui5_cl_ui5_view_builder` is what buys the whole gate |
 | `removed-api` | a name abap2UI5 removed or moved to another repository — a class, a `client->` method, an event constant, a parameter. The compiler says only that the name is not found; this finding names the release and what to write instead, from the table on [Deprecations](/resources/deprecations). A removed name is an error, a moved one a warning |
 | `binding-to-nonpublic` | a `PROTECTED`/`PRIVATE` attribute bound — only `PUBLIC` attributes are serialized into the model, so the first roundtrip fails with `BINDING_ERROR` |
@@ -305,13 +305,13 @@ above.
 | `deprecated-library` | a library deprecated *whole*: `sap.ui.commons` and `sap.ui.ux3` (1.38), `sap.makit` (1.38), `sap.me` (1.34), the legacy chart classes under `sap.viz.ui5` (1.32) |
 
 All three are held against `--ui5`: a control deprecated in 1.120 is not
-reported for a 1.71 system, because there it is simply a control. Nothing else
+reported for a 1.71 system, because there it is a control. Nothing else
 catches the last of the three. A deprecated library is absent from the metadata
-the other rules read, so a `<c:Button>` out of `sap.ui.commons` used to pass
-every check without a finding. It is also the case that really happens. Half of
-that library's control names (`Button`, `Label`, `Dialog`, `Panel`, `ComboBox`)
-exist in `sap.m` too. So XML copied from an old tutorial brings the dead
-namespace along and still renders something.
+the other rules read, so a `<c:Button>` out of `sap.ui.commons` passes every
+other check. It is also the case that happens: half of that library's control
+names (`Button`, `Label`, `Dialog`, `Panel`, `ComboBox`) exist in `sap.m` too,
+so XML copied from an old tutorial brings the dead namespace along and still
+renders something.
 
 For anything the snapshot cannot know yet,
 [ui5.sap.com/#/api/deprecated](https://ui5.sap.com/#/api/deprecated) is SAP's

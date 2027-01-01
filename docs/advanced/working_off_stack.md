@@ -94,5 +94,5 @@ checks just passed.
 ## Next Steps
 
 - [Tooling](/advanced/tooling) — the editor and agent side of the same loop
-- [abap2UI5 linter](/advanced/linter) — what the view check actually
+- [abap2UI5 linter](/advanced/linter) — what the view check
   checks, and how to adopt it on a codebase that already exists

@@ -76,7 +76,7 @@ a small message, **Hello from abap2UI5!**, appears at the bottom and fades.
   handler that sends the event — with the name you chose — back to `main`.
 
 These two checks are all this tutorial needs. A third one, `check_on_init( )`,
-is true only on the very first call and is the place for one-time setup; when
+is true only on the first call and is the place for one-time setup; when
 you use it, it comes first in the `IF`/`ELSEIF` chain. The full picture is on
 the [Life Cycle](/cookbook/event_navigation/life_cycle) page.
 

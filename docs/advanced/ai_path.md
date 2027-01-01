@@ -87,7 +87,7 @@ npm run check
 
 It runs two checks: abaplint says whether the ABAP compiles, and the
 [abap2UI5 linter](/advanced/linter) says whether the view names controls and
-properties that UI5 really has.
+properties that UI5 has.
 
 What you should see: the command ends without findings. From now on the
 assistant runs it after every change and repairs what it reports.

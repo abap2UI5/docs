@@ -9,7 +9,7 @@ The abap2UI5 frontend uses the SAP UI5 framework, which ships in several distrib
 OpenUI5 is the open-source version of UI5. It has slightly fewer controls than the full UI5 framework but suits most apps. Most samples run on this version, and incompatibilities show up only in specific use cases.
 
 ## UI5
-UI5 (also called SAPUI5) is the full, SAP-delivered distribution. It is preinstalled on every ABAP system from a certain release onward, so it is probably already available on your system. Note that abap2UI5 itself bootstraps OpenUI5 by default — switch the [bootstrap source](/configuration/setup/ui5_bootstrapping) to load SAPUI5 instead.
+UI5 (also called SAPUI5) is the full, SAP-delivered distribution. It is preinstalled on every ABAP system from a certain release onward, so it is probably already available on your system. abap2UI5 itself bootstraps OpenUI5 by default — switch the [bootstrap source](/configuration/setup/ui5_bootstrapping) to load SAPUI5 instead.
 
 ## UI5 2.x
 UI5 2.x is the newest version of UI5, with deprecated APIs removed. We test abap2UI5 against this release on every change to stay compatible with upcoming releases.

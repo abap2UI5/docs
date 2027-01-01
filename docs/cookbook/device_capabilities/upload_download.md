@@ -76,6 +76,26 @@ ENDCLASS.
 
 The control has two events. `upload` is the file arriving. `fileSizeExceed` fires once for each picked file over `maximumFileSize`, with the parameters `fileName` and `fileSize` (in megabytes), so the backend can tell the user which file was refused: `client->_event( val = `TOO_LARGE` t_arg = VALUE #( ( `${$parameters>/fileName}` ) ) )`. The control consumes the inner control's `change` itself: it remembers the picked files and enables the *Upload* button. So there is no event to bind for it. With `checkDirectUpload` the pick is the upload.
 
+### Upload with an UploadSet
+
+`sap.m.upload.UploadSet` posts each file to an upload URL, which an abap2UI5 app does not have. The invisible companion `z2ui5:UploadSetExt` reads every added file into bound properties instead and fires `change`. It finds the upload set by `id`:
+
+```abap
+)->tag( n = `UploadSetExt` ns = `z2ui5`
+    )->a( n = `uploadSetId`     v = `upload`
+    )->a( n = `fileName`        v = client->_bind( mv_name )
+    )->a( n = `fileData`        v = client->_bind( mv_data )
+    )->a( n = `mediaType`       v = client->_bind( mv_type )
+    )->a( n = `fileSize`        v = client->_bind( mv_size )
+    )->a( n = `removedFileName` v = client->_bind( mv_removed )
+    )->a( n = `change`          v = client->_event( `FILE_ADDED` )
+    )->a( n = `remove`          v = client->_event( `FILE_REMOVED` )
+)->tag( n = `UploadSet` ns = `upload`
+    )->a( n = `id` v = `upload` )
+```
+
+`fileData` is a base64 data URL, like `value` above. One file arrives per roundtrip: several files added at once come one after the other. `remove` fires when the user removes an item, with its name in `removedFileName`. An upload set without `uploadUrl` and `uploader` gets `instantUpload` switched off, so nothing is posted. The view declares `xmlns:upload` as `sap.m.upload`; `Z2UI5_CL_SMP_APP_517` is the whole app.
+
 ## Download
 
 `download_b64_file` hands the browser a data URL and a file name, and the browser saves it as a download:

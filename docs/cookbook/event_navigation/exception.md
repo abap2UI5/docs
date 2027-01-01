@@ -127,7 +127,7 @@ Two things are worth catching even when you cannot do anything about them:
 
 A large class of abap2UI5 failures raises nothing: a binding path with a typo,
 a control name UI5 does not know, an aggregation that rejects its child. The
-roundtrip succeeds, the response is a valid 200, and the screen is simply wrong
+roundtrip succeeds, the response is a valid 200, and the screen is wrong
 — empty, half-rendered, or showing a stale value. Nothing on this page applies
 to those; see [Common Failures](/cookbook/troubleshooting/common_failures), and
 run the [linter](/advanced/linter), which is written for exactly that class of

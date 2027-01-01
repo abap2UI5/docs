@@ -61,7 +61,7 @@ assumed, and [Hello World](/get_started/hello_world) is the one page worth
 reading first: it starts the smallest possible app in your own system, which is
 where this tutorial picks up.
 
-The Run button works without any installation at all, so you can also simply
+The Run button works without any installation at all, so you can also
 begin at [Step 1](/tutorials/step-1).
 
 Keep the [Cheat Sheet](/cookbook/cheat_sheet) open while you work through the

@@ -261,7 +261,7 @@ Two details the demo depends on and that are easy to leave out:
   showing whatever the other app left there. See
   [App Structure](/cookbook/event_navigation/life_cycle#returning-from-a-sub-app-hits-check-on-navigated-not-check-on-init).
 
-The layout is bound editable (`mv_layout`), so events like *full-screen mode* or *close detail* simply update `mv_layout` — the changed model reaches the client with the response by itself. The FCL transitions itself; no view is rebuilt.
+The layout is bound editable (`mv_layout`), so events like *full-screen mode* or *close detail* update `mv_layout` — the changed model reaches the client with the response by itself. The FCL transitions itself; no view is rebuilt.
 
 End-to-end samples:
 
@@ -324,7 +324,7 @@ Plain composition is the right starting point: keep helper methods that take a p
 - The anchor id must be unique in the main view. The framework calls `byId` on the rendered view to find it; duplicate ids break the lookup.
 - A replaced nested view never accumulates: the previous one is destroyed on every call. Pass `method_destroy` when the anchor should be emptied of everything else as well, and give the nested view a container of its own, so that emptying it takes nothing else along.
 - Build the nested view in its own method (e.g. `view_display_detail`) and call it both from the initial render and from event handlers. Two call sites, one definition.
-- If a nested view does not pick up a data change, the value did not change on the ABAP side of the roundtrip — the push itself is automatic. If a control simply isn't there, you need `nest_view_display( )` again.
+- If a nested view does not pick up a data change, the value did not change on the ABAP side of the roundtrip — the push itself is automatic. If a control isn't there, you need `nest_view_display( )` again.
 - For very large apps, look at `Z2UI5_CL_SMP_APP_104`, which loads each detail screen from a separate `z2ui5_if_app` class and renders it into the nested slot. It is an advanced pattern — start with the simpler form first.
 
 See `Z2UI5_CL_SMP_APP_065`, `Z2UI5_CL_SMP_APP_097`, `Z2UI5_CL_SMP_APP_098`, `Z2UI5_CL_SMP_APP_104` and `Z2UI5_CL_SMP_APP_176` for runnable examples covering every variation above.
