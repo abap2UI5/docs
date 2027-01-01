@@ -33,10 +33,41 @@ Marketplace access, every
 [release](https://github.com/abap2UI5/vscode-extension/releases/latest) carries
 the `.vsix` for *Install from VSIX…*.
 
+Files ending in `.abap` are recognized as ABAP by the extension itself, so
+F9, the checks and the snippets work on a fresh install. Syntax colors come
+from an ABAP language extension such as
+[ABAP](https://marketplace.visualstudio.com/items?itemName=larshp.vscode-abap);
+install one beside it.
+
 For the parts that talk to a system you also need an ABAP connection — the
 [ABAP remote filesystem](https://marketplace.visualstudio.com/items?itemName=murbani.vscode-abap-remote-fs)
 extension is what opens ABAP objects from the system and what the activation
 step hands over to.
+
+## The abap2UI5 activity bar
+
+The extension adds an **abap2UI5** icon to the activity bar. Everything on
+this page is also a command in the Command Palette; the activity bar is the
+place to start when you do not know the command yet.
+
+- **Development** is the entry view. Without a system it offers *Try a Local
+  Example*, *Create New App*, *Connect SAP System* and *Check Connection*.
+  With an app class in the editor it shows that app: *Run App* with the state
+  of its last save or push, *Live Preview*, *Edit Preview Data*, and the step
+  that brings your change to the system — *Push and Activate* and *Compare
+  with Server* for a class on disk, *Activate* for one opened from the system,
+  *Debug Locally* on the local backend. Below it: your favorites, the apps
+  you ran recently, the checks and the tools.
+- **Apps** lists every app class of the workspace with run, preview and check
+  on it: the list that says which thirty apps a repository has.
+- **Findings** groups what the view check found in the repository by rule.
+- **Roundtrips** lists the recent events of the running app. Select one to
+  see its request, its response, and what changed in the model and in the
+  view since the response before it.
+
+*Try a Local Example* is the shortest way in: it opens a starter app and runs
+it on your own machine, without a system. The first run needs Node, npm, Git
+and network access, and a trusted workspace.
 
 ## Running the app: F9
 
@@ -156,6 +187,13 @@ nothing is written. A system whose profile says `"role": "production"` and
 Restricted Mode are refused. The push is tested against the ADT request and
 response shapes of the open-source client `abap-adt-api`, not yet against a real
 system.
+
+**Compare Class with Server** answers the question before the push: it lists
+every part of the class — the ones that differ, the ones that are equal, and
+the ones only the server has, which a push keeps. Choose a row to open its
+diff. The push itself is a separate step, and it checks the source once more
+after it holds the lock, so an edit somebody made in between is caught. When
+a transfer fails halfway, the message names the parts that were written.
 
 ### What the preview gives you beyond a browser tab
 
@@ -327,7 +365,7 @@ other findings; *Don't Show Again* remembers the answer. An open
 assumes gets a warning on its `branch` line.
 
 **The findings view.** The Problems panel answers *what is wrong in this file*.
-The **abap2UI5 Findings** view in the Explorer answers the other question —
+The **Findings** view in the abap2UI5 activity bar answers the other question —
 *what is wrong in this repository* — by grouping the same findings under the
 **rule** that produced them, worst first. Twelve `unknown-binding-path` across
 three classes are one decision; per file they look like twelve unrelated
@@ -401,6 +439,18 @@ can help while the chain is being written rather than after it:
   list renders a device matrix in one browser session. *Compare with HEAD* puts
   the committed version beside the working tree. That answers what no linter
   can: *did my change do what I meant to the view?*
+- **Live Preview (No System)** is the same picture while you type: it renders
+  again after a short pause in typing and keeps the last picture when a
+  render fails. Pick one device or compare three side by side. *Edit Preview
+  Data* opens the mock file, or writes a skeleton for it, and the preview
+  follows the JSON before you save. With the render gate installed the
+  picture is clickable: select a control to jump to its builder call, and
+  move the cursor in the source to highlight the control. An explicit `id`
+  gives the most reliable match. Events do not run here — that is F9.
+- **Explore UI5 Controls** searches the bundled UI5 API. It marks controls
+  newer than your UI5 floor and offers the API documentation, a preview and
+  the builder call, inserted at the cursor. Some controls only render inside
+  a specific parent or with a binding.
 - **Outline and navigation** — the Outline pane shows the `ele( )`/`tag( )`
   hierarchy as a tree. Go to Definition jumps between `client->_event( 'GO' )`
   and the `WHEN 'GO'` that handles it, in both directions. On a binding path it
@@ -416,9 +466,8 @@ can help while the chain is being written rather than after it:
   own references are not affected.
 - **App navigation map** — every `z2ui5_if_app` class in the workspace and each
   `nav_app_call( )` between them, as a clickable graph.
-- **The apps of this workspace** — the Explorer view listing every app class
-  with run, preview and check on it: the list that says which thirty apps a
-  repository has.
+- **The apps of this workspace** — the **Apps** view in the abap2UI5 activity
+  bar, listing every app class with run, preview and check on it.
 - **Show Examples for this Control** — put the cursor on an `ele( )` call and
   the [sample catalog](https://abap2ui5.github.io/samples-site/) is
   searched for working uses of that control, richest first, opening at the line.
@@ -495,6 +544,11 @@ does not have: your configured **systems**.
 | `get_activation_result` | The last Push and Activate outcome per class in this window — yours or an agent's — with every activation message, file and line, as Problems shows it. Read-only |
 | `push_and_activate` | Pushes class files on disk to the active system and activates them: your Push and Activate |
 | `run_workspace_unit_tests` | The ABAP Unit tests of one class or of `src/`, run without a system through the Testing view's runner, per method with status, message, file and line |
+
+The editor's own chat gets three read-only tools for what only the window
+knows (`abap2ui5.chatTools`): the findings of a document as the Problems panel
+shows them, the XML view reconstructed from an app class, and the model of the
+running app. They need no MCP client.
 
 Every prompt — system pick, credentials — stays an ordinary VS Code dialog the
 agent never sees. The names keep the two apart: the abap2UI5 server's `run_app`
@@ -593,9 +647,13 @@ These features are desktop-only and hidden from the palette on the web:
 | `abap2ui5.browserTools.confirm` | `true` | Ask before a class's source goes into a browser tool's link — User settings only |
 
 Every command is in the Command Palette (`Ctrl/Cmd + Shift + P`) under
-*abap2UI5*; the full [command](https://github.com/abap2UI5/vscode-extension#commands)
-and [settings](https://github.com/abap2UI5/vscode-extension#settings) tables are
-in the repository README.
+*abap2UI5*; the full
+[command](https://github.com/abap2UI5/vscode-extension/blob/main/docs/commands.md)
+and
+[settings](https://github.com/abap2UI5/vscode-extension/blob/main/docs/settings.md)
+tables are in the extension's repository, and
+[what has not been confirmed on a real system yet](https://github.com/abap2UI5/vscode-extension/blob/main/docs/verification.md)
+is listed beside them.
 
 ## Next Steps
 
