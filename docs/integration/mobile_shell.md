@@ -57,8 +57,9 @@ made for the scanner: a button that calls the shell's scanner, writes the result
 into its bound `value` and fires `OnScan`; a canceled or failed scan fires
 `OnError`. Outside the shell it renders an invisible placeholder, so the same
 view runs unchanged in a browser - `showInBrowser` shows the button anyway, and
-a press then fires `OnError`. The core's own `z2ui5.cc.NativeBridgeScan` is
-deprecated ([Deprecations](/resources/deprecations#bridge-controls)).
+a press then fires `OnError`. The core's own `z2ui5.cc.NativeBridgeScan` was
+removed after 1.153.0
+([Deprecations](/resources/deprecations#bridge-controls)).
 
 The sample app in the repository's `abap/src` is the worked example.
 

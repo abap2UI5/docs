@@ -254,7 +254,7 @@ constructor parameter - starts with `start_instance( NEW zcl_my_app( ) )`
 instead of a class name. [Step 12](/tutorials/step-12#testing-the-roundtrip)
 of the walkthrough shows such a test in a project. The simulator needs
 abap2UI5 1.152.0 or later. It is the test harness for abap2UI5 apps: the
-core's own `z2ui5_cl_ui5_test` is deprecated in its favor
+core's own `z2ui5_cl_ui5_test` was removed in its favor after 1.153.0
 ([Deprecations](/resources/deprecations#ui5-test)).
 
 ## 7. Agent add-on: apps operated by agents in the system

@@ -18,8 +18,8 @@ Excel where it is.
 The add-in is checked by CI against a stand-in for Office.js, and nobody has
 run it in a real Excel yet. The control comes with
 [custom-controls](https://github.com/abap2UI5-addons/custom-controls),
-installed next to abap2UI5; the core's own `z2ui5.cc.ExcelBridge` is
-deprecated ([Deprecations](/resources/deprecations#bridge-controls)).
+installed next to abap2UI5; the core's own `z2ui5.cc.ExcelBridge` was removed
+after 1.153.0 ([Deprecations](/resources/deprecations#bridge-controls)).
 :::
 
 ## How It Works
