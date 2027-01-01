@@ -101,41 +101,37 @@ ENDCLASS.
 ```
 
 ### Modify
-`MODIFY ENTITIES` creates a sales order:
+`MODIFY ENTITIES` creates a sales order. The call belongs in an event branch: in `main( )` without a condition it would run on every roundtrip.
 
 ```abap
-  METHOD z2ui5_if_app~main.
+ELSEIF client->check_on_event( `CREATE` ).
 
-    MODIFY ENTITIES OF i_salesordertp
-           ENTITY salesorder
-           CREATE
-           FIELDS ( salesordertype
-                    salesorganization
-                    distributionchannel
-                    organizationdivision
-                    soldtoparty )
-           WITH VALUE #( ( %cid  = `0001`
-                           %data = VALUE #(
-                SalesOrderType       = `TA`
-                SalesOrganization    = `1010`
-                DistributionChannel  = `10`
-                OrganizationDivision = `00`
-                SoldToParty          = `0033500056` ) ) )
-           MAPPED   DATA(ls_mapped)
-           FAILED   DATA(ls_failed)
-           REPORTED DATA(ls_reported_modify).
+  MODIFY ENTITIES OF i_salesordertp
+         ENTITY salesorder
+         CREATE
+         FIELDS ( salesordertype
+                  salesorganization
+                  distributionchannel
+                  organizationdivision
+                  soldtoparty )
+         WITH VALUE #( ( %cid  = `0001`
+                         %data = VALUE #(
+              SalesOrderType       = `TA`
+              SalesOrganization    = `1010`
+              DistributionChannel  = `10`
+              OrganizationDivision = `00`
+              SoldToParty          = `0033500056` ) ) )
+         MAPPED   DATA(ls_mapped)
+         FAILED   DATA(ls_failed)
+         REPORTED DATA(ls_reported_modify).
 
-    COMMIT ENTITIES BEGIN
-           RESPONSE OF i_salesordertp
-           FAILED   DATA(ls_save_failed)
-           REPORTED DATA(ls_save_reported).
-    COMMIT ENTITIES END.
-
-ENDMETHOD.
+  COMMIT ENTITIES BEGIN
+         RESPONSE OF i_salesordertp
+         FAILED   DATA(ls_save_failed)
+         REPORTED DATA(ls_save_reported).
+  COMMIT ENTITIES END.
 ```
-Key Points:
-- EML in an abap2UI5 app runs outside the RAP framework, so the app commits explicitly (`COMMIT ENTITIES`).
-- The restrictions inside the RAP framework — no direct calls to posting function modules, no explicit commits — do not apply.
+Why the app commits itself, and which RAP restrictions do not apply to it, is on [RAP](/cookbook/eml_cds_sql/rap#using-rap-functionality-from-outside).
 
 ## Failure Handling
 

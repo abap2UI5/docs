@@ -232,9 +232,6 @@ the control needs:
 | `json` | the string already contains JSON |
 | `switch_default_model` | an OData service is the default model of the view |
 
-`custom_mapper` and `custom_filter` are removed after 1.151.0 - see
-[Deprecations](/resources/deprecations#bind-custom-mapper-filter).
-
 ### `path`
 
 `path = abap_true` returns the model **path** of the attribute (`/NAME`)
@@ -332,7 +329,7 @@ sections in [Formatter](/cookbook/model/formatter) show the binding string.
 | ABAP type            | On the wire        | Typical UI5 use                                        | Notes                                                                |
 | -------------------- | ------------------ | ------------------------------------------------------ | -------------------------------------------------------------------- |
 | `string`, `c LENGTH n` | JSON string        | `Input`, `Text`                                        | Works without a formatter.                                           |
-| `i`, `int8`, `b`, `s` | JSON number       | `Input type="Number"`, `Text`                          | Returned as string from inputs; cast back if you need an integer.    |
+| `i`, `int8`, `b`, `s` | JSON number       | `Input type="Number"`, `Text`                          | An `Input` sends text; the framework converts it into the type of the attribute — see [When a Value Does Not Convert](#when-a-value-does-not-convert). |
 | `p LENGTH n DECIMALS m`, `decfloat16`, `decfloat34` | JSON number | `Input`, `Text` + `sap.ui.model.type.Float`/`Currency` | The decimals travel as written (`1234.56`), no rounding through a binary float. Locale formatting needs an explicit type — see [Currency](/cookbook/model/formatter#currency). |
 | `f` (binary float)   | JSON number        | `Input`, `Text` + `sap.ui.model.type.Float`            | Binary float — prefer `p` or `decfloat34` for monetary values to avoid rounding drift. |
 | `n LENGTH n`         | JSON string of digits | `Input` + `sap.ui.model.odata.type.String` with `isDigitSequence: true` | Without the constraint, leading zeros render literally — see [Digit Sequence](/cookbook/model/formatter#digit-sequence). |
@@ -366,9 +363,7 @@ See [Formatter](/cookbook/model/formatter) for the full example with
 The framework writes the model from the ABAP value itself: a structure becomes
 an object, a table an array, and every key is the component name in upper case
 (`/MS_CHART/BORDER_WIDTH`). There is no hook that renames a key or drops one on
-the way out - the `custom_mapper` and `custom_filter` of earlier releases are
-[removed](/resources/deprecations#bind-custom-mapper-filter). When a control
-needs another shape, pick the first row that fits:
+the way out. When a control needs another shape, pick the first row that fits:
 
 | The control needs | Write |
 |---|---|

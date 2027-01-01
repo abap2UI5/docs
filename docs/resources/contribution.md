@@ -17,6 +17,22 @@ Ways to contribute:
 - Improve the documentation and its code snippets
 - Propose something new, whatever its size
 
+## Where a Change Goes
+
+| Contribution | Repository | Before the pull request |
+| --- | --- | --- |
+| framework: a fix, a frontend action, a test | [abap2UI5/abap2UI5](https://github.com/abap2UI5/abap2UI5) | `npm ci`, then `npm run verify`; a user-visible change gets a line under `unreleased` in `changelog.txt` |
+| this documentation | [abap2UI5/docs](https://github.com/abap2UI5/docs) | `npm ci`, then `npm run check` |
+| a sample app | [abap2UI5/samples](https://github.com/abap2UI5/samples) | the checks its README names |
+| a custom control to share | [abap2UI5-addons/custom-controls](https://github.com/abap2UI5-addons/custom-controls) | the checks its README names |
+
+The steps are the same everywhere: fork the repository, work on a branch, run
+the checks, open a pull request against `main`. Node.js 22 or newer runs the
+checks; no SAP system is needed for them. The `CONTRIBUTING.md` of each
+repository has the details -
+[the framework's](https://github.com/abap2UI5/abap2UI5/blob/main/CONTRIBUTING.md),
+[the documentation's](https://github.com/abap2UI5/docs/blob/main/CONTRIBUTING.md).
+
 ## Turn Answers into Documentation
 When a question comes up on Slack or in an issue for the second time, make the
 answer permanent, in one of three places:

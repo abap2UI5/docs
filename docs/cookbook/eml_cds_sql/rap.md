@@ -28,33 +28,7 @@ The app class is a plain ABAP class, so any statement that is valid in ABAP is v
 
 Inside the RAP framework (e.g., in a Behavior Implementation), EML is subject to the framework's rules: no explicit `COMMIT WORK`, no direct database modifications, controlled side effects.
 
-abap2UI5 runs **outside** the RAP framework, so these restrictions do not apply:
-
-```abap
-READ ENTITIES OF i_salesordertp
-  ENTITY salesorder
-  ALL FIELDS WITH VALUE #( ( SalesOrder = `0000000001` ) )
-  RESULT DATA(lt_result).
-```
-
-```abap
-MODIFY ENTITIES OF i_salesordertp
-  ENTITY salesorder
-  CREATE FIELDS ( salesordertype salesorganization soldtoparty )
-  WITH VALUE #( ( %cid  = `001`
-                  %data = VALUE #( SalesOrderType    = `TA`
-                                   SalesOrganization = `1010`
-                                   SoldToParty       = `0033500056` ) ) )
-  MAPPED DATA(ls_mapped)
-  FAILED DATA(ls_failed)
-  REPORTED DATA(ls_reported).
-
-COMMIT ENTITIES BEGIN
-  RESPONSE OF i_salesordertp
-  FAILED DATA(ls_save_failed)
-  REPORTED DATA(ls_save_reported).
-COMMIT ENTITIES END.
-```
+abap2UI5 runs **outside** the RAP framework, so these restrictions do not apply. [EML](/cookbook/eml_cds_sql/eml) shows `READ ENTITIES`, `MODIFY ENTITIES` and `COMMIT ENTITIES` in an app.
 
 The explicit `COMMIT ENTITIES` is required — and permitted — because you are not inside a RAP handler. The same applies to reading CDS views, calling RAP actions, or accessing draft tables directly.
 

@@ -16,7 +16,7 @@ alone.
 
 Only one exit can be active. When more than one class implements the
 interface, the lookup sorts them by name and takes the first, so a second
-class added by a transport silently replaces the first; keep it to one. A
+class whose name sorts first silently replaces the active one; keep it to one. A
 class the lookup names but cannot instantiate — a constructor that raises, a
 class left inactive — is a visible 500 on the first request, not a silent
 fall-back to the defaults.
@@ -140,13 +140,14 @@ another page explains link there:
   log entry and never stops the app. Available from abap2UI5 1.147.0 on; see
   [Monitoring](/configuration/monitoring).
 - `draft_exp_time_in_hours` — how long the backend keeps a draft before the
-  cleanup on an app's first start deletes it. The default is 4 hours, and a
-  value of 0 or less falls back to it, so the expiry is always positive.
+  cleanup on an app's first start deletes it. The default is 4 hours. A value
+  of 0 or less falls back to it, and a value above 87600 (ten years) is capped
+  there.
 - `draft_keep_per_chain` — how many drafts of one app's chain of roundtrips
   survive each save. The default is 2; values from 2 to 50 are taken as they
-  are, 1 is raised to 2, and 0 switches the pruning off, so every draft stays
-  until it expires. What is never pruned, and what the setting does to the
-  size of the table, is on
+  are, 1 is raised to 2, a value above 50 is capped at 50, and 0 or less
+  switches the pruning off, so every draft stays until it expires. What is never
+  pruned, and what the setting does to the size of the table, is on
   [Sizing](/configuration/sizing#draft-table-growth). Available from abap2UI5
   1.151.0 on.
 

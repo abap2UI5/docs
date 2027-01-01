@@ -14,13 +14,9 @@ replaces them is the [roundtrip monitor](/configuration/monitoring).
 ## One Roundtrip
 
 Every click that reaches the backend is one `POST` to the node, and one POST
-occupies one dialog work process for as long as it runs:
-
-| Phase | What happens | Monitor field |
-|---|---|---|
-| load | the request is parsed, the draft row is read and the app instance deserialized from it | `ms_load` |
-| main | your `main( )` runs, including a hop to another app in the same roundtrip | `ms_main` |
-| render | the view and the model are serialized, the new draft row is written and committed | `ms_render` |
+occupies one dialog work process for as long as it runs, through the three
+phases load, main and render
+([Performance](/configuration/performance#one-roundtrip) has the table).
 
 The work process is released when the response is sent. Nothing is kept:
 no session, no enqueue, no open connection. The next click of the same user
@@ -46,13 +42,8 @@ class, whatever its visibility, bound or not**. A private internal table of
 ten thousand rows that `main( )` filled for convenience is in every draft
 row from then on, read and deserialized on every click, and written back
 again. The model sent to the browser, by contrast, holds only what is bound
-with `_bind( )`. Two consequences:
-
-- Keep large data out of the instance; making it private is not enough. Select
-  it in the event that needs it, hold a key instead of a result set, or bind the
-  page the user sees and keep the rest in the database.
-- A bound table is in both: in the draft row and in the model that crosses
-  the wire. The cockpit raises a hint at a model over 1 MB.
+with `_bind( )`, so a bound table is in both. What follows for an app is under
+[Keep the Instance Small](/configuration/performance#keep-the-instance-small).
 
 The row is larger than the model it contains: XML carries a tag per field.
 Measure one instance on your system by reading its `DATA` field in a

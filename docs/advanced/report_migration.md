@@ -5,9 +5,10 @@ description: Converting the user interface of a classic ABAP report - selection 
 # Migrating Classic Reports
 
 ::: info Released
-The converter is part of abap-cloud-gui since its release 1.0.0, where it
-was called report2cloud. The `migrate_report` tool is part of the
-[MCP server](/advanced/mcp_server) since its 1.0.0.
+This page describes report2UI5 on the `main` branch of abap-cloud-gui.
+Release 1.0.0 carries an earlier converter with a different scope, named
+report2cloud (`npm run report2cloud`). The `migrate_report` tool is part of
+the [MCP server](/advanced/mcp_server) since its 1.0.0.
 :::
 
 The [abap-cloud-gui](https://github.com/abap2UI5-addons/abap-cloud-gui) add-on

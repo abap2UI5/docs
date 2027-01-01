@@ -27,6 +27,8 @@ The BSP ships one inbound of its own, `z2ui5-display` (semantic object `z2ui5`, 
 - ID: `z2ui5`
 - Parameter: `app_start / Z2UI5_CL_MY_APP`
 
+Maintain the target mapping and its tile in a catalog, with the Launchpad Designer (`/UI2/FLPD_CUST`) or, on newer releases, the Launchpad App Manager (`/UI2/FLPAM`); the application type is *SAPUI5 Fiori App*. Users see the tile once the catalog is assigned to one of their roles in `PFCG`.
+
 ## Launchpad Features
 
 The client API gives an app access to the Launchpad context. The working samples at the end of this page show each feature in a runnable class.

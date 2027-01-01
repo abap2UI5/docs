@@ -29,8 +29,8 @@ reports each of them:
 | Phase | What happens | What makes it expensive | Monitor field |
 | --- | --- | --- | --- |
 | load | the request is parsed, the draft row is read and the app instance deserialized from it | a large instance: every attribute is in the draft | `ms_load` |
-| main | your `main( )` runs | your code - a `SELECT` per click, a loop over a large table | `ms_main` |
-| render | the view and the model are serialized, the new draft row is written | a large view sent again, a large bound model, a large instance | `ms_render` |
+| main | your `main( )` runs, including a hop to another app in the same roundtrip | your code - a `SELECT` per click, a loop over a large table | `ms_main` |
+| render | the view and the model are serialized, the new draft row is written and committed | a large view sent again, a large bound model, a large instance | `ms_render` |
 
 Between the phases the framework keeps the model small on the wire, in both
 directions:

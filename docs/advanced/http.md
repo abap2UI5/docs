@@ -35,14 +35,16 @@ source system exposes one ordinary abap2UI5 endpoint.
 
 Requirements, from the add-on's README:
 
-- Standard ABAP 7.50 or higher on both systems.
-- abap2UI5 on both systems. The **consumer** needs a release newer than
-  1.146.0: the connector forwards the query string through a utility that
-  learned it after that release. The **source** needs 1.143.0 or newer, the
+- Standard ABAP 7.50 or higher on both systems. NetWeaver 7.02 to 7.40 takes
+  the branch `702`, together with abap2UI5 from its `702` branch.
+- abap2UI5 on both systems. The **consumer** needs 1.147.0 or newer: the
+  connector forwards the raw query string, which `z2ui5_cl_ui5_util_http`
+  hands out since that release. The **source** needs 1.143.0 or newer, the
   first release with `z2ui5_cl_ui5_http_handler`.
 - On the consumer system an SM59 destination of type G or H to the source
-  system, with path prefix `/sap/bc/z2ui5_http_srv/` and logon data
-  maintained.
+  system, with path prefix `/sap/bc/z2ui5_http_srv/` and a logon that
+  propagates the calling user - see
+  [Who authenticates whom](#who-authenticates-whom).
 
 Steps, with abapGit:
 
@@ -61,22 +63,24 @@ Then open `.../sap/bc/z2ui5_http` of the **consumer system** in the browser.
 ## Who authenticates whom
 
 The browser authenticates against the consumer system's ICF node
-`/sap/bc/z2ui5_http`, like on any abap2UI5 installation. The source system's
-node `/sap/bc/z2ui5_http_srv` is called by the consumer system and authenticates
-whatever the SM59 destination carries. The README names one setup: logon data
-maintained on the destination. With it, every app on the source system runs
-under that destination user, whoever is in front of the browser. The README does
-not describe user propagation, for instance an assertion ticket or a certificate
-for the current user, so whether the browser user reaches the source system
-depends on your destination setup. Check in SM59 which logon the destination
-uses, and what `sy-uname` holds in an app on the source system. Authorization
-checks in the apps run on the source system against that user. The source node
-is an abap2UI5 endpoint in its own right — secure it like the one on the
-consumer system, see [Security](/configuration/security).
+`/sap/bc/z2ui5_http`, like on any abap2UI5 installation. The apps run on the
+source system as the user the destination logs on with, and their
+authorization checks run against that user.
 
-Headers and the consumer's path are not forwarded. A request header an app reads
-through the user exit on the source system does not arrive. The exit sees the
-path of the source node.
+Configure the destination to log on as the calling user: in `SM59`
+*Logon & Security*, logon with an SAP assertion ticket (*Send SAP Logon
+Ticket* / current user, with the two systems trusting each other in
+`STRUSTSSO2`), or principal propagation / SSO where the landscape provides it.
+
+::: warning Never a fixed technical user
+With user and password maintained in the destination, every browser user runs
+every app as that one user: its authorizations apply to everyone, `sy-uname`
+is the same for all, and abap2UI5 binds an app draft to the user who created
+it - with one user for all, any user can resume another user's draft.
+:::
+
+The source node is an abap2UI5 endpoint in its own right — secure it like the
+one on the consumer system, see [Security](/configuration/security).
 
 ## Limitations
 
@@ -86,7 +90,21 @@ path of the source node.
   frontend uses to address that session. Apps that keep their state in the draft
   table — the default — work unchanged.
 - **Method, body, query string and status travel — headers and the consumer's
-  path do not.**
+  path do not.** A request header an app reads through the user exit on the
+  source system does not arrive, and the exit sees the path of the source
+  node.
+- **Response headers are the consumer's own.** Security headers a user exit
+  adds on the source system do not reach the browser; change them in
+  `Z2UI5_CL_HTTP_CON_HANDLER` (`get_security_headers`) as well.
+
+## Troubleshooting
+
+| Response | Cause |
+| --- | --- |
+| `HTTP_CONNECTOR_ERROR - the source system could not be reached`, status 502 | The call failed before the source system answered: destination missing or not authorized, host unreachable. Run the connection test in `SM59` and read the ICM trace (`SMICM`) of the consumer system. |
+| `HTTP_CONNECTOR_ERROR - the source system did not answer in time …`, status 504 | The call reached the source system and timed out. The app's event may have run and committed there: check the data before the user repeats a posting. The wait is the ICM default (`PROCTIMEOUT` of `icm/server_port_<n>`) or the timeout of the destination. |
+| `HTTP_CONNECTOR_ERROR - the source system answered without a status code`, status 502 | A response came back without a status line. Check what answers on the URL or path prefix of the destination, and the ICM trace of the consumer system. |
+| `CSRF validation failed - cross-origin POST rejected`, status 403 | The abap2UI5 CSRF check runs on the consumer node: the `Origin` or `Referer` of the POST does not match its host, typically behind a reverse proxy or web dispatcher that rewrites the host. See `c_check_csrf` in `Z2UI5_CL_HTTP_CON_HANDLER`. |
 
 ## Next Steps
 

@@ -123,7 +123,7 @@ Fiori elements app with `fullWidth` in its manifest:
 ```abap
 client->follow_up_action(
     val   = client->cs_event-set_app_full_width
-    t_arg = VALUE #( ( abap_true ) ) ).
+    t_arg = VALUE #( ( `X` ) ) ).
 ```
 
 An empty argument, or none, brings the letterbox back. Outside the launchpad

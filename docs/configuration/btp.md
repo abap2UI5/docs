@@ -7,7 +7,7 @@ description: Run abap2UI5 apps in SAP Build Work Zone and other BTP services thr
 Embed your abap2UI5 apps into BTP services like SAP Build Work Zone. The integration follows the usual BTP pattern for on-premise or cloud ABAP backends:
 
 1. **Destination** — a BTP destination points to the HTTP service of the ABAP system that runs your abap2UI5 apps.
-2. **Connector app** — a small standalone UI5 app from the [abap2UI5-addons](https://github.com/abap2UI5-addons) organization is deployed to BTP. It renders the abap2UI5 frontend and forwards every request through the destination to your ABAP backend.
+2. **Connector app** — a small standalone UI5 app is deployed to BTP. It renders the abap2UI5 frontend and forwards every request through the destination to your ABAP backend. Such an app is one view with the [embed control](https://github.com/abap2UI5-addons/embed-ui5-control) (`@abap2ui5/embed-control` on npm); the framework's own minimal app, [`app_source/`](https://github.com/abap2UI5/abap2UI5/tree/main/app_source), is the template.
 3. **Work Zone content** — the connector app is added as content in SAP Build Work Zone and assigned to a page/role. Which abap2UI5 app a tile starts is controlled via the `app_start` parameter, so one deployed connector serves any number of app tiles.
 
 All app logic stays in ABAP — nothing app-specific is deployed to BTP.
@@ -44,11 +44,19 @@ SAP Build Work Zone needs these additional properties to route requests correctl
 ### Work Zone Setup
 
 1. Subscribe to **SAP Build Work Zone** (standard edition is sufficient) in your subaccount and open the **Site Manager**.
-2. Deploy the connector app from the [abap2UI5-addons](https://github.com/abap2UI5-addons) organization to your subaccount's HTML5 application repository.
+2. Deploy the connector app to your subaccount's HTML5 application repository.
 3. In the **Content Manager**, add the deployed app, assign it to a group and to the `Everyone` role (or your own role), and add it to a site page.
 4. Pass the abap2UI5 app class to start via the `app_start` parameter in the tile/target configuration — one deployment, one tile per app class.
 
 After that, the tile opens your abap2UI5 app inside the Work Zone shell; the same content is also picked up by [SAP Mobile Start](/configuration/mobile_start).
+
+### As a Card
+
+Instead of a tile, an app can sit on a Work Zone page as a UI Integration Card. The [embed control's repository](https://github.com/abap2UI5-addons/embed-ui5-control/tree/standard/card) ships one on its branch `standard`: the app class is a card parameter, the backend a card destination. It needs abap2UI5 1.146.0 or later; its README has the steps.
+
+### The Origin Check
+
+abap2UI5 refuses a POST whose `Origin` names another host than its own (403, `CSRF validation failed`). Behind Work Zone the browser's `Origin` is Work Zone's. abap2UI5 accepts it when the proxy passes Work Zone's host in `X-Forwarded-Host`; where it does not, decide in the [user exit](/advanced/extensibility/user_exits) with `check_trust_forwarded_host` and `check_csrf_active` in `set_config_http_post`.
 
 ### Custom Controls
 

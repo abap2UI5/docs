@@ -18,7 +18,7 @@ ENDMETHOD.
 Without an override, abap2UI5 uses the OpenUI5 cache-buster URL: the latest OpenUI5 build. For production, see [Pinning a Version](#pinning-a-version).
 
 ::: warning ABAP Cloud
-ABAP Cloud sends a Content Security Policy header of its own with every HTTP service, and the browser enforces it next to the one abap2UI5 writes. Its `script-src` trusts the SAP hosts only, so the OpenUI5 CDN is refused there. In ABAP Cloud the default is therefore `https://ui5.sap.com/resources/sap-ui-cachebuster/sap-ui-core.js` — SAPUI5 latest. To bootstrap from another host, set it in the exit **and** add it to the trusted sites of the system (app `Maintain Protection Allowlists`, tab *Content Security Policy*).
+In ABAP Cloud the default is `https://ui5.sap.com/resources/sap-ui-cachebuster/sap-ui-core.js` — SAPUI5 latest: the platform's own Content Security Policy refuses the OpenUI5 CDN. Why, and how to allow another host, is on [ABAP Cloud](/configuration/abap_cloud#the-ui5-bootstrap).
 :::
 
 ## Common Sources
