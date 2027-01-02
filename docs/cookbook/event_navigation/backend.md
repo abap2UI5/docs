@@ -176,7 +176,8 @@ or at once when the user clicks again while one is running. An app needs no
 code for it. `check_no_busy` keeps it down for one event.
 
 For a wait that spans several roundtrips, such as polling a job with a
-[timer](/cookbook/browser_interaction/timer), the app shows and hides it:
+[timer](/cookbook/browser_interaction/timer), the app shows it itself,
+in every response:
 
 ```abap
 client->follow_up_action( val   = client->cs_event-control_global
@@ -186,7 +187,9 @@ client->follow_up_action( val   = client->cs_event-control_global
                           t_arg = VALUE #( ( `BUSY_INDICATOR` ) ( `hide` ) ) ).
 ```
 
-It blocks the whole screen until the app hides it, so the user cannot end it.
+It blocks the whole screen, and the framework takes it down at the end of every
+roundtrip. Send `show` again in every response while the wait goes on, each
+timer tick included.
 
 ## A Control in Another View Slot
 

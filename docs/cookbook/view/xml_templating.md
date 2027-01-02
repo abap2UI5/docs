@@ -354,7 +354,7 @@ ENDIF.
 **A templated nested view** keeps the templated part separate from the main view, as in `Z2UI5_CL_SMP_APP_176`:
 
 ```abap
-" Main view: built once, stays on screen
+" Main view: holds the container for the nested view
 DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
     )->ele( n = `View` ns = `mvc`
         )->a( n = `xmlns`     v = `sap.m`

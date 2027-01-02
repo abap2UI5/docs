@@ -133,7 +133,7 @@ SELECT FROM sflight AS f
 
 ## Change Data
 
-Issue `INSERT`, `UPDATE`, `DELETE`, and `MODIFY` from event handlers and end the transaction explicitly, with `COMMIT WORK` or `ROLLBACK WORK`. Do not leave it open: abap2UI5 runs a `ROLLBACK WORK` after `main( )`, so a change without a commit is lost.
+Issue `INSERT`, `UPDATE`, `DELETE`, and `MODIFY` from event handlers and end the transaction explicitly, with `COMMIT WORK` or `ROLLBACK WORK`. Do not leave it open: abap2UI5 runs a `ROLLBACK WORK` after `main( )`, except in a [stateful](/cookbook/expert_more/statefulness) app, so a change without a commit is lost.
 ```abap
 ELSEIF client->check_on_event( `SAVE` ).
 

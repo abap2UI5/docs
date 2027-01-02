@@ -86,9 +86,9 @@ point `abap2ui5.mcp.reposRoot` at the folder that holds them.
 
 It adds a second server of its own for your configured **systems**. An agent
 can list them, search app classes over ADT and get the app rendered on the real
-system as a screenshot. Once you allow it in your settings, it can also push
-and activate a class. Every credential prompt stays a VS Code dialog that the
-agent never sees.
+system as a screenshot. With the release after 0.33.0, and once you allow it in
+your settings, it can also push and activate a class. Every credential prompt
+stays a VS Code dialog that the agent never sees.
 
 ## Let it operate the app
 

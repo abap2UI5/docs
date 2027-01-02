@@ -102,7 +102,7 @@ When a tile does not open, first check that the three nodes from [Installation](
 ### Manual Deployment
 If clearing caches doesn't fix it, push the frontend app manually:
 
-1. Build the app the BSP is written from: the folder `app_source` of abap2UI5, with `npm install` and `npm run build`. Its `dist` folder is what to push. If `npm install` finds no matching version of `@abap2ui5/embed-control`, see the note on [S/4 Public Cloud](/configuration/s4_public_cloud#_4-deploy-the-ui5-app-optional).
+1. Build the app the BSP is written from: the folder `app_source` of abap2UI5, with `npm install` and `npm run build`. Its `dist` folder is what to push. If `npm install` finds no matching version of `@abap2ui5/embed-control`, see the note on [S/4 Public Cloud](/configuration/s4_public_cloud#_4-deploy-the-ui5-app-optional) and use the folder `app_source` in place of `app`.
 
 2. Use the SAP program `/UI5/UI5_REPOSITORY_LOAD` to push the app to the server, as `Z2UI5`.
 <img width="942" height="858" alt="UI5 Repository Load program for manual frontend deployment" src="https://github.com/user-attachments/assets/2eac29f4-596e-4bab-8a17-7a8f86630b95">

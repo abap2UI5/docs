@@ -106,7 +106,7 @@ COMMIT ENTITIES RESPONSE OF z2ui5_r_smps_trv
   REPORTED DATA(s_reported_commit).
 ```
 
-When the COMMIT is refused as well, call `ROLLBACK ENTITIES` and show the
+When the COMMIT is refused, also call `ROLLBACK ENTITIES` and show the
 messages of `s_reported_commit`.
 
 Why this order and not check first, then update:

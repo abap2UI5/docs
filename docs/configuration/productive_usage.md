@@ -46,10 +46,10 @@ Why each row matters:
 - **Row 6.** The security policy supports the latest release only.
 
 With the [Admin Cockpit](/configuration/monitoring#admin-cockpit) installed, its
-security traffic light shows rows 2, 3 and 5. Row 3 has to be green. Row 2 is an
-information for any CDN and row 5 for a trusted `X-Forwarded-Host`, which is
-right behind a proxy. Row 4 it does not check: the policy entries are green with
-the `<meta>` tag alone.
+security traffic light shows rows 2, 3 and 5. Row 3 has to be green. Row 2 shows
+as "information" for any CDN, and so does row 5 for a trusted
+`X-Forwarded-Host`, which is right behind a proxy. Row 4 it does not check: the
+policy entries are green with the `<meta>` tag alone.
 
 ### A Production User Exit
 

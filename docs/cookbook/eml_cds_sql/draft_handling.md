@@ -59,13 +59,14 @@ A draft app is built from four EML operations. The [full edit screen](/cookbook/
 The snippets leave out the check that belongs between `MODIFY ENTITIES` and `COMMIT ENTITIES`: when `failed` is filled, call `ROLLBACK ENTITIES` and show `reported` instead of committing. See [Failure Handling](/cookbook/eml_cds_sql/eml#failure-handling).
 
 ### 1. Open a Draft — `Edit`
-Open a draft for an existing active record. This takes the lock. When the record already has a draft, `Edit` fails; continue that one with `Resume`, which takes the same key:
+Open a draft for an existing active record. This takes the lock. With `%param-preserve_changes = abap_true`, `Edit` fails when the record already has a draft; without it, that draft is overwritten. Continue an existing draft with `Resume`, which takes the same key:
 ```abap
 MODIFY ENTITIES OF i_banktp
        ENTITY Bank
        EXECUTE Edit
-       FROM VALUE #( ( %key-BankCountry    = `DE`
-                       %key-BankInternalID = `50070010` ) )
+       FROM VALUE #( ( %key-BankCountry        = `DE`
+                       %key-BankInternalID     = `50070010`
+                       %param-preserve_changes = abap_true ) )
        FAILED   DATA(failed)
        REPORTED DATA(reported).
 
@@ -159,8 +160,9 @@ CLASS zcl_sample_draft_min IMPLEMENTATION.
     IF client->check_on_navigated( ).
       " 1. Open a draft - or resume the one that is still there
       MODIFY ENTITIES OF i_banktp ENTITY Bank EXECUTE Edit
-        FROM VALUE #( ( %key-BankCountry    = bank_country
-                        %key-BankInternalID = bank_internal_id ) )
+        FROM VALUE #( ( %key-BankCountry        = bank_country
+                        %key-BankInternalID     = bank_internal_id
+                        %param-preserve_changes = abap_true ) )
         FAILED failed REPORTED reported.
       IF failed IS NOT INITIAL.
         ROLLBACK ENTITIES.

@@ -232,9 +232,9 @@ The tab shows whatever the SAP system answers, including its sign-in:
 - **The session cookie has to be allowed in a frame.** The tab is a frame inside
   a Teams page, so the SAP session cookie is a third-party cookie there,
   wherever the wrapper page lives. A browser sends it only with
-  `SameSite=None; Secure`; how the ABAP side sets them depends on the kernel,
-  see SAP Notes 2893546 and 2887651. With a sign-in window they must not be
-  `Partitioned`, or the frame does not get the cookies of the window. A browser
+  `SameSite=None; Secure`; how the ABAP side sets it depends on the kernel,
+  see SAP Notes 2893546 and 2887651. With a sign-in window it must not be
+  `Partitioned`, or the frame does not get the cookie of the window. A browser
   that blocks third-party cookies altogether loses the session.
 
 Which cookie rules apply depends on the client: the Teams desktop client on

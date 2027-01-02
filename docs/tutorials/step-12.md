@@ -347,7 +347,8 @@ Run them in ADT with `Ctrl+Shift+F10`. Three tests, three entry points:
 With the `SELECT` and the `UPDATE` of
 [Step 11](/tutorials/step-11#make-the-data-real) in place, all three tests need
 a test double for the database table: all three call `data_read`, and the last
-one would change and commit real data. The same holds for the
+one would change and commit real data. If you typed the dates as `d` there,
+write them as `20260801` in these tests. The same holds for the
 [roundtrip test](#testing-the-roundtrip) below.
 
 ## Why This Worked

@@ -146,10 +146,10 @@ METHOD on_event_save.
     RETURN.
   ENDIF.
 
-  " 3. write, commit, then release the lock
+  " 3. write, commit, read the new timestamp, then release the lock
   " ...write and COMMIT WORK...
-  CALL FUNCTION 'DEQUEUE_EVVBAKE' EXPORTING vbeln = vbeln.
   data_read( ).   " the new timestamp, or the next save is rejected
+  CALL FUNCTION 'DEQUEUE_EVVBAKE' EXPORTING vbeln = vbeln.
 
 ENDMETHOD.
 ```

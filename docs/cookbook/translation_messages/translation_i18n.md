@@ -20,9 +20,9 @@ The `sap-language` URL parameter overrides it per start.
 
 The **UI5 frontend** keeps a locale of its own for date and number
 formatting, the calendar and the built-in control texts (*Search*, *Cancel*,
-the month names). Without a setting it follows `sap-language` in the URL, else
-the browser. Fix it with the URL parameter `sap-ui-language` or the bootstrap
-attribute `data-sap-ui-language`.
+the month names). It follows `sap-language` when the URL has it. Without that
+parameter, set it with the URL parameter `sap-ui-language` or the bootstrap
+attribute `data-sap-ui-language`; with none of them, the browser decides.
 
 [Logon Language](/configuration/setup/logon_language) shows how to set both.
 

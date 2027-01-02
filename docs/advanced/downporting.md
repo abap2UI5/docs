@@ -41,6 +41,7 @@ The `702` branch is **generated** from `main` by a GitHub Actions workflow whene
 - inline declarations `DATA(x) = ...` → separate `DATA` statements
 - constructor expressions (`VALUE #( )`, `NEW #( )`, `CONV #( )`) → classic statements
 - `xsdbool( )` → `boolc( )`
+- a method call as a condition, `IF client->check_on_init( ).` → `IF client->check_on_init( ) IS NOT INITIAL.`
 - string templates → concatenation where needed
 
 Compatibility fix-ups follow (e.g. replacing exception types that don't exist on old releases), and the result is committed to the `702` branch. The downported version is therefore feature-identical with `main`, with no manual backport, and the main code line stays on 7.50 syntax.

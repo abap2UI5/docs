@@ -134,7 +134,9 @@ none of them with JavaScript or data transfer code of your own:
 ::: tip **Below ABAP 7.40**
 The system rejects the inline declaration `DATA(view) = …`. Declare the
 variable first, `DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.`, and begin
-the chain with `view = …`. The same goes for every example of this manual:
+the chain with `view = …`. A method call alone is no condition there either:
+write `IF client->check_on_navigated( ) IS NOT INITIAL.`, and the same for
+`check_on_event( )`. The same goes for every example of this manual:
 [Downporting](/advanced/downporting#how-it-works) lists the syntax to rewrite.
 :::
 

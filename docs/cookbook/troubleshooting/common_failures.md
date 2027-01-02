@@ -360,8 +360,8 @@ target.
 An action the browser refuses raises no error and opens no dialog. It is logged
 with its name in front, for example `SCROLL_TO: no control '<id>'` or
 `BINDING_CALL: method '...' not allowed`. The **Log** tab of the
-[Developer Tools](/configuration/debugging) shows the same lines. Only a URL on
-another origin also opens a message box.
+[Developer Tools](/configuration/debugging) shows the same lines. Only a
+refused URL also opens a message box.
 
 ---
 
