@@ -34,4 +34,4 @@ to match the project standards.
 ## abapmerge and abap2UI5-local
 
 The [abapmerge](https://github.com/larshp/abapmerge) tool merges ABAP
-includes into a single file. The [abap2UI5-local](https://github.com/abap2UI5/abap2UI5-local) build uses it to bundle all framework classes into one HTTP handler class. The build has a database table of its own, `z2ui5_t_99`, separate from the `z2ui5_t_01` of a normal installation. The result is a self-contained copy of abap2UI5 that runs next to any other abap2UI5 installation on the same system. Use it for a demo, a workshop, or an app that has to carry its own framework version. The repository has the details.
+includes into a single file. The [abap2UI5-local](https://github.com/abap2UI5/abap2UI5-local) build uses it to bundle all framework classes into one HTTP handler class. The build has a database table of its own, `z2ui5_t_99`, separate from the `z2ui5_t_01` of a normal installation. So it runs next to any other abap2UI5 installation on the same system. Use it for a demo, a workshop, or an app that has to carry its own framework version.

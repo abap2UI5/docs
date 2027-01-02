@@ -161,7 +161,8 @@ The class `ZCL_SAMPLE_LOCK_2`, explained under [2. Lock at Save](/cookbook/exper
 *
 * When to use this:
 *   - Quick edits with low chance of two users hitting the same record
-*   - Default starting point for most stateless editing apps
+*   - Add the check of Scenario 3 (see Scenario 4) to catch a save made
+*     since the read
 
 CLASS zcl_sample_lock_2 DEFINITION PUBLIC.
 
@@ -548,13 +549,14 @@ CLASS zcl_sample_lock_4 IMPLEMENTATION.
     "  WHERE vbeln = @vbeln.
     "COMMIT WORK.
 
+    data_read( ).
+
     CALL FUNCTION 'DEQUEUE_EVVBAKE'
       EXPORTING
         mode_vbak = `E`
         mandt     = sy-mandt
         vbeln     = vbeln.
 
-    data_read( ).
     client->message_toast_display( `Saved.` ).
 
   ENDMETHOD.

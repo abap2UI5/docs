@@ -40,13 +40,12 @@ ENDCLASS.
 Implement both methods, even when one stays empty. `cs_config` arrives filled
 with the defaults of the shipped class
 [`z2ui5_cl_ui5_user_exit`](https://github.com/abap2UI5/abap2UI5/blob/main/src/01/04/z2ui5_cl_ui5_user_exit.clas.abap),
-so set only the fields you want to change. A class with the settings a
-productive system needs is on
-[Go-Live Checklist](/configuration/productive_usage#a-production-user-exit).
+so set only the fields you want to change. The
+[Go-Live Checklist](/configuration/productive_usage#a-production-user-exit) has
+a class with the settings a productive system needs.
 
-Only one exit can be active. When more than one class implements the
-interface, the lookup sorts them by name and takes the first, so a second
-class whose name sorts first silently replaces the active one.
+Only one exit is active. When more than one class implements the interface, the
+first by name is taken, without a message.
 
 ## The two methods
 
@@ -55,9 +54,9 @@ class whose name sorts first silently replaces the active one.
 | `set_config_http_get` | for the page (GET), and for every other response to read its `t_security_header` | the page: UI5 source and theme, the Content-Security-Policy, CSS, extra bootstrap attributes; and the response headers |
 | `set_config_http_post` | on every POST and HEAD, before any app code runs | the roundtrip: the CSRF check, the monitor, the lifetime of the drafts, how much of an exception the browser sees |
 
-Each runs once per request, and again when it raised. So keep both cheap, and do
-not keep state or write to the database in them. An answer is never kept beyond
-its request: a switch the exit flips takes effect on the next roundtrip.
+Each runs once per request, and again when it raised. Keep both cheap, without
+state and without database writes. A switch the exit flips takes effect on the
+next roundtrip.
 
 The page settings of `set_config_http_get` reach only the page the endpoint
 generates: a launchpad, the BSP `Z2UI5` and a page that embeds abap2UI5 bring
@@ -85,6 +84,27 @@ What an error in the exit does:
   for another — not as the authority on which app runs.
 - `t_params` — every URL parameter of the request as name/value pairs.
 
+The context carries no HTTP headers and no IP address. An app that needs them
+gets them from your own [handler class](/get_started/quickstart): keep the
+server object in a public static attribute
+(`CLASS-DATA go_server TYPE REF TO if_http_server`) and set it **before**
+`run( )`:
+
+```abap
+METHOD if_http_extension~handle_request.
+
+  go_server = server.
+  z2ui5_cl_ui5_http_handler=>run( server ).
+
+ENDMETHOD.
+```
+
+The app reads
+``zcl_my_handler=>go_server->request->get_header_field( `~remote_addr` )``.
+Check first that `go_server` is bound: it is empty when the app runs through
+another node. Behind a proxy the address is the one of the proxy. On ABAP Cloud,
+keep the request object of your HTTP service the same way.
+
 ## What the fields control
 
 The reference below lists every field with its type and default. Fields
@@ -95,36 +115,36 @@ another page explains link there:
   [UI5 source](/configuration/setup/ui5_bootstrapping),
   the [theme](/configuration/setup/theme),
   [bootstrap attributes](/configuration/setup/bootstrap_attributes) and
-  [CSS](/configuration/setup/style_css).
+  [CSS](/configuration/setup/style_css). On ABAP Cloud the default of `src` is
+  `https://ui5.sap.com/resources/sap-ui-cachebuster/sap-ui-core.js`, not the
+  OpenUI5 address of the table below.
 - `content_security_policy`, `t_security_header`, `check_csrf_active`,
   `check_trust_forwarded_host` — [Security](/configuration/security): the
-  CSP meta tag and how to edit one directive of it rather than replace the
-  tag, the response headers, and the CSRF check with its two switches. Both
-  switches default to `abap_true`; an installation that is not behind a
-  proxy makes the check stricter by setting `check_trust_forwarded_host` to
-  `abap_false`, and only an endpoint that must accept cross-origin POSTs
-  sets `check_csrf_active` to `abap_false`.
+  CSP meta tag and how to edit one directive of it, the response headers, and
+  the CSRF check. Both switches default to `abap_true`. Set
+  `check_trust_forwarded_host` to `abap_false` when the installation is not
+  behind a proxy; set `check_csrf_active` to `abap_false` only for an endpoint
+  that must accept cross-origin POSTs.
 - `check_hide_error_details` — off by default: an exception nobody catches is
   answered with a 500 whose body carries the whole exception chain, class
   names and source positions included. A production system sets it to
   `abap_true`: the browser gets a bare `Internal Server Error`, and from
   1.153.0 on the developer tools stay closed as well; see
   [Exception](/cookbook/event_navigation/exception).
-- `check_monitor_active` — off by default, and the framework never sets it: the
-  roundtrip monitor `z2ui5_if_ui5_monitor` is only called when the exit sets it
-  to `abap_true`. The monitor is a second interface found the same way as the
-  exit. Unlike the exit, its errors are ignored: a monitor that raises loses its
-  log entry and never stops the app. Available from abap2UI5 1.147.0 on; see
-  [Monitoring](/configuration/monitoring).
+- `check_monitor_active` — off by default: the roundtrip monitor, a class that
+  implements `z2ui5_if_ui5_monitor`, is called only when the exit sets this to
+  `abap_true`. It is found the same way as the exit. A monitor that raises loses
+  its log entry and does not stop the app. Available from abap2UI5 1.147.0 on;
+  see [Monitoring](/configuration/monitoring).
 - `draft_exp_time_in_hours` — how long the backend keeps a draft before the
   cleanup, which runs on every app start, deletes it. The default is 4 hours. A
   value of 0 or less falls back to it, and a value above 87600 (ten years) is
   capped there.
 - `draft_keep_per_chain` — how many drafts of one app's chain of roundtrips
-  survive each save. The default is 2; values from 2 to 50 are taken as they
-  are, 1 is raised to 2, a value above 50 is capped at 50, and 0 or less
-  switches the pruning off, so every draft stays until it expires. What is never
-  pruned, and what the setting does to the size of the table, is on
+  survive each save. The default is 2, the range 2 to 50: 1 is raised to 2, a
+  value above 50 is capped. 0 or less switches the pruning off, so every draft
+  stays until it expires. What is never pruned, and what the setting does to the
+  size of the table, is on
   [Sizing](/configuration/sizing#draft-table-growth). Available from abap2UI5
   1.151.0 on.
 

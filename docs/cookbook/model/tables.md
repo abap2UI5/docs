@@ -15,9 +15,8 @@ description: Tables in abap2UI5 - binding an internal table to a UI5 table, edit
 ---
 # Tables
 
-An internal table becomes a UI5 table in two steps: bind the table to the
-`items` of the control, and describe **one** row. UI5 repeats that row for
-every line of the internal table.
+To show an internal table, bind it to the `items` of a UI5 table and describe
+**one** row. UI5 repeats that row for every line of the internal table.
 
 | I want to… | Section |
 | --- | --- |
@@ -27,9 +26,14 @@ every line of the internal table.
 | color rows by status | [Status Colors](#status-colors) |
 | know which row was clicked | [Which Row Was Clicked](#which-row-was-clicked) |
 | know which cell was changed | [Events on Cell Level](#events-on-cell-level) |
-| let the user select rows, add and delete rows | [Selection](#selection) |
+| let the user select rows | [Selection](#selection) |
+| add and delete rows | [Adding and Deleting Rows](#adding-and-deleting-rows) |
+| show a field of a nested structure | [Nested Structures](#nested-structures) |
 | sort or filter | [Sorting and Filtering](#sorting-and-filtering) |
 | group rows | [Grouping Rows](#grouping-rows) |
+| show a total | [Totals Row](#totals-row) |
+| let the user hide columns | [Hiding Columns](#hiding-columns) |
+| make a table fit a phone | [Narrow Screens](#narrow-screens) |
 | let the user reorder rows | [Reordering Rows by Drag and Drop](#reordering-rows-by-drag-and-drop) |
 | keep the user's filters over a rebuild | [Keeping Column Filters and Sort Order](#keeping-column-filters-and-sort-order) |
 | let the user copy rows with `Ctrl+C` | [Copying to the Clipboard](#copying-to-the-clipboard) |
@@ -37,7 +41,7 @@ every line of the internal table.
 | show a table too large to send whole | [Paging in the App](#paging-in-the-app) |
 
 ## Basic Table
-A simple table bound to a UI5 control:
+A `sap.m.Table` with three columns:
 ```abap
 CLASS zcl_sample_table DEFINITION PUBLIC.
 
@@ -113,23 +117,19 @@ CLASS zcl_sample_table IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Three lines carry the table:
-
 - ``)->a( n = `items` v = client->_bind( mt_itab )`` binds the internal table.
-  `items` is the *aggregation* of the table, UI5's word for the list of
-  children a control holds.
-- The `ColumnListItem` under `items` is the *template*: the one row that UI5
-  copies for every line of `mt_itab`.
-- `{COUNT}` inside the template is a path **relative to the row**. It reads
-  the component `count` of the line this copy stands for. The name is the
-  ABAP component name in upper case, in braces.
+  `items` is an *aggregation*: a list of child controls.
+- The `ColumnListItem` under `items` is the *template*: UI5 copies it for every
+  line of `mt_itab`.
+- `{COUNT}` inside the template is a path **relative to the row**: the name of
+  the ABAP component in upper case, in braces.
 
 ![An internal table attribute is bound with _bind( ), becomes the items of the Table control, and one ColumnListItem template is repeated per row with paths like {COUNT} relative to the row; typed cells and ticked rows come back into the same table](/cookbook/model/table-binding.svg)
 
 ## Editable
 
-To make the cells editable, put an input control into the row template
-instead of a `Text`. Only the three cells of the example above change:
+Put an input control into the row template instead of a `Text`. Only the three
+cells of the example above change:
 
 ```abap
 )->ele( `cells`
@@ -141,7 +141,7 @@ instead of a `Text`. Only the three cells of the example above change:
         )->a( n = `value` v = `{DESCR}` ).
 ```
 
-The table binding stays the same `_bind( mt_itab )`.
+The next event finds the edited values in `mt_itab`.
 
 A `SORTED` or `HASHED` table can be edited as well, from abap2UI5 1.152.0 on.
 An edit that changes the sort key moves the row to its new place. An edit that
@@ -150,9 +150,8 @@ gives a row the unique key of another one is refused, see
 
 ### Switching Between Display and Edit
 
-Bind `editable` of every cell to **one** public `abap_bool` of the class and
-toggle that. `_bind( )` writes an absolute path, so it also works inside the
-row template:
+Bind `editable` of every cell to **one** public `abap_bool` of the class. Use
+`_bind( )` for it in the row template as well:
 
 ```abap
 " in the toolbar of the table
@@ -166,16 +165,16 @@ row template:
     )->a( n = `editable` v = client->_bind( mv_edit ) )
 ```
 
-The switch happens in the browser, without a roundtrip. When the app has to
-lock the record first, use a `Button` with an event and set `mv_edit` in the
-handler. When only some rows may be edited, bind `editable` to a field of the
-row instead: `{EDITABLE}`.
+- The switch happens in the browser, without a roundtrip.
+- When the app has to lock the record first, use a `Button` with an event and
+  set `mv_edit` in the handler.
+- When only some rows may be edited, bind `editable` to a field of the row:
+  `{EDITABLE}`.
 
 ## Which Row Was Clicked
 
-Send a field of the row with the event. `${COUNT}` in the `arg` of
-`_event( )` is resolved per row in the browser, so the handler receives the
-value of the row the user clicked:
+Send a key field of the row with the event, here `${COUNT}`. The handler
+receives the value of the clicked row:
 
 ```abap
 )->ele( `ColumnListItem`
@@ -188,6 +187,9 @@ value of the row the user clicked:
 ELSEIF client->check_on_event( `ROW_PRESS` ).
   DATA(lv_count) = client->get_event_arg( ).
   READ TABLE mt_itab INTO DATA(ls_row) WITH KEY count = CONV i( lv_count ).
+  IF sy-subrc <> 0.
+    RETURN.
+  ENDIF.
 ```
 
 Two spellings: `{COUNT}` in a property *shows* the field, `${COUNT}` in an
@@ -197,9 +199,9 @@ argument can carry.
 
 ## Status Colors
 
-Compute the state in ABAP as a field of the row: `Error`, `Warning`,
-`Success`, `Information` or `None`. `highlight` of the row draws a colored bar
-at its start, `state` of an `ObjectStatus` colors the text:
+Set a field of the row in ABAP to `Error`, `Warning`, `Success`, `Information`
+or `None`. `highlight` of the row draws a colored bar at its start, `state` of
+an `ObjectStatus` colors the text:
 
 ```abap
 )->ele( `ColumnListItem`
@@ -287,14 +289,13 @@ ENDCLASS.
 
 ## Selection
 
-A row's selection is data like any cell. Bind the item's `selected` property
-to a boolean field of the row and set the table's `mode` to `SingleSelect`,
-`SingleSelectLeft`, `SingleSelectMaster` or `MultiSelect`. The user's
-selection is then written into that field before the next `main( )` runs, so
-the handler reads the internal table and nothing else. In the default mode
-`None` no row can be selected and `selected` is ignored. `selectionChange` is
-the event for reacting to the click itself. A handler that only needs the
-selection when a button is pressed does not need it:
+Bind `selected` of the row template to an `abap_bool` field of the row, and set
+the `mode` of the table to `SingleSelect`, `SingleSelectLeft`,
+`SingleSelectMaster` or `MultiSelect`. In the default mode `None` no row can be
+selected and `selected` is ignored.
+
+Every handler then finds the selection in the internal table. The event
+`selectionChange` is only needed to react to the click itself:
 
 ```abap
 CLASS zcl_sample_table_select DEFINITION PUBLIC.
@@ -396,23 +397,41 @@ CLASS zcl_sample_table_select IMPLEMENTATION.
 ENDCLASS.
 ```
 
+### Selection in a Grid Table
+
+A `sap.ui.table.Table` has no `selected` property per row. There are two ways:
+
+- **A checkbox column**, the simpler one: a column whose template is a
+  `CheckBox` with ``selected = `{SELKZ}` ``, and `selectionMode` `None` on the
+  table. The handler reads the internal table as above, whatever the sort
+  order. Sample `Z2UI5_CL_SMP_APP_070` does this.
+- **The row selector of the table**: send the selected indices with the event of
+  the button. The table needs an `id`, here `grid`:
+
+```abap
+)->a( n = `press` v = client->_event(
+                          val = `READ`
+                          arg = `$controller.slotValue('MAIN','grid','getSelectedIndices')` ) )
+```
+
+`client->get_event_arg( )` returns for example `[0,2]`. The indices count from 0
+in the order **shown**: after the user sorts or filters in the browser they no
+longer match the internal table. Use the checkbox column then.
+
 ### Adding and Deleting Rows
 
-The `ADD` and `DELETE` branches above are the whole recipe: change the
-internal table and return. The framework compares the model before and after
-`main( )` and pushes the difference, so the new row appears and the deleted
-ones go without a `view_display( )`. Sample `Z2UI5_CL_SMP_APP_011` adds an
-edit/display switch the same way: the cells bind `enabled` to a flag of the
-row, and the handler sets the flag.
+The buttons stand in the toolbar of the table, its `headerToolbar`. Change the
+internal table in the handler and return, as the `ADD` and `DELETE` branches
+above do. The view shows the change without a `view_display( )`. Sample
+`Z2UI5_CL_SMP_APP_011` combines this with a switch between display and edit.
 
 ## Growing
 
-A `sap.m.Table` renders every row of its binding at once. For a long table
-set `growing`, and it renders `growingThreshold` rows and loads the next
-batch on *More* — or, inside a `ScrollContainer` with `growingScrollToLoad`,
-when the user scrolls to the end. The data is still sent whole; growing only
-spreads the rendering. Sample `Z2UI5_CL_SMP_APP_006` is ten thousand rows
-with a sticky header:
+With `growing` a `sap.m.Table` renders `growingThreshold` rows and adds the next
+batch when the user presses *More*. Inside a `ScrollContainer` and with
+`growingScrollToLoad`, it adds them when the user scrolls to the end. All rows
+are still sent to the browser at once. Sample `Z2UI5_CL_SMP_APP_006` shows
+10,000 rows with a sticky header:
 
 ```abap
 )->ele( `ScrollContainer`
@@ -426,17 +445,23 @@ with a sticky header:
         )->a( n = `sticky`              v = `ColumnHeaders,HeaderToolbar`
 ```
 
-A `sap.m.Table` without `growing` stops at 100 rows. Raise that limit with
-`cs_event-set_size_limit`, see
+A `sap.m.Table` without `growing` stops at 100 rows, see
 [More than 100 Rows](/cookbook/model/size_limit). A growing table and a
-`sap.ui.table.Table` are not cut there.
+`sap.ui.table.Table` do not.
+
+Two effects on the buttons of the table:
+
+- With `mode` `MultiSelect`, the checkbox in the header selects only the rows
+  loaded so far, so *Delete Selected* leaves the others. For a few hundred rows,
+  leave `growing` out and raise the [size limit](/cookbook/model/size_limit).
+- A row appended at the end stays behind *More*. Insert it at the top:
+  `INSERT VALUE #( ) INTO t_tab INDEX 1.`
 
 ### Paging in the App
 
-A table too large to send whole - thousands of rows from the database - is
-paged by the app. Bind only the rows on screen, read them a page at a time,
-and let a button ask for the next page with an ordinary event. `mt_rows`,
-`mv_total` (`i`) and `mv_more` (`abap_bool`) are public attributes:
+When a table is too large to send as a whole, read one page at a time from the
+database and let a button request the next one. `mt_rows`, `mv_total` (`i`) and
+`mv_more` (`abap_bool`) are public attributes:
 
 ```abap
 )->ele( `Table`
@@ -453,9 +478,8 @@ and let a button ask for the next page with an ordinary event. `mt_rows`,
                 )->a( n = `press`   v = client->_event( `MORE` )
 ```
 
-The handler appends the next page and the framework pushes the new rows. The
-table does not grow by itself, so the handler also raises the limit of 100
-rows:
+The handler appends the next page. It also raises the limit of 100 rows, because
+the table has no `growing`:
 
 ```abap
 ELSEIF client->check_on_event( `MORE` ).
@@ -474,38 +498,45 @@ ELSEIF client->check_on_event( `MORE` ).
 ENDIF.
 ```
 
-`OFFSET` exists from ABAP 7.51 on. When the app starts, read the first page the
-same way, fill `mv_total` with a `SELECT COUNT( * )` and set `mv_more`. A sort
-or a filter is the same again: an event, the first page read in the new order,
-the total counted anew. For fixed pages instead of a growing list, replace the
-rows in the handler and offer *Previous* and *Next*. The browser never holds
-more than the rows the user asked for, and neither does the draft.
+- `OFFSET` exists from ABAP 7.51 on.
+- **Start of the app:** read the first page the same way, fill `mv_total` with a
+  `SELECT COUNT( * )` and set `mv_more`.
+- **Sort or filter:** read the first page again with the new order or condition,
+  and count the total again.
+- **Fixed pages:** replace the rows in the handler instead of appending them,
+  and offer *Previous* and *Next*.
 
 ## Sorting and Filtering
 
-A table can be sorted and filtered in two places: in ABAP, or in the browser.
+| | In the backend | In the browser |
+| --- | --- | --- |
+| Needs a roundtrip | yes | no |
+| Changes the internal table | yes | no |
+| Order kept after a `view_display( )` | yes | no |
+| Finds rows that were not sent | yes, with a new read | no |
 
 ### In the Backend
 
-A sort button is an event. Its branch runs `SORT t_tab BY value`, and the
-sorted table reaches the view with the response. The view is not sent again,
-and the order survives the next roundtrip because it *is* the data
-(`Z2UI5_CL_SMP_APP_006`). A search field works the same way with a `DELETE`
-or a filtered re-read (`Z2UI5_CL_SMP_APP_045`, `Z2UI5_CL_SMP_APP_053`).
-
-For a live search on every keystroke, use `liveChange` with
-`s_ctrl-check_queue_last` and `check_no_busy`.
-[Handling Events in ABAP](/cookbook/event_navigation/backend#the-per-wire-options-s-ctrl)
-explains the two flags and `Z2UI5_CL_SMP_APP_059` shows them.
+- **Sort:** in the branch of the button event, run `SORT t_tab BY value` and
+  return (`Z2UI5_CL_SMP_APP_006`).
+- **Search or filter:** read the table again with the condition, or read it
+  again and `DELETE` the rows that do not match (`Z2UI5_CL_SMP_APP_045`,
+  `Z2UI5_CL_SMP_APP_053`). When the rows exist only in memory, keep all of them
+  in a second, protected table and copy it before the `DELETE`.
+- **Live search on every keystroke:** use `liveChange` with the
+  [event options](/cookbook/event_navigation/backend#the-per-wire-options-s-ctrl)
+  `check_queue_last` and `check_no_busy` (`Z2UI5_CL_SMP_APP_059`).
 
 ### In the Browser
 
 `cs_event-binding_call` applies a filter or a sorter to the table in the
-browser. A UI5 developer knows it as `getBinding( 'items' ).filter( … )`. The
-model data stays untouched. The arguments are positional: id, aggregation,
-method, then the method's own parameters. `filter` takes path, operator,
-value1 and an optional value2; empty values clear the filter. `sort` takes
-path, descending and group as `X` or empty; an empty path clears the sort:
+browser, like `getBinding( 'items' ).filter( … )` in UI5. The table needs an
+`id`. The arguments are positional: id, aggregation, method, then:
+
+| Method | Further arguments | Cleared by |
+| --- | --- | --- |
+| `filter` | path, operator, value1, optional value2 | empty values |
+| `sort` | path, descending (`X` or empty), group (`X` or empty) | an empty path |
 
 ```abap
 " in a SearchField attribute: filters the table in the browser, no roundtrip
@@ -523,15 +554,10 @@ client->follow_up_action( val   = client->cs_event-binding_call
                                            ( `VALUE` ) ( `X` ) ) ).
 ```
 
-The table needs an `id` (`tab` above) for the call to find it. A sort in the
-browser changes only what the user sees: the internal table keeps its order,
-and the next `view_display( )` shows that order again.
-
 ### Grouping Rows
 
-A `sorter` with `group: true` in the `items` binding sorts by a field and
-puts a header row in front of each new value. The path comes from
-`_bind_path( )`, the sorter names the component in upper case:
+A `sorter` with `group: true` in the `items` binding sorts by a field and puts a
+header row in front of each new value:
 
 ```abap
 )->a( n = `items` v = |\{ path: '{ client->_bind_path( mt_rows ) }', sorter: \{ path: 'SUPPLIER', group: true \} \}| )
@@ -541,12 +567,56 @@ It works for every `sap.m` list. For a `sap.ui.table.Table` and for
 subtotals, compute the group rows in ABAP as sample `Z2UI5_CL_SMP_APP_544`
 does.
 
+### Totals Row
+
+Every `Column` has a `footer`. Compute the total in ABAP and bind it there:
+
+```abap
+)->ele( `Column`
+    )->a( n = `hAlign` v = `End`
+    )->tag( `Text`
+        )->a( n = `text` v = `Price`
+    )->ele( `footer`
+        )->tag( `Text`
+            )->a( n = `text` v = client->_bind( mv_total )
+    )->end(
+)->end(
+```
+
+The browser does not recompute it: after a filter or a delete, set the attribute
+again. Add up amounts
+[per currency](/tutorials/everyday/report_export#step-3-show-the-result).
+
+### Hiding Columns
+
+Bind `visible` of each `Column` to a public `abap_bool`:
+
+```abap
+)->ele( `Column`
+    )->a( n = `visible` v = client->_bind( s_cols-price )
+```
+
+To let the user choose, bind the same flags to the `CheckBox`es of a
+[popup](/cookbook/popup_popover/popup). Header, cells and footer disappear
+without a `view_display( )`.
+
+### Narrow Screens
+
+A `sap.m.Table` keeps every column on a phone. Give the less important ones a
+`minScreenWidth`. On a narrower screen, `demandPopin` moves the cell under the
+row, with the title of the column; without it the column is hidden:
+
+```abap
+)->ele( `Column`
+    )->a( n = `minScreenWidth` v = `Tablet`
+    )->a( n = `demandPopin`    b = abap_true
+```
+
 ### Keeping Column Filters and Sort Order
 
-A `sap.ui.table.Table` loses the column filters and the sort order the user
-set when a `view_display( )` rebuilds it. The invisible companion
-`z2ui5:UITableExt` saves both before each roundtrip and applies them again,
-column indicators included, after the rebuild:
+A `sap.ui.table.Table` loses the column filters and the sort order of the user
+when a `view_display( )` builds it again. The invisible control
+`z2ui5:UITableExt` keeps both, including the indicators in the column headers:
 
 ```abap
 page->tag( n = `UITableExt` ns = `z2ui5`
@@ -559,9 +629,8 @@ table. `Z2UI5_CL_SMP_APP_143` is the complete app.
 ## Copying to the Clipboard
 
 The UI5 plugin `sap.m.plugins.CopyProvider` copies the selected rows with
-`Ctrl+C`. It needs UI5 1.110 or later and a page served over HTTPS. The
-function it asks for, `extractData`, ships with the framework from 1.147.0 on.
-Declare the namespaces and the module on the view:
+`Ctrl+C`. It needs UI5 1.110 or later, abap2UI5 1.147.0 or later and a page
+served over HTTPS. Declare the namespaces and the module on the view:
 
 ```abap
 )->a( n = `xmlns:core`    v = `sap.ui.core`
@@ -610,14 +679,12 @@ Its `drop` event sends the two row positions, counted from 0, and `Before` or
 ```
 
 The view declares `xmlns:dnd="sap.ui.core.dnd"`. The handler moves the row in
-the internal table, and the new order reaches the screen with the response.
-`Z2UI5_CL_SMP_APP_459` has the complete handler.
+the internal table, see `Z2UI5_CL_SMP_APP_459`.
 
 ## Events on Cell Level
 
-A cell is a control, so it fires events like any other, and `t_arg` tells the
-handler which row it was. Relative paths work inside the row template:
-`${INDEX}` is a field of the row, and `$source` is the cell that fired.
+A control in a cell fires events like any other. Send a field of the row, here
+`${INDEX}`, so that the handler knows the row:
 
 ```abap
 )->tag( `Input`
@@ -633,11 +700,12 @@ ELSEIF client->check_on_event( `PL_TOTAL_CHANGE` ).
   DATA(lv_value) = client->get_event_arg( 2 ).
 ```
 
-The edited value is already in the internal table at that point, because the
-changed values are sent with the event. So the arguments tell you *where* the
-edit happened; they do not carry it. `Z2UI5_CL_SMP_APP_160` reads five
-arguments from one `sap.ui.table` cell, including the ids of the cell and of
-its row.
+The edited value is already in the internal table when the handler runs. The
+arguments only tell *where* the edit happened. `Z2UI5_CL_SMP_APP_160` also sends
+the ids of the cell (`${$source>/id}`) and of its row.
+
+With `change` in a cell, a click on a button right after typing is lost, see
+[Enter in an Input](/cookbook/event_navigation/backend#enter-in-an-input).
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

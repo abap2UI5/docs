@@ -4,11 +4,11 @@ description: S-RTTI is how abap2UI5 serializes the data references of an app ins
 ---
 # S-RTTI
 
-A public `TYPE REF TO data` attribute of your app keeps its data and its runtime type from one roundtrip to the next, like any typed attribute. You do nothing for it; the S-RTTI copy inside abap2UI5 does it.
+A public `TYPE REF TO data` attribute of your app keeps its data and its runtime type from one roundtrip to the next, like any typed attribute. The S-RTTI copy inside abap2UI5 does it; you do nothing for it.
 
-Between two roundtrips abap2UI5 serializes the whole app instance into a draft row and reads it back for the next `main( )` (see [Life Cycle](/cookbook/event_navigation/life_cycle#check-on-event-fires-once-per-roundtrip)). The standard transformation that does it, `CALL TRANSFORMATION id`, writes an attribute by its declared type. A data reference has none that helps: `TYPE REF TO data` says nothing about the table or structure behind it, and a type created at runtime with `cl_abap_tabledescr=>create( )` exists nowhere a transformation could look it up.
+Between two roundtrips abap2UI5 serializes the whole app instance into a draft row and reads it back for the next `main( )` (see [Life Cycle](/cookbook/event_navigation/life_cycle#check-on-event-fires-once-per-roundtrip)). The standard transformation, `CALL TRANSFORMATION id`, writes an attribute by its declared type. `TYPE REF TO data` says nothing about the table or structure behind it, and a type created at runtime with `cl_abap_tabledescr=>create( )` cannot be looked up.
 
-The framework ships [S-RTTI](https://github.com/sandraros/S-RTTI) for that gap. It wraps the RTTS type description of a data object in a serializable object, so type and data are written together and the data object is rebuilt from both.
+[S-RTTI](https://github.com/sandraros/S-RTTI) closes that gap: it writes the RTTS type description together with the data, and the data object is rebuilt from both.
 
 ## What the Serializer Does
 
@@ -19,7 +19,7 @@ Before the draft is written, `z2ui5_cl_ui5_srv_model_db` walks the public attrib
 3. The reference itself is cleared on the live instance, so the standard transformation that follows sees an initial reference and writes nothing for it.
 4. On the next roundtrip the draft is read, every S-RTTI pair is parsed back, a data object of the described type is created and the attribute is pointed at it again (`main_attri_db_load`). The instance that goes on rendering in the same roundtrip gets its original references back untouched (`main_attri_reattach`).
 
-So a `TYPE REF TO data` attribute survives a roundtrip like any typed one, and `_bind( )` on the table behind it works as on a declared one:
+`_bind( )` on the table behind the reference works as on a declared one:
 
 <!-- playground: no Run button — describe_by_name is a DDIC lookup, and there is no DDIC in the browser -->
 ```abap
@@ -88,7 +88,7 @@ CLASS zcl_sample_srtti IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The table type is rebuilt from the draft on every roundtrip; the app never names it again after the init branch.
+The app names the table type only in the init branch; every later roundtrip rebuilds it from the draft.
 
 ## Limits
 

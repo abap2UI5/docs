@@ -13,27 +13,24 @@ experimental: you install it from a branch, and its API may still change
 before 1.0. Its CHANGELOG says when it does.
 :::
 
-An abap2UI5 app talks to the browser in one JSON request and one JSON response
-per roundtrip: the browser sends what the user typed and the name of the event,
-the backend answers with a view, a model and messages. Any other program can
-take the browser's part.
-
 Four tools — `app_list`, `app_start`, `app_describe` and `app_act` — let an AI
-agent operate **any** abap2UI5 app that way. The agent reads the screen as
-structured data, fills fields by model path or label and fires events by name.
-It needs no browser and no screenshot, and the app needs no second API. An
-agent can do what the app lets a user do on a screen, through the app's own
-`main( )`, and nothing more.
+agent operate an abap2UI5 app. The agent reads the screen as structured data,
+fills fields by model path or label and fires events by name. It needs no
+browser and no screenshot, and the app needs no second API.
+
+The tools take the browser's part in the roundtrip: they send what was typed
+and the name of the event, and get back a view, a model and messages. An agent
+can do what the app lets a user do on a screen, through the app's own `main( )`,
+and nothing more. [What the snapshot cannot see](#what-the-snapshot-cannot-see)
+lists what it cannot operate.
 
 ## Who Reads What
 
-| You are | You want | Read |
-| --- | --- | --- |
-| a developer | an agent that tries out the app you are writing, without a system | [While developing](#while-developing-the-mcp-server) |
-| a developer | the same on real data, from the editor | [On your system from VS Code](#on-your-system-from-vs-code) |
-| an administrator | agents that operate apps for users in the SAP system: installation, policies, security | [In production: the agent add-on](#in-production-the-agent-add-on) |
-| a CAP developer | the same in a CAP project | [The fourth implementation: CAP](#the-fourth-implementation-cap) |
-| anyone who builds a client | the data format, the four tools and their limits | [The snapshot](#what-an-agent-sees-the-snapshot), [The four tools](#the-four-tools), [What the snapshot cannot see](#what-the-snapshot-cannot-see) |
+- **You set an agent up:** pick the place in the table below and read its
+  section.
+- **You build a client:** [the snapshot](#what-an-agent-sees-the-snapshot),
+  [the four tools](#the-four-tools) and
+  [their limits](#what-the-snapshot-cannot-see).
 
 *The agent add-on* on this page is the ABAP add-on in the SAP system; its
 repository is named mcp-app-endpoint.
@@ -42,16 +39,17 @@ repository is named mcp-app-endpoint.
 
 | Where | Runs against | What it is for |
 | --- | --- | --- |
-| [MCP server](#while-developing-the-mcp-server) | the local, transpiled sandbox — no SAP system | developing: does the event branch do what I meant? |
+| [MCP server](#while-developing-the-mcp-server) | the local, transpiled sandbox — no SAP system | trying out the app you are writing |
 | [VS Code extension](#on-your-system-from-vs-code) | your configured system, through the extension's proxy, as you | trying the app on real data from the editor |
 | [Agent add-on](#in-production-the-agent-add-on) | an MCP endpoint inside the SAP system, as the logged-on user | agents operating apps for their users |
 | [cap2UI5](#the-fourth-implementation-cap) | an MCP endpoint inside a CAP server, as the CAP user | agents operating the apps of a CAP project |
 
 ## What an agent sees: the snapshot
 
-Every tool answers with an **agent snapshot**, one JSON document describing
-the current screen. All four implementations produce the same shape (version
-1), derived from the view XML of every open view and its model:
+`app_start`, `app_describe` and `app_act` answer with an **agent snapshot**, one
+JSON document describing the current screen. All four implementations produce
+the same shape (version 1), derived from the view XML of every open view and its
+model:
 
 ```json
 {
@@ -93,11 +91,11 @@ the current screen. All four implementations produce the same shape (version
   `$row:NAME` is the field of the row the action is fired on, `$model:/PATH` a
   value of the model.
 - The ids (`f1`, `a1`, `t1`) are stable within one snapshot only.
-- Additive keys and values arrive within version 1; a client ignores a key it
-  does not know. Only a renamed or removed key, or a changed meaning, raises
-  the version.
-- A popup is modal: while one is open only the popup is described. A popover is
-  not modal, and the page stays described beside it.
+- New keys and values can arrive within version 1, so a client ignores a key it
+  does not know. A renamed or removed key, or a changed meaning, raises the
+  version.
+- While a popup is open, only the popup is described. Beside an open popover,
+  the page stays described.
 
 ## The four tools
 
@@ -108,35 +106,39 @@ the current screen. All four implementations produce the same shape (version
 | `app_describe` | `session`, `max_rows` | the current snapshot, from memory — nothing is sent |
 | `app_act` | `session`, `values`, `event`, `args`, `row`, `max_rows` | the next snapshot |
 
-Only `app`, and `session` for the last two, are required. `max_rows` is the
-number of rows a table shows, 20 by default and at most 200; `rowCount` always
-says how many there are. `row` counts from 0. `session` is always the one from
-the latest answer: an event gives the session a new draft id, and an older one
-is refused.
+Required are `app` for `app_start` and `session` for the last two.
 
-`app_act` fills `values` — keyed by field id, model path or name, or a table
-cell as `"<table>/<row>/<COLUMN>"` — and fires `event`, by name or by action id.
-Selecting a table row is setting its selection field. Without an event the
-values stay **pending**, the way typing does in a browser; with one they go out
-as the same model delta the UI5 frontend would send.
+- `session` is the one from the latest answer. An event gives the session a new
+  draft id, and an older one is refused.
+- `values` are keyed by field id, model path or name, or by table cell as
+  `"<table>/<row>/<COLUMN>"`. To select a table row, set its selection field.
+- `event` is an event name or an action id. Without one the `values` stay
+  **pending**, like typing in a browser; with one they go out as the model delta
+  the UI5 frontend would send.
+- `row` counts from 0.
+- `max_rows` is the number of rows a table shows, 20 by default and at most 200.
+  `rowCount` says how many there are.
 
 **Picking from a selection dialog.** The `confirm` of a `SelectDialog` or a
-`TableSelectDialog` is a row action of its table, and
-`app_act({ event, row })` picks that row the way a click does. It sets the
-row's selection field (in single select it clears the others) and sends that as
-the model delta. It fills the event's parameters `selectedItem`,
-`selectedItems` and `selectedContexts` from the selected rows. The row
-parameters of the ordinary row events are filled the same way, for example
-`listItem` of an `itemPress`, and `rowIndex` and `rowContext` of a grid table's
-`rowSelectionChange`. They are filled for the shapes views write them in
-(`.getBindingContext().getProperty('NAME')`, `.getCells()[0].getText()`, …). A
-parameter the client cannot compute is refused, naming the argument, so the
-agent passes it in `args` instead.
+`TableSelectDialog` is a row action of its table. `app_act({ event, row })`
+picks that row like a click:
+
+- It sets the row's selection field (in single select it clears the others) and
+  sends that as the model delta.
+- It fills the event parameters `selectedItem`, `selectedItems` and
+  `selectedContexts` from the selected rows.
+
+**Row parameters of other events** are filled the same way, for example
+`listItem` of an `itemPress`, or `rowIndex` and `rowContext` of a grid table's
+`rowSelectionChange`. This works for the usual shapes
+(`.getBindingContext().getProperty('NAME')`, `.getCells()[0].getText()`, …). For
+a parameter the client cannot compute, the act is refused with the name of the
+argument, and the agent passes it in `args`.
 
 **Reading a message list.** The items of a `MessagePopover` or a `MessageView`
-are messages of the snapshot. They carry `source` `popover` or `messageview`,
-and their subtitle and description where they have one. They are listed
-whether the popover is open or not.
+are in `messages`, with `source` `popover` or `messageview` and their subtitle
+and description where they have one. They are listed whether the popover is open
+or not.
 
 **Everything is validated against the current screen before anything is
 sent.** A refusal names what is wrong and what *is* allowed, and a refused act
@@ -180,8 +182,7 @@ In the snapshot that dialog is the table `t1` (`control` `sap.m.SelectDialog`,
 `NAME` of the third row as its argument, as the browser does when that row is
 clicked.
 
-The full reference (every derivation rule, the descriptors, the pick and the
-row event parameters, the refusals) is
+The full reference is
 [`docs/agent-snapshot.md`](https://github.com/abap2UI5/mcp-server/blob/6bd3cc3a79e99f8027fb0b62cc968f4161bf1118/docs/agent-snapshot.md)
 in the MCP server's repository, at the commit this page was written against. The
 MCP server, the VS Code extension and cap2UI5 run that repository's own code;
@@ -190,67 +191,57 @@ the agent add-on derives the same snapshot in ABAP.
 ## While developing: the MCP server
 
 The [MCP server](/advanced/mcp_server) runs the four tools against its local
-backend: the framework transpiled to Node, with your deployed apps on top, and
-no SAP system. They need what `run_app` needs: a `build_backend` first (Level 3
-of the setup). `app_list` lists the deployed apps and the framework's own; an
-app deployed after the last build is not listed until the next one.
+backend: the framework transpiled to Node, with your deployed apps on top. They
+need a `build_backend` first, but no browser (Level 3 of
+[the setup](/advanced/mcp_server#setting-it-up)). `app_list` lists the deployed
+apps and the framework's own; an app deployed after the last build is listed
+after the next one.
 
-The tools speak the protocol and answer with data; `interact_app` boots a
-headless browser, drives it with CSS selectors and answers with a picture. Use
-`app_start` and `app_act` to check what an event *does* (the model, the
-messages, the next screen) and `interact_app` for what only a rendered page
-shows.
+`app_start` and `app_act` show what an event *does*: the model, the messages,
+the next screen. For what only a rendered page shows, the server has
+[`interact_app`](/advanced/mcp_server#the-tools).
 
 ## On your system from VS Code
 
-The [VS Code extension](/advanced/vscode#for-ai-agents) adds the same four
-tools to its own MCP server, the one that knows your configured systems. They
-take the same input, answer with the same snapshot and refuse the same things.
-On a real system they **act for real, as you**: an event may save, post or
-delete data.
+The [VS Code extension](/advanced/vscode#for-ai-agents) has the same four tools
+for your configured systems. On a real system they **act for real, as you**: an
+event may save, post or delete data.
 
-- `abap2ui5.agent.enableAppTools` is off by default and can only be switched
-  on in your **User** settings, not in a workspace. While it is off, the tools
-  stay listed and answer with how to switch them on, without contacting the
-  system.
-- Once it is on, every event and the first `app_start` of a class still ask
-  you in a dialog, unless you switch off `abap2ui5.agent.confirmActions`.
-- On a system marked `"role": "production"`, `app_start` and `app_act` are
-  refused.
-- They work on the system *Select System* made active, through the same proxy
-  and credentials as the preview; the requests show in its traffic log. The
-  optional `system` argument must name the active system — the tools never
-  switch, and a session refuses to continue once another system is active.
-- The launch URL has to carry the class as a query parameter
-  (`…/sap/bc/z2ui5?app_start={class}&sap-client=100`).
+They are off until you set `abap2ui5.agent.enableAppTools` in your **User**
+settings; until then they stay listed and answer with how to switch them on.
+[VS Code Extension](/advanced/vscode#operating-an-app-on-the-system) has the
+confirmation dialogs, the form of the launch URL and what is refused on a
+production system. What differs from the sandbox:
+
+- The tools work on the system *Select System* made active, through the same
+  proxy and credentials as the preview. The requests show in its traffic log.
+- The optional `system` argument must name the active system. A session refuses
+  to continue once another system is active.
 - `app_list` is a name search over ADT: `filter` is the start of the class
   name (default `Z`), and it returns at most 50. Whether a class implements
-  `z2ui5_if_app` is not checked. A class in a namespace (`/ns/cl_app`) starts
-  too.
+  `z2ui5_if_app` is not checked.
+- A class in a namespace (`/ns/cl_app`) starts too.
 
 ## In production: the agent add-on
 
 [**abap2UI5-addons/mcp-app-endpoint**](https://github.com/abap2UI5-addons/mcp-app-endpoint)
 puts an MCP endpoint into the SAP system, written in ABAP. Any MCP client that
 connects to a remote server over HTTP calls `/sap/bc/z2ui5_agent`, and the
-endpoint operates the app inside the system as the user who logged on. It needs
-no Node, no browser and no technical user.
+endpoint operates the app inside the system as the user who logged on.
 
 Status: experimental. It was pulled into a 7.5x on-premise system and has not
 yet run in production. Its ABAP Cloud setup is written down but marked *to
 verify on your system*.
 
-It builds on the [headless frontend](#testing-the-roundtrip-in-abap), which
-plays the browser's half of the protocol in ABAP. Every MCP call is one HTTP
-request. Between calls a session lives as the abap2UI5
-[app draft](/get_started/glossary) plus one row that holds what a browser
-would remember: the views of the open layers and the pending values.
+Between two calls a session lives as the abap2UI5
+[app draft](/get_started/glossary) plus one row with what a browser would
+remember: the views of the open layers and the pending values.
 
 ### Installing and enabling it
 
-Install three things, each with abapGit: the framework, then
-[abap2UI5/headless-frontend](https://github.com/abap2UI5/headless-frontend),
-then the add-on from the branch of your platform:
+Install with abapGit, in this order: the framework,
+[abap2UI5/headless-frontend](https://github.com/abap2UI5/headless-frontend), and
+the add-on from the branch of your platform:
 
 - `standard` is for Standard ABAP from 7.50 and brings the ICF node.
 - `cloud` is for ABAP Cloud; there you create an HTTP service and a
@@ -260,11 +251,11 @@ The endpoint is **disabled** after installation. To switch it on:
 
 1. Add the first agent administrator once, as a developer in the system:
    `z2ui5_cl_agent_settings=>admin_add( '<USER>' )`, from a console class or
-   the class test in SE24.
+   the class test in SE24. You add further administrators in the settings app.
 2. Open the settings app `?app_start=z2ui5_cl_agent_app_admin` and switch
    *Agents may operate apps* on. Here you also allow or deny app classes,
    classify events, mark sensitive fields, set the handover page and clean up
-   the audit log, which `?app_start=z2ui5_cl_agent_app_audit` shows.
+   the audit log. `?app_start=z2ui5_cl_agent_app_audit` shows that log.
 3. Activate the ICF node `/sap/bc/z2ui5_agent` in SICF and check its logon
    procedure (on ABAP Cloud: expose the HTTP service).
 4. Opt your apps in — nothing is reachable before that.
@@ -310,14 +301,16 @@ ENDCLASS.
 
 - An empty `describe( )` allows every event.
 - **Every app on the way has to opt in.** When an opted-in app calls another
-  app with `nav_app_call( )`, a popup of the ui-toolkit add-on included, the
-  events of that app are forbidden until it opts in too or an administrator
-  allows its class (a pattern such as `Z2UI5_CL_UTK_POP_*` works).
+  app with `nav_app_call( )`, the events of that app are forbidden until it opts
+  in too or an administrator allows its class. That includes a popup of the
+  ui-toolkit add-on; a pattern such as `Z2UI5_CL_UTK_POP_*` works.
 - Event names may be patterns (`DELETE*`, `*_POST`). The first matching rule
-  decides, and `default_policy` covers the events no rule names.
-- `t_sensitive` lists model paths or names whose values the audit log masks.
-- `describe( )` runs on a fresh instance of the class, never on the running
-  app, so it answers for the class and not for a state of it.
+  decides, and `default_policy` covers the events no rule matches; empty, it
+  allows them.
+- `t_sensitive` lists model paths or names, or patterns such as `*IBAN*`, whose
+  values the audit log masks.
+- `describe( )` runs on a fresh instance of the class, so it cannot answer for
+  a state of the running app.
 - An administrator can allow classes that do not implement the interface, deny
   classes that do, and classify events on top of what the app says; the
   stricter verdict wins.
@@ -333,11 +326,10 @@ ENDCLASS.
 
 **The handover.** When an agent tries a `confirm` event, `app_act` refuses and
 answers with the abap2UI5 URL of the session's draft, such as
-`/sap/bc/z2ui5#/app/ZCL_SALES_ORDER_APP/8F3A…`. The agent passes it on to its
-user, who opens it in the browser: abap2UI5 restores the state the agent
-prepared (same user, same draft), and the human checks it and presses the
-button. Values still pending are listed in the refusal; a dialog that was open
-is not part of the draft, so the app shows its main view.
+`/sap/bc/z2ui5#/app/ZCL_SALES_ORDER_APP/8F3A…`. The agent passes the URL to its
+user, who opens it in the browser, checks the state the agent prepared and
+presses the button. Two things are not in the draft: values still pending, which
+the refusal lists, and an open dialog, so the app shows its main view.
 
 ### Security model
 
@@ -355,14 +347,13 @@ is not part of the draft, so the app shows its main view.
   client's name and version. Users see their own entries, administrators
   everybody's, and the [Admin Cockpit](/configuration/monitoring#agents) sums
   them up per day, app and client.
-- **A web page cannot drive it**: a request with an `Origin` of another host
-  is refused, and only `Content-Type: application/json` is accepted, so the
-  user's single sign-on cookies are of no use to a foreign page.
+- **A foreign web page cannot drive it** with the user's single sign-on
+  cookies: a request with an `Origin` of another host is refused, and only
+  `Content-Type: application/json` is accepted.
 
 ### Connecting a client
 
-The endpoint speaks MCP over HTTP, the transport for remote servers. With
-Claude Code:
+With Claude Code:
 
 ```sh
 claude mcp add --transport http abap2ui5-agent https://host:44300/sap/bc/z2ui5_agent \
@@ -373,16 +364,15 @@ Add `?sap-client=<client>` to the URL when the logon needs it. On ABAP Cloud
 the URL is the one of your HTTP service.
 
 Prefer a token over a password where your system issues one:
-`--header "Authorization: Bearer <token>"`. SAP systems do not implement MCP's
-own authorization discovery, so the credential goes in as a header, not through
-the client's OAuth flow. Then ask the agent to call `app_list`.
+`--header "Authorization: Bearer <token>"`. Pass it as a header, not through the
+client's OAuth flow: SAP systems do not implement MCP's own authorization
+discovery. Then ask the agent to call `app_list`.
 
 ### Limits of the add-on
 
-- **Stateful apps** (`client->set_session_stateful( )`) cannot be operated:
-  a stateful session lives within one HTTP request, and an MCP call is one
-  request. `app_start` refuses them, and an app that switches to a stateful
-  session midway ends the session.
+- **Stateful apps** (`client->set_session_stateful( )`) cannot be operated.
+  `app_start` refuses them, and an app that switches to a stateful session
+  midway ends the session.
 - **Event arguments travel as text** — `args` and the row arguments of a row
   action: a boolean as `X` or blank, an object or array as its JSON. Field
   values go out typed, as the browser sends them.
@@ -413,8 +403,8 @@ Then, in `package.json`:
 "cds": { "requires": { "cap2ui5": { "agent": true } } }
 ```
 
-The setting without the package fails the start, and the message names the
-package. Instead of `true`, an object configures it:
+With the setting but without the package, the server does not start, and the
+message names the package. Instead of `true`, an object configures the endpoint:
 
 | Key under `agent` | Default | What it does |
 | --- | --- | --- |
@@ -424,8 +414,8 @@ package. Instead of `true`, an object configures it:
 | `forbidden` | none | events an agent never fires, written the same way |
 | `retention` | `90` | days a row of the audit log is kept; `0` or `false` keeps every row |
 
-A key the endpoint does not know is refused at start, because a misspelled
-`forbidden` would otherwise leave the event open.
+A key the endpoint does not know, such as a misspelled `forbidden`, is refused
+at start.
 
 ### Opting a CAP app in
 
@@ -440,11 +430,12 @@ defineApp("ZCL_JS_BOOKS", class { /* ... */ }, {
 
 - `agent: true` opts in with every event allowed; `agent: false` keeps the app
   out whatever `apps` says, for an app that administers something.
-- An event is `allowed`, `confirm` or `forbidden`, as in the agent add-on.
-- The app's setting and the configuration's are both applied, and the stricter
-  one wins: a project can tighten what an app allows, but not loosen it.
+- An event is `allowed`, `confirm` or `forbidden`, as in the
+  [agent add-on](#allowed-confirm-forbidden).
+- The stricter of the app's setting and the configuration's wins, so a project
+  can tighten what an app allows but not loosen it.
 - A setting `"APP:EVENT"` covers the app on the screen and the app the session
-  was started with, so a popup an app calls is covered by that app's rules.
+  was started with, so that app's rules also cover a popup it calls.
 - An action classified `confirm` or `forbidden` carries `"policy"` in the
   snapshot.
 
@@ -455,23 +446,19 @@ defineApp("ZCL_JS_BOOKS", class { /* ... */ }, {
 - **The real user, always.** The endpoint runs behind CAP's middleware and
   the same `roles` guard as the roundtrip route: 401 for an anonymous caller,
   403 for a user without the role. It admits authenticated users only, even
-  where `roles` lets anybody into the UI, because anonymous sessions could not
-  be told apart. The draft store binds every draft to the caller, and the
-  app's own checks see the caller.
+  where `roles` lets anybody into the UI. The app's own checks see the caller.
 - **`confirm` and `forbidden` events are never fired through the endpoint.** A
-  `confirm` refusal answers the link that hands the screen to a human,
-  `<origin>/rest/root/z2ui5#/app/<APP>/<session>`. Opened by the same user,
-  the framework restores the session's draft (the state the agent prepared),
-  and the human checks it and presses the button. Anybody else gets a fresh
-  app. Values the agent left pending are not in the draft; the refusal lists
-  them.
+  `confirm` refusal answers the handover link,
+  `<origin>/rest/root/z2ui5#/app/<APP>/<session>`. It works like
+  [the one of the add-on](#allowed-confirm-forbidden); anybody but the same user
+  gets a fresh app.
 - **The policy binds the endpoint, not the credential.** An agent that can
   send other HTTP requests with the same credential reaches the app route
   itself, where every event is the user's.
-- **Sessions belong to their user.** Each user has a client of their own; a
-  session id of another user's is unknown, like a missing one.
-- **A web page cannot drive it**: a request whose `Origin` names another host
-  gets 403, and only `Content-Type: application/json` is read.
+- **Sessions belong to their user.** A session id of another user is unknown,
+  like a missing one.
+- **A foreign web page cannot drive it**: a request whose `Origin` names another
+  host gets 403, and only `Content-Type: application/json` is read.
 
 ### The audit log
 
@@ -479,27 +466,27 @@ Every call writes a row to the CDS entity `cap2ui5.AgentLog`: time, user, the
 MCP client's `User-Agent`, tool, app, the session in and out, event, arguments,
 the outcome (`ok`, `refused`, `confirm`, `forbidden`, `error`) and the refusal.
 The **values** an agent entered are never stored, only which fields it filled.
-Like the drafts, the entity is part of the model and in no service — the next
-`cds deploy` creates its table once the package is installed, whether the
-endpoint is on or not. Rows older than `retention` days are deleted by an agent
-call, at most once an hour. To delete them in a job of your own instead, set
-`retention` to `0` and call `purgeAgentLog({ days: 90 })` from
-`@cap2ui5/agent`. To show the log, expose it in a service of your own with a
-`@restrict` such as `where: 'owner = $user'`.
+
+- **Table:** once the package is installed, the next `cds deploy` creates it,
+  whether the endpoint is on or not.
+- **Showing the log:** the entity is in no service. Expose it in one of your own
+  with a `@restrict` such as `where: 'owner = $user'`.
+- **Deleting rows:** an agent call deletes rows older than `retention` days, at
+  most once an hour. To use a job of your own instead, set `retention` to `0`
+  and call `purgeAgentLog({ days: 90 })` from `@cap2ui5/agent`.
 
 ### Sessions and restarts
 
-A session is the app's draft, owned by the user and expiring with it, plus what
-the plugin remembers of the screen: the open views, the pending edits, the last
-answer. That memory lives in the process, for 20 sessions per user, and a
-restart loses it, while the drafts survive. A session the server no longer
-knows is **restored from its draft**, the way the handover link restores it for
-a human:
+A session is the app's draft, which expires as usual, plus what the server
+remembers of the screen: the open views, the pending edits, the last answer. The
+process keeps that memory for 20 sessions per user, and a restart loses it while
+the drafts survive. A session the server no longer knows is **restored from its
+draft**:
 
 - `app_describe` answers the restored screen under a new session id.
 - `app_act` sends nothing and names the new id, because the screen the agent
   chose its action on is gone.
-- Edits pending before the restart are lost, as a browser tab's are.
+- Edits pending before the restart are lost.
 - Only the newest session of its line, with its draft not expired, is
   restored, and only for the user whose agent reached it.
 
@@ -511,7 +498,7 @@ claude mcp add --transport http bookshop http://localhost:4004/rest/root/z2ui5/m
 ```
 
 In production the header carries the token your identity provider issues
-(XSUAA, IAS); CAP does not implement MCP's own authorization discovery. The
+(XSUAA, IAS), as CAP does not implement MCP's own authorization discovery. The
 package's [README](https://github.com/cap2UI5/cap2UI5/blob/v0.11.0/agent/README.md)
 is the reference, at the release this page was written against.
 
@@ -533,17 +520,14 @@ Common to all four places. The snapshot does not contain:
   clipboard: listed, never performed.
 - **Nested tables, `MultiInput` tokens, file uploads, drag and drop.**
 
-An app built from standard controls bound to its own attributes can be
-operated as it stands.
-
 ## Testing the roundtrip in ABAP
 
-[abap2UI5/headless-frontend](https://github.com/abap2UI5/headless-frontend),
-the engine under the add-on, plays the browser's side of the protocol inside
-ABAP, so a whole user session can run as an ABAP Unit test. It is the test
-harness for abap2UI5 apps;
-[Step 12](/tutorials/step-12#testing-the-roundtrip) of the walkthrough shows
-such a test.
+The engine under the add-on,
+[abap2UI5/headless-frontend](https://github.com/abap2UI5/headless-frontend), can
+also run a whole user session as an ABAP Unit test.
+[Tooling](/advanced/tooling#_6-headless-frontend-a-user-session-as-an-abap-unit-test)
+describes it, and [Step 12](/tutorials/step-12#testing-the-roundtrip) of the
+walkthrough shows such a test.
 
 ## Next Steps
 

@@ -8,8 +8,8 @@ description: The URL hash in abap2UI5 - the framework's app routing with its mod
 ---
 # URL Hash and Routing
 
-The URL hash is one string, and in abap2UI5 one owner may write it at a time.
-There are three candidates:
+The URL hash decides what the browser's Back button, a reload and a bookmark
+do. One owner writes it per app, and there are three candidates:
 
 | Owner | Turned on with | The hash then reads |
 |---|---|---|
@@ -17,26 +17,22 @@ There are three candidates:
 | **your app** | `cs_event-hash_attach_changed` | whatever you write with `hash_set( )` — `#/detail`, a state of your own naming |
 | **the app state** | `client->app_state_set_active( )` | `#/app/<CLASS>/<DRAFT>` — the router in mode `keep`, its drafts kept until they expire; see [App State](/cookbook/event_navigation/navigation/app_state) |
 
-They are not additive: each claims the same hash. Decide once, per app; with
-none of them, the app hash stays empty.
+They cannot be combined. With none of them, the app hash stays empty.
 
 ![The four URL modes - default, app state, hash routing, app-owned hash - and what reload, the Back button and a bookmark do in each](/cookbook/event_navigation/url-modes.svg)
 
 ::: tip The names follow UI5's
-Everything on this page that touches the URL fragment is named after
-`sap/ui/core/routing/HashChanger`, the UI5 class that reads and writes the
-part of the URL after the `#`. So `hash_set( )` is `setHash`,
-`hash_replace( )` is `replaceHash`, `cs_event-hash_attach_changed` is
-`attachHashChanged`, and `cs_event-hash_back` is the `onNavBack` pattern.
-`nav_*` keeps meaning real navigation between apps, `app_state_*` is the state
-the URL carries.
+The `hash_*` names come from `sap/ui/core/routing/HashChanger`, the UI5 class
+that reads and writes the part of the URL after the `#`: `hash_set( )` is
+`setHash`, `hash_replace( )` is `replaceHash` and `cs_event-hash_attach_changed`
+is `attachHashChanged`.
 :::
 
 ## Framework routing
 
-By default, the browser's Back and Forward buttons leave the abap2UI5 page.
-With framework routing, the URL hash names the running app and Back/Forward
-move between your apps.
+By default, the browser's Back button leaves the abap2UI5 page. With framework
+routing, the URL hash names the running app and Back/Forward move between your
+apps.
 
 ### Enabling routing
 
@@ -65,14 +61,10 @@ routing enabled in the launcher covers every app it calls, and a plain launcher
 is routed once a routed app has returned to it. An app that wants no route
 sets `cs_nav_mode-default` itself; that also removes the route from the URL.
 
-Once enabled, a forward navigation to another app (`client->nav_app_call`)
-pushes a new route history entry — the routing equivalent of a UI5 `navTo`. The
-browser Back button then returns to the calling app instead of leaving the page.
-
 ### Routing modes
 
-The mode (see `cs_nav_mode`) decides how much of the running app the URL hash
-carries — and therefore what Back/Forward, a reload, or a bookmark restores:
+The mode, a constant of `cs_nav_mode`, decides what Back/Forward, a reload, or a
+bookmark restores:
 
 | Mode      | Route                     | Back / Forward / reload / bookmark restore                                                                                     |
 | --------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -86,53 +78,56 @@ client->follow_up_action( val   = client->cs_event-hash_routing
                           t_arg = VALUE #( ( client->cs_nav_mode-fresh ) ) ).
 ```
 
+The route wins over `app_start`: a reload of
+`?app_start=zcl_a#/app/ZCL_B/<DRAFT>` starts `ZCL_B`.
+
 ::: tip Back restores the calling app as the user left it
-In `keep` mode, the calling app's route entry is advanced to the app draft saved
-for it during the `nav_app_call`. Pressing Back therefore restores the calling
-app **as the user left it** — including every bound value that changed on the
-client since the last render and traveled to the backend with the triggering
-event.
+In `keep` mode, pressing Back after a `nav_app_call( )` restores the calling app
+**as the user left it**, including what they typed before the event that made
+the call.
 :::
 
 ::: warning Draft expiry
 A `keep` route needs the app draft it names. Each save deletes the app's older
-drafts except the newest two (`draft_keep_per_chain`), and the rest expire
-after four hours (`draft_exp_time_in_hours`); both are
+drafts except the newest two (`draft_keep_per_chain`), and the rest expire after
+four hours (`draft_exp_time_in_hours`); both are
 [User Exits](/advanced/extensibility/user_exits) fields. So a bookmark taken in
 `keep` mode starts the app fresh once the user has worked on. Use the
-[App State](/cookbook/event_navigation/navigation/app_state) for links that
-must last. A draft also belongs to the user who created it: for anyone else the
-route starts the app fresh.
+[App State](/cookbook/event_navigation/navigation/app_state) for links that must
+last. A draft also belongs to the user who created it: for anyone else the route
+starts the app fresh. An app that `nav_app_call( )` normally starts then has no
+caller and none of the attributes the caller sets, so handle a missing key.
 :::
 
 ::: warning A `keep` restore enters through `check_on_navigated`, not `check_on_init`
 Restoring a `keep` route (browser Back/Forward, a reload, a bookmark) loads the
 app from its app draft and runs `main( )` with `client->check_on_navigated( )`
-true — `check_on_init( )` stays false, the instance already exists. Render the
-view in that branch (see
+true and `check_on_init( )` false. Render the view in the navigated branch (see
 [App Structure](/cookbook/event_navigation/life_cycle#returning-from-a-sub-app-hits-check-on-navigated-not-check-on-init)),
-in **every** app reachable through routing. An app that renders only on
-`check_on_init( )` answers without a view: the browser keeps showing the
-previous screen.
+in **every** app reachable through routing. Otherwise the browser keeps showing
+the previous screen.
 :::
 
 ### Navigating by route
 
-There is no separate route-navigation event: `client->nav_app_call( )` **is**
-the navigation, and with routing enabled it pushes the same route history
-entry, so Back returns to the calling app.
+There is no separate route-navigation event. With routing enabled,
+`client->nav_app_call( )` also pushes a history entry for the route, so Back
+returns to the calling app:
 
 ```abap
 client->nav_app_call( NEW zcl_sample_new_app( ) ).
 ```
 
+`nav_app_leave( )` does not step back in the browser history. It replaces the
+entry of the called app with the route of the caller, so the next browser Back
+shows the caller once more.
+
 ## App-owned routing
 
-The router gives you one route per *app*. With `cs_event-hash_attach_changed`
-the URL follows the screens **inside** one app (a list and a detail, a wizard,
-a FlexibleColumnLayout), as a UI5 router does: no hash on start, `#/detail`
-while the user is on the detail page, and a browser Back button that switches
-pages inside the *running* instance and restarts nothing.
+With `cs_event-hash_attach_changed` the URL follows the screens **inside** one
+app (a list and a detail, a wizard, a FlexibleColumnLayout), as a UI5 router
+does: no hash on start, `#/detail` while the user is on the detail page. The
+browser Back button switches pages inside the *running* instance.
 
 Register it with the name of a backend event, in `view_display( )`:
 
@@ -151,11 +146,10 @@ From then on the app owns the whole hash and the framework leaves it alone:
 | `cs_event-hash_back` | the `onNavBack` pattern | one real, **consumed** step back in the browser history |
 
 A hash change the app did **not** write itself — browser Back/Forward, a manual
-edit of the address bar — fires the registered event. The hash the browser now
-stands on rides along with that request, and with every other one:
+edit of the address bar — fires the registered event. Every request carries the
+current hash in `s_config-hash`:
 
 ```abap
-
 IF client->check_on_event( `HASH_CHANGED` ).
   " the router's routeMatched: show the page the hash now names.
   " s_config-hash is the browser's raw location hash - `#/detail`,
@@ -164,15 +158,14 @@ IF client->check_on_event( `HASH_CHANGED` ).
 ENDIF.
 ```
 
-Because `s_config-hash` arrives on *every* request, a cold start on `#/detail`
-— a reload, a bookmark, a shared link — is the same read in `view_display( )`:
-the render that follows starts on the detail page. A deep link needs no extra
-branch.
+A cold start on `#/detail` (a reload, a bookmark, a shared link) fires no event.
+Read `s_config-hash` in the first-display branch as well, before
+`view_display( )`, so that the app starts on the detail page.
 
 ### Stepping back
 
-`cs_event-hash_back` is the in-app back button, and it guards the cold deep
-link the way UI5's recommended `onNavBack` does — hand it a fallback hash:
+`cs_event-hash_back` is the in-app back button. Its argument is a fallback hash
+for a user who opened `#/detail` directly:
 
 ```abap
 )->a( n = `navButtonPress` v = client->follow_up_action(
@@ -180,37 +173,90 @@ link the way UI5's recommended `onNavBack` does — hand it a fallback hash:
           t_arg = VALUE #( ( `/` ) ) ) )
 ```
 
-Normally that is one real `window.history.go(-1)`, and the resulting hash
-change round-trips as the registered event. When *this page load* never
-pushed a hash of its own — somebody opened `#/detail` directly — there is no
-in-app step to take, and a plain Back would leave the app. The fallback is
-then written as a **replace**, so the user lands on the start page.
+Normally it is one real step back (`window.history.go(-1)`), and the resulting
+hash change fires the registered event. When *this page load* has pushed no
+hash, a plain Back would leave the app. The fallback is then written as a
+**replace**, so the user lands on the start page.
 
 ::: warning Without a listener, nothing is written
 `hash_set( )` and `hash_replace( )` write only for an app that owns the hash.
 With no `hash_attach_changed` listener registered, and under `hash_routing`,
-where the hash is the router's, the call writes nothing and the frontend says
-so in its log. Register the listener first; the same roundtrip is fine. The
-value is always the *whole* app hash (`/detail`), and the listener is also
-what lets browser Back reach your app at all.
+the call writes nothing and the frontend says so in its log. Register the
+listener first; the same roundtrip is fine. An app embedded in a page whose host
+keeps the URL writes nothing either. The value is always the *whole* app hash
+(`/detail`).
 :::
 
 Sample `Z2UI5_CL_SMP_APP_499` in the table below uses `hash_set`,
 `hash_replace`, `hash_back` and the deep-link restore in one app.
 
+### List and Detail in Two Classes
+
+The app-owned hash also works across `nav_app_call( )`, without `hash_routing`.
+Each class registers the listener in its own `view_display( )`. The URL then
+names the record (`?app_start=zcl_list#/order/4711`) and never expires, and the
+detail can ask before the browser's Back button discards an edit. After a direct
+start on the link, Back leaves the page instead; guard that with
+[`z2ui5:Dirty`](/cookbook/event_navigation/navigation/inner_app#leaving-with-unsaved-changes).
+
+The list opens the detail for a deep link and for the browser's Forward button.
+`detail_open( )` takes the key from
+`` substring_after( val = client->get( )-s_config-hash sub = `/order/` ) `` and
+calls `nav_app_call( )`; a row press takes the key from its event argument:
+
+```abap
+IF client->check_on_init( ) AND client->get( )-s_config-hash CS `/order/`.
+  detail_open( ).
+ELSEIF client->check_on_navigated( ).
+  data_read( ).
+  view_display( ).
+ELSEIF client->check_on_event( `HASH_CHANGED` ).
+  IF client->get( )-s_config-hash CS `/order/`.
+    detail_open( ).
+  ENDIF.
+ENDIF.
+```
+
+The detail writes its key into the hash and leaves when the hash no longer names
+a record:
+
+```abap
+IF client->check_on_init( ).
+  data_read( ).
+  view_display( ).
+  client->hash_set( |/order/{ mv_id }| ).
+ELSEIF client->check_on_event( `HASH_CHANGED` ).
+  IF client->get( )-s_config-hash NS `/order/`.
+    IF ms_order = ms_saved.
+      client->nav_app_leave( ).
+    ELSE.
+      client->hash_set( |/order/{ mv_id }| ).   " put the URL back, then ask
+      leave_question_display( ).
+    ENDIF.
+  ENDIF.
+ENDIF.
+```
+
+The detail's own back button only steps back: the `HASH_CHANGED` that follows
+leaves the app, or asks when there are edits. *Save* sets `ms_saved = ms_order`
+first, and the answer *Leave* sets `ms_order = ms_saved`:
+
+```abap
+client->follow_up_action( val   = client->cs_event-hash_back
+                          t_arg = VALUE #( ( `/` ) ) ).
+```
+
 ## Which One to Pick
 
-All three write the same hash, so the question is only who should own it:
-
-- **routes for your apps** — framework routing. One `hash_routing` call, and
-  `nav_app_call( )` / `nav_app_leave( )` become the navigation; nothing else to
-  write, and Back/Forward walk the app stack.
-- **screens inside one app** — `cs_event-hash_attach_changed` plus
-  `hash_set( )` / `hash_replace( )` / `cs_event-hash_back`. The framework
-  leaves the hash to the app.
-- **one link that restores exactly this screen** — the router in mode `keep`,
-  through [App State](/cookbook/event_navigation/navigation/app_state), which
-  also keeps every app draft the URL showed until it expires.
+- **Back and Forward between your apps** — framework routing: one
+  `hash_routing` call.
+- **Back and Forward between the screens of one app** —
+  `cs_event-hash_attach_changed` plus `hash_set( )` / `hash_replace( )` /
+  `cs_event-hash_back`.
+- **a list and a detail with a URL per record**, in one class or two - the
+  app-owned hash as well.
+- **one link that restores exactly this screen** —
+  [App State](/cookbook/event_navigation/navigation/app_state).
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

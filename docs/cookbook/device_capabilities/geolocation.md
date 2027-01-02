@@ -6,9 +6,9 @@ description: Read the device position into bound attributes with the invisible G
 ---
 # Geolocation
 
-The custom control `z2ui5:Geolocation` reads the device position into bound attributes — longitude, latitude, altitude, speed, and accuracy values — and then fires `finished`.
+The invisible custom control `z2ui5:Geolocation` reads the device position into bound attributes and then fires `finished`.
 
-It reads once per `view_display( )`. Do not display the view again in the `finished` handler: each `finished` would start the next read, without end. To read the position again, display the view again on a user event such as a button press.
+It reads once per `view_display( )`. To read the position again, display the view again on a user event such as a button press - not in the `finished` handler, or each `finished` starts the next read.
 
 ```abap
 CLASS zcl_sample_geolocation DEFINITION PUBLIC.
@@ -56,8 +56,7 @@ CLASS zcl_sample_geolocation IMPLEMENTATION.
                           )->a( n = `speed`            v = client->_bind( speed )
                           )->a( n = `heading`          v = client->_bind( heading )
 
-                      " the control itself draws nothing - it reads the position
-                      " and writes it into the bound attributes. Show them.
+                      " the control itself draws nothing: show the attributes
                       )->ele( `List`
                           )->a( n = `headerText` v = `Device position`
                           )->ele( `items`
@@ -95,16 +94,16 @@ ENDCLASS.
 
 | Property | |
 |---|---|
-| `longitude`, `latitude`, `altitude`, `accuracy`, `altitudeAccuracy`, `speed`, `heading` | the fields of the browser's position, written as strings; a value the device cannot give — the altitude on a desktop, the heading of a device at rest — arrives as the empty string |
+| `longitude`, `latitude`, `altitude`, `accuracy`, `altitudeAccuracy`, `speed`, `heading` | the position, as strings; a value the device cannot give — the altitude on a desktop, the heading of a device at rest — is empty |
 | `enableHighAccuracy` | `true` asks the device for its best source (GPS rather than the network); default `false` |
-| `timeout` | milliseconds the browser may take before the read fails with code 3; default `5000`. Empty, `0` or a negative value fall back to the default |
+| `timeout` | milliseconds until the read fails with code `3`; default `5000`, also for an empty, `0` or negative value |
 
 | Event | |
 |---|---|
 | `finished` | the position was read and the bound properties hold it |
-| `error` | the position could not be read; the parameters `code` and `message` say why — `1` permission denied, `2` position unavailable, `3` timeout, and `0` when the browser has no Geolocation API at all, which is what an insecure origin looks like |
+| `error` | the position could not be read; the parameters are `code` and `message`. Codes: `1` permission denied, `2` position unavailable, `3` timeout, `0` no Geolocation API in the browser |
 
-Handle `error`: without it a denied permission is invisible to the user. `finished` never fires, the bound attributes stay empty and only the browser console carries a line.
+Handle `error`: otherwise a denied permission shows only in the browser console. `finished` does not fire, and the bound attributes stay empty.
 
 ::: tip **Browser Permissions**
 The user must grant permission in the browser. Serve the app over HTTPS: most browsers block geolocation on non-secure origins.

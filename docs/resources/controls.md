@@ -82,7 +82,7 @@ Invisible control that marks the session as having unsaved changes: inside the L
 
 Module `z2ui5.cc.Dirty` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/Dirty.js)). Extends `sap.ui.core.Control`.
 
-Used on [Navigating Between Apps](/cookbook/event_navigation/navigation/inner_app).
+Used on [URL Hash and Routing](/cookbook/event_navigation/navigation/hash), [Navigating Between Apps](/cookbook/event_navigation/navigation/inner_app).
 
 | Property | Type | Default |
 |---|---|---|
@@ -214,6 +214,8 @@ No events of its own.
 
 Module `z2ui5.cc.MessageManager` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/MessageManager.js)). Extends `sap.ui.core.Control`.
 
+Used on [Message](/cookbook/translation_messages/message).
+
 | Property | Type | Default |
 |---|---|---|
 | `items` | `object` |  |
@@ -267,6 +269,8 @@ Used on [Native Mobile Shell](/integration/mobile_shell).
 ## `z2ui5:SmartMultiInputExt`
 
 Module `z2ui5.cc.SmartMultiInputExt` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/SmartMultiInputExt.js)). Extends `sap.ui.core.Control`.
+
+Used on [Smart Controls](/cookbook/expert_more/smart_controls).
 
 | Property | Type | Default |
 |---|---|---|

@@ -13,8 +13,7 @@ description: Messages in abap2UI5 - message_toast_display( ) and message_box_dis
 ---
 # Message
 
-Two calls show a message to the user. Both are called in an event branch of
-`main`, like any other reaction to an event.
+Two calls show a message to the user, each from an event branch of `main`:
 
 | I want to… | Call |
 | --- | --- |
@@ -26,7 +25,7 @@ Two calls show a message to the user. Both are called in an event branch of
 
 ## Message Toast
 
-For brief notifications like success confirmations, use the message toast:
+A toast is a brief notification that disappears by itself:
 
 ```abap
 client->message_toast_display( `this is a message` ).
@@ -38,14 +37,13 @@ to the navigation call to show it in the next app.
 
 ## Message Box
 
-When the user needs to acknowledge the message, show a message box they must
-close:
+The user has to close a message box:
 
 ```abap
 client->message_box_display( `this is a message` ).
 ```
 
-For error messages, change the type:
+For an error, set the type:
 
 ```abap
 client->message_box_display(
@@ -54,9 +52,8 @@ client->message_box_display(
 ```
 
 ## SY, BAPIRET, CX_ROOT
-`message_box_display( )` takes common message structures, objects and variables
-as they are. The `text` of a toast is character-like: it takes a text and
-nothing else.
+`message_box_display( )` takes message structures, tables and objects as they
+are. `message_toast_display( )` takes a text only.
 
 ### SY
 ```abap
@@ -81,13 +78,13 @@ CATCH cx_root INTO DATA(lx).
   client->message_box_display( lx ).
 ENDTRY.
 ```
-Other message structures are shown the same way.
+[`text`](#text) lists the other types it takes.
 
 ## Client Method or Global Object?
 
-Use `client->message_toast_display( )` and `client->message_box_display( )` by
-default. Use the global call below for two things they cannot do: set a UI5
-option that is no parameter, and show a message without a roundtrip.
+Use the client methods by default. The global call below does two things they
+cannot: set a UI5 option that is no parameter, and show a message without a
+roundtrip.
 
 A **UI5 option** — where a toast docks, how wide the box is, its text
 direction — goes into the last argument, which is the option object of
@@ -121,6 +118,19 @@ Extra arguments fill the `{0}`, `{1}` placeholders of the text:
                                                ( `show` )
                                                ( `{0} was pressed` )
                                                ( `${$source>/text}` ) ) ) )
+```
+
+`{0?on:off}` chooses between two texts by a true or false value:
+
+```abap
+)->tag( `ToggleButton`
+    )->a( n = `text`  v = `Filter`
+    )->a( n = `press` v = client->follow_up_action(
+                              val   = client->cs_event-control_global
+                              t_arg = VALUE #( ( `MESSAGE_TOAST` )
+                                               ( `show` )
+                                               ( `Filter {0?on:off}` )
+                                               ( `${$parameters>/pressed}` ) ) ) )
 ```
 
 See [Frontend Actions](/cookbook/event_navigation/frontend) for the other global
@@ -175,7 +185,7 @@ information and success, `CLOSE` for error, `OK` and `CANCEL` for confirm. An
 closes. The action the user pressed arrives as the first event argument,
 `get_event_arg( )`, so one handler tells `DELETE` from `CANCEL`.
 
-A confirmation is therefore one call and one branch:
+A confirmation is one call and one branch:
 
 ```abap
 ELSEIF client->check_on_event( `DELETE` ).
@@ -192,8 +202,8 @@ ELSEIF client->check_on_event( `DELETE_CONFIRMED` ).
   ENDIF.
 ```
 
-`Z2UI5_CL_SMP_APP_382` opens a box of every type with the same `onclose`
-and shows the answer in a toast.
+The answer comes in a roundtrip of its own, and its argument is the button.
+Store the key of the row in an attribute in the `DELETE` branch.
 
 ### `message_toast_display( )`
 
@@ -203,8 +213,6 @@ has gone. Every other option goes through the
 [global call](#client-method-or-global-object).
 
 ## All of Them in One App
-
-The calls above in a single app:
 
 ```abap
 CLASS zcl_sample_message DEFINITION PUBLIC.
@@ -267,13 +275,12 @@ says how many messages there are and lists their texts. See
 [Logging](/cookbook/translation_messages/logging) for the log objects it
 reads.
 
-For a sortable table with severities and long texts, show the messages in a
-view of your own, as any other [internal table](/cookbook/model/tables), or in
-a `MessageView` or `MessagePopover` as sample `Z2UI5_CL_SMP_APP_452` below
-does.
+For severities, long texts or sorting, show the messages in an
+[internal table](/cookbook/model/tables), or in a `MessageView` or
+`MessagePopover` as sample `Z2UI5_CL_SMP_APP_452` does.
 
-The popup for it is a `Dialog` with a `MessageView`, bound to a table with the
-fields `type` (`Error`, `Warning`, `Success`, `Information`) and `title`:
+This popup shows a `MessageView` in a `Dialog`. `mt_messages` has the fields
+`type` (`Error`, `Warning`, `Success`, `Information`) and `title`:
 
 ```abap
 )->ele( `Dialog`
@@ -299,6 +306,63 @@ fields `type` (`Error`, `Warning`, `Success`, `Information`) and `title`:
 
 Give the dialog a `contentHeight`. `description` of a `MessageItem` adds a
 long text behind the entry.
+
+## Messages at a Field
+
+The invisible control `z2ui5:MessageManager` hands a table of messages to UI5's
+message model. A message with a `target` marks that field with its severity and
+shows the text at the field. All messages are in the model `message`, which a
+`MessagePopover`, a `MessageView` or a `List` can show:
+
+```abap
+" PUBLIC SECTION
+TYPES: BEGIN OF ty_s_message,
+         message TYPE string,
+         type    TYPE string,
+         target  TYPE string,
+       END OF ty_s_message.
+DATA mt_messages TYPE STANDARD TABLE OF ty_s_message WITH EMPTY KEY.
+DATA mv_name     TYPE string.
+```
+
+```abap
+)->tag( n = `MessageManager` ns = `z2ui5`
+    )->a( n = `items` v = client->_bind( mt_messages )
+
+)->tag( `Input`
+    )->a( n = `value` v = client->_bind( mv_name )
+
+)->ele( `List`
+    )->a( n = `headerText` v = `Messages`
+    )->a( n = `items`      v = `{message>/}`
+    )->tag( `StandardListItem`
+        )->a( n = `title` v = `{message>message}`
+        )->a( n = `info`  v = `{message>type}` )
+```
+
+```abap
+ELSEIF client->check_on_event( `SAVE` ).
+  CLEAR mt_messages.
+  IF mv_name IS INITIAL.
+    mt_messages = VALUE #( ( message = `Enter a name`
+                             type    = `Error`
+                             target  = client->_bind_path( mv_name ) ) ).
+  ENDIF.
+```
+
+- The view declares `xmlns:z2ui5="z2ui5.cc"`.
+- The table is the whole truth: a row added appears, a row removed disappears,
+  also at the field. Clear it at the start of every check.
+- The columns are `message`, `description` (long text), `type` (`Error`, the
+  default, `Warning`, `Success`, `Information`), `target`, `additionaltext` and
+  `code`. Leave out what you do not use.
+- The target of a table cell is the path of the table, the row counted from 0
+  and the column: `|{ client->_bind_path( mt_rows ) }/1/NAME|`.
+- The model also holds what UI5 itself refuses, such as letters in a field with
+  an integer type ([Binding](/cookbook/model/binding#a-binding-with-a-ui5-type)).
+
+For one or two fields, a bound
+[`valueState`](/cookbook/model/binding#validation-with-valuestate) is enough.
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

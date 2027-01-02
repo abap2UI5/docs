@@ -19,11 +19,11 @@ and calls that copy the *app draft*. The two are unrelated. See the
 
 ## Drafts Are a RAP Feature — and You Can Use Them with abap2UI5
 
-RAP draft handling lives inside the business object: `with draft` in the behavior definition, a draft table, and the standard actions `Edit`, `Resume`, `Activate` and `Discard`. An abap2UI5 app drives them with [EML](/cookbook/eml_cds_sql/eml), as any ABAP program does; there is no draft API of its own and nothing to configure. If you know drafts from RAP, skip to [The Four Building Blocks](#the-four-building-blocks).
+Draft handling lives inside the business object: `with draft` in the behavior definition, a draft table, and the standard actions `Edit`, `Resume`, `Activate` and `Discard`. An abap2UI5 app calls them with [EML](/cookbook/eml_cds_sql/eml); there is nothing to configure. If you know drafts from RAP, skip to [The Four Building Blocks](#the-four-building-blocks).
 
 ## What Is a Draft?
 
-A draft is a private, work-in-progress copy of a record. It stays on the server until the user activates or discards it. A stateless web UI cannot hold a lock between two clicks the way a Dynpro transaction can; the draft does.
+A draft is a private, work-in-progress copy of a record. It stays on the server until the user activates or discards it.
 
 | Concept | Everyday analogy |
 |---|---|
@@ -32,34 +32,30 @@ A draft is a private, work-in-progress copy of a record. It stays on the server 
 | **Activate** | Hitting *Publish* — the draft replaces the active record |
 | **Discard** | Hitting *Close without saving* — the draft is thrown away |
 
-While a draft is open, the underlying record is **locked** against other editors. The RAP framework holds the lock, not your app, so the abap2UI5 app stays **stateless**: the user can close the browser, come back tomorrow, and resume where they left off.
+`Edit` **locks** the active record against other editors. The RAP framework holds the lock, not your app, so the app stays **stateless**: the user can close the browser, come back tomorrow, and resume where they left off.
 
-::: tip You don't have to build anything
-On S/4HANA and the BTP ABAP Environment (Steampunk), many business objects ship as draft-enabled BOs. All examples on this page use **`I_BankTP`**, a draft-enabled BO that ships with S/4HANA. Replace the key `DE` / `50070010` with a bank of your system.
+::: tip The business object of the examples
+All examples on this page use **`I_BankTP`**, a draft-enabled business object that ships with S/4HANA. Replace the key `DE` / `50070010` with a bank of your system. The [working samples](#working-samples) bring their own business object and need ABAP Platform 1909 or newer.
 :::
 
 ## The Draft Lifecycle
-
-Each arrow in the picture is one EML call:
 
 ![The life of a RAP draft: Edit opens a draft from the active record and takes the lock, every change is saved into the draft, Resume continues it later, and Activate writes it to the active record or Discard throws it away](/cookbook/eml_cds_sql/rap-draft-states.svg)
 
 *Edit opens the draft, Resume continues it later, Activate or Discard ends it.*
 
-1. **Edit** — open a draft from the active record (acquires the lock).
-2. **Change** — the user types; you save their input into the draft.
-3. **Finish** — either **Activate** (write the draft to the database) or **Discard** (throw it away).
+1. **Edit** — open a draft from the active record and take the lock.
+2. **Change** — the user types; the app saves the input into the draft.
+3. **Finish** — **Activate** writes the draft to the active record, **Discard** throws it away.
 
-A draft waits on the server between two visits. **Resume** continues one that already exists and takes the lock again; it changes no data.
+**Resume** continues a draft from an earlier visit and takes the lock again; it changes no data.
 
 ## The Four Building Blocks
-
-A draft app is built from four EML operations. The [full edit screen](/cookbook/eml_cds_sql/draft_edit_screen) wires them to buttons.
 
 The snippets leave out the check that belongs between `MODIFY ENTITIES` and `COMMIT ENTITIES`: when `failed` is filled, call `ROLLBACK ENTITIES` and show `reported` instead of committing. See [Failure Handling](/cookbook/eml_cds_sql/eml#failure-handling).
 
 ### 1. Open a Draft — `Edit`
-Open a draft for an existing active record. This takes the lock. With `%param-preserve_changes = abap_true`, `Edit` fails when the record already has a draft; without it, that draft is overwritten. Continue an existing draft with `Resume`, which takes the same key:
+Open a draft for an existing active record and take the lock. With `%param-preserve_changes = abap_true`, `Edit` fails when the record already has a draft; without it, that draft is overwritten. To continue an existing draft, execute `Resume` with the same key and no `%param`:
 ```abap
 MODIFY ENTITIES OF i_banktp
        ENTITY Bank
@@ -74,7 +70,7 @@ COMMIT ENTITIES.
 ```
 
 ### 2. Read a Draft — `%is_draft = on`
-Read the **draft** values (what the user is working on) instead of the active record. The only difference from a read of the active record is the `%is_draft` flag:
+The `%is_draft` flag decides whether you read the draft or the active record. When there is no draft, `drafts` stays empty. Read drafts with EML: a `SELECT` on the CDS view returns active records only.
 ```abap
 READ ENTITIES OF i_banktp
   ENTITY Bank
@@ -86,7 +82,7 @@ READ ENTITIES OF i_banktp
 ```
 
 ### 3. Activate a Draft — `Activate`
-Promote the draft to the active state. **This is the save** — the database row is updated:
+Write the draft to the active record. **This is the save.** Validations defined `on save` run here, not when the draft is changed; an invalid draft comes back in `failed` and stays a draft:
 ```abap
 MODIFY ENTITIES OF i_banktp
        ENTITY Bank
@@ -114,7 +110,7 @@ COMMIT ENTITIES.
 ```
 
 ::: tip Creating a brand-new record as a draft?
-Use `CREATE` with `%is_draft = if_abap_behv=>mk-on` instead of `Edit`. The rest of the lifecycle (read / activate / discard) is identical.
+Use `CREATE` with `%is_draft = if_abap_behv=>mk-on` instead of `Edit`. Read, activate and discard stay the same.
 
 ```abap
 MODIFY ENTITIES OF i_banktp
@@ -133,7 +129,7 @@ COMMIT ENTITIES.
 
 ## Your First Draft App (Minimal)
 
-The smallest working app does three things: read the record, let the user edit, and save with one button.
+The smallest app opens a draft on startup, lets the user edit it, and saves with one button.
 
 <!-- playground: no Run button — EML needs a CDS entity and a behavior definition, which only a system has -->
 ```abap
@@ -265,17 +261,15 @@ CLASS zcl_sample_draft_min IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The app saves once: `Activate` ends the draft, so a second *Save* finds none, `FAILED` is filled and the error box says so. To go on editing, the app would run `Edit` again, as the full edit screen does.
+The app saves once: `Activate` ends the draft, so a second *Save* finds none and shows the error box. To go on editing, the app would have to run `Edit` again.
 
 ::: warning Why two steps to save?
-*Save* does two things: `UPDATE FIELDS` (copy the user's typed values into the draft) **then** `Activate` (promote the draft to active). The fields are bound with `_bind`, so on each roundtrip the user's input is in your ABAP variables — but **not** in the draft until you push it there with `UPDATE FIELDS`. Without this step the activate succeeds but saves the *old* values.
+The fields are bound with `_bind( )`, so on each roundtrip the user's input is in your ABAP variables, but **not** in the draft. `UPDATE FIELDS` copies it there, and `Activate` then saves the draft. Without the first step, `Activate` succeeds but saves the *old* values.
 :::
 
 ## The Full App — A Real-World Edit Screen
 
-The minimal app opens a draft on startup, so it locks the record the moment anyone looks at it. A production app starts read-only, switches between a *VIEW* and an *EDIT* mode, handles a draft that already exists, and asks before it throws work away.
-
-[RAP Draft: The Full Edit Screen](/cookbook/eml_cds_sql/draft_edit_screen) builds that app in nine steps and ends with the full class.
+The minimal app locks the record the moment anyone looks at it. [RAP Draft: The Full Edit Screen](/cookbook/eml_cds_sql/draft_edit_screen) builds an app that starts read-only and locks on *Edit*, in nine steps and with the full class.
 
 ## Common Pitfalls
 
@@ -288,7 +282,9 @@ The minimal app opens a draft on startup, so it locks the record the moment anyo
 | Changes silently lost on exit | No save before leaving edit mode | Save (or prompt to keep) before switching back to VIEW |
 
 ::: tip
-The field names (`BankCountry`, `BankInternalID`, `SWIFTCode`, `LongBankName`) and the draft table (`cabnk_bank_d`) match the released `I_BankTP` on current S/4HANA — on other releases the BO name, fields, or draft table may differ. If no standard BO covers your object, define your own draft-enabled RAP BO (with its own `draft table z…_d`, `lock master`, etc.) and consume it the same way; see the [SAP RAP draft documentation](https://help.sap.com/docs/abap-cloud/abap-rap/draft). For locks on non-draft objects, see [Locks](/cookbook/expert_more/lock).
+- The field names (`BankCountry`, `BankInternalID`, `SWIFTCode`, `LongBankName`) match the released `I_BankTP` on current S/4HANA. On other releases, the name of the business object and its fields may differ.
+- No standard business object for your data? Define your own draft-enabled one and call it the same way; see the [SAP RAP draft documentation](https://help.sap.com/docs/abap-cloud/abap-rap/draft).
+- For locks without a draft, see [Locks](/cookbook/expert_more/lock).
 :::
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->

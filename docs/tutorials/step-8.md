@@ -6,14 +6,17 @@ samples:
 ---
 # Step 8: Selection Screen
 
-Real apps rarely show all the data at once. They ask first: a selection screen
-on top, a result below, and a button between them. This step adds that form
-and reads the data the way a real app does.
+Real apps ask before they read: a selection form on top, a button, the result
+below. Against Step 7:
 
-The invoice record gains a delivery date, so there is a date to select on, and
-the list shows it in place of the quantity. To keep the step short, the row
-click and the dialog of Step 7 are left out; they return in
-[Step 9](/tutorials/step-9):
+- the new structure `s_search` holds the selection, and a form above the list
+  fills it,
+- the list starts empty: the new event `READ` fills it, not the start of the
+  app,
+- an invoice has a `delivery_date`, which the list shows in place of the
+  quantity,
+- the row click and the dialog are left out to keep the step short; they return
+  in [Step 9](/tutorials/step-9).
 
 ```abap
 CLASS zcl_app_walkthrough DEFINITION PUBLIC.
@@ -141,37 +144,30 @@ of **Green Growers** stay.
 
 ## What Is New
 
-Only **one idea is new**: the app asks first and reads the data on an event,
-not at the start. The other points are details of the form.
+Only **one idea is new**: the app reads the data on an event, not at the start.
+The other points are details of the form.
 
 ### The New Idea
 
-- **The event handler reads data, and nothing else.** No `view_display( )` in
-  the `READ` branch: the view already exists in the browser, only `t_invoices`
-  changed, and every roundtrip that changed bound data pushes the new model by
-  itself.
-- **The `SELECT` is the point.** In your system the demo data and the three
-  `DELETE`s are one `SELECT` with a `WHERE` clause
+- **The event handler reads data, and nothing else.** The `READ` branch needs no
+  `view_display( )`: only `t_invoices` changed, and the framework sends changed
+  bound data with the response.
+- **The demo data stands for a `SELECT`.** In your system, the `VALUE #( … )`
+  and the three `DELETE`s are one `SELECT` with a `WHERE` clause
   ([Step 11](/tutorials/step-11#make-the-data-real) makes the change).
-  Reading and writing stays plain ABAP, so it plugs into code you already have.
 
 ### Details of the Form
 
-- **A form, from a second statement.** The chain is split: `view` holds the
-  root, `page` holds the `Page`, and the form and the list are each filled from
-  `page` in a statement of their own. That is the shape most abap2UI5 apps use
-  once a view has more than one part — see
+- **The chain is split.** `page` holds the `Page`; the form and the list are
+  each added to it in a statement of their own. See
   [Building a View](/cookbook/view/definition).
-- **`sap.ui.layout.form` needs its own namespace.** `xmlns:form` is declared on
-  the root next to `xmlns:mvc`, and `SimpleForm` and its `content` aggregation
-  are written with `` ns = `form` ``. A `SimpleForm` lays out label/field pairs
-  by itself — no grid, no widths.
+- **`SimpleForm` needs its own namespace.** `xmlns:form` is declared on the
+  root, and `SimpleForm` and its `content` aggregation are written with
+  `` ns = `form` ``. The form lays out the label/field pairs by itself.
 - **`DatePicker` with `valueFormat`.** The picker shows the date in the user's
-  locale and hands your ABAP attribute the format you asked for — here
-  `yyyy-MM-dd`, so a string comparison sorts correctly. The `valueFormat` has
-  to match the ABAP type behind the binding: `yyyy-MM-dd` is the shape a
-  `string` compares by and the one an ABAP `d` travels in, so the same
-  pattern works for both — see [Formatter → Date](/cookbook/model/formatter#date).
+  locale and hands your attribute the format you asked for. In `yyyy-MM-dd`,
+  two strings compare like the dates they hold. The same pattern works for an
+  attribute of type `d`: see [Formatter → Date](/cookbook/model/formatter#date).
 
 Next, the list becomes a table.
 

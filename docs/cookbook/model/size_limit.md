@@ -6,12 +6,17 @@ description: The UI5 model size limit in abap2UI5 - why a list binding stops at 
 ---
 # More than 100 Rows
 
-A UI5 JSON model exposes at most `100` items to a list binding by default. A `ComboBox`, `Table` or any other aggregation bound to a table with more than 100 entries renders only the first 100 — the rest are silently dropped. A `sap.m.Tree` stops at 100 rows too, those of opened nodes included. Not cut are a `sap.m.Table` or `sap.m.List` with `growing` and a `sap.ui.table.Table`: they ask the binding for their rows in batches. The limit is documented under [`sap.ui.model.Model#setSizeLimit`](https://ui5.sap.com/#/api/sap.ui.model.Model%23methods/setSizeLimit).
+By default most controls show only the first `100` entries of a bound internal table, without an error. The frontend action `SET_SIZE_LIMIT` raises or resets this [limit of the UI5 model](https://ui5.sap.com/#/api/sap.ui.model.Model%23methods/setSizeLimit) from ABAP.
 
-The frontend action `SET_SIZE_LIMIT` raises or resets the limit per view from ABAP.
+| Control | Stops at 100 |
+|---|---|
+| `ComboBox`, `sap.m.Table`, `sap.m.List` and any control not listed below | yes |
+| `sap.m.Tree` | yes, rows of opened nodes included |
+| `sap.m.Table` or `sap.m.List` with `growing` | no |
+| `sap.ui.table.Table` | no |
 
 ## Set the Limit
-Run the action with `client->follow_up_action`. The first argument is the new limit, the second the view key — one of the constants `client->cs_view-main`, `-nested`, `-nested2`, `-popup` or `-popover` (their values are `MAIN`, `NEST`, `NEST2`, `POPUP`, `POPOVER`):
+The first argument is the new limit, the second the view: `client->cs_view-main`, `-nested`, `-nested2`, `-popup` or `-popover`.
 ```abap
 client->follow_up_action(
     val   = client->cs_event-set_size_limit
@@ -19,10 +24,10 @@ client->follow_up_action(
         ( `1000` )
         ( client->cs_view-main ) ) ).
 ```
-Each binding of the main view then shows up to 1000 entries. Put the call into the same branch as `view_display( )` (or `popup_display( )`): the limit is stored per view and applies to every model built afterwards. It stays in effect until you reset it or leave the app.
+Each binding of the main view then shows up to 1000 entries. Put the call into the same branch as `view_display( )` or `popup_display( )`. The limit stays in effect when the view is built again, until you reset it or leave the app.
 
 ## Reset the Limit
-To restore the default of `100`, omit the limit argument and pass only the view key:
+To restore the default of `100`, pass only the view:
 ```abap
 client->follow_up_action(
     val   = client->cs_event-set_size_limit
@@ -30,7 +35,7 @@ client->follow_up_action(
 ```
 
 ## Complete Example
-A `ComboBox` filled with 105 entries: without a raised size limit, the dropdown stops at item 100. A form adjusts the limit and the number of entries at runtime:
+A `ComboBox` with 105 entries stops at entry 100 until the user raises the limit. The form changes the limit and the number of entries:
 ```abap
 CLASS zcl_sample_size_limit DEFINITION PUBLIC.
 
@@ -120,13 +125,11 @@ CLASS zcl_sample_size_limit IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The two event branches change the limit and the data and return. The view on
-screen is still the right one, and the framework sends the refilled table to
-it. The `CLEAR t_combo` before each fill keeps the second press from doubling
-the list.
+Neither event branch calls `view_display( )`: the limit and the refilled table
+reach the view on screen without it.
 
 ## Other Views
-The same call applies to nested views, popups and popovers, with another view key:
+Popups, popovers and nested views take the same call with another view:
 ```abap
 " Popup
 client->follow_up_action(
@@ -145,17 +148,14 @@ client->follow_up_action(
 ```
 
 ::: warning The main view and the two nested views share one limit
-Only the popup and the popover own a model of their own. `MAIN`, `NEST` and
-`NEST2` are one control tree and share **one** JSON model, which UI5 hands
-down from parent to child. A limit set on any of them therefore applies to that
-shared model, and the **largest** of the three wins. Raising it for the nested
-view raises it for the main view too. Resetting the main view changes nothing
-while the nested one still asks for more. Reset all three to get back to
-`100`.
+The main view and the nested views share **one** model; only the popup and the
+popover have their own. The **largest** limit set for `cs_view-main`, `-nested`
+or `-nested2` applies to all three. To get back to `100`, reset every one of
+them that has a limit.
 :::
 
 ::: tip **When to raise it**
-Raise the limit only as high as needed: large bindings increase memory consumption on the frontend and slow down rendering. For very large datasets, send the browser a page of the table instead of all of it: [Paging in the App](/cookbook/model/tables#paging-in-the-app).
+Raise the limit only as high as needed: large bindings need more memory in the browser and render slowly. For very large tables, send one page at a time: [Paging in the App](/cookbook/model/tables#paging-in-the-app).
 :::
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->

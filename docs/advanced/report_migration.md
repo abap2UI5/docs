@@ -11,26 +11,23 @@ which keeps the programming model of a report: the event blocks are methods,
 `write( )`, `alv( )` and `message( )` are calls
 ([Apps Written Like Reports](/advanced/report_style)).
 
-::: info Needs the main branch of abap-cloud-gui
-The generated class inherits from `z2ui5_cl_cgui_classic`, which release 1.0.0
-does not have. Install the `main` branch of the add-on on the target system,
-after abap2UI5 and
-[ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) (NetWeaver 7.02 to
-7.40: the `702` branches). Release 1.0.0 carries an earlier converter with a
+::: info Needs the tag 1.153.0 of abap-cloud-gui
+The generated class inherits from `z2ui5_cl_cgui_classic`. Install the tag
+`1.153.0` of the add-on or later on the target system (`1.153.0-702` on
+NetWeaver 7.02 to 7.40), after abap2UI5 and the same tag of
+[ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit). The older release
+v1.0.0 does not have that class and carries an earlier converter with a
 different scope, `npm run report2cloud`.
 :::
 
-**It converts the user interface and nothing else.** The selection screen,
-the event blocks, the list, the ALV, the messages and the popups become the
-calls of abap-cloud-gui. The logic of the report - its database access, the
-function modules and classes it calls, native SQL, batch input, background
-jobs - is copied as it is written. Whether that logic runs on the target
-system is up to you: the converter does not check whether a table or an API
-is released, and replaces nothing by a successor.
+**It converts the user interface and nothing else.** The logic of the report -
+its database access, the function modules and classes it calls, native SQL,
+batch input, background jobs - is copied. The converter does not check whether
+a table or an API is released, and replaces nothing by a successor.
 
-The same report always gives the same class, and the converter **refuses rather
-than guesses**: a part of the user interface that has no counterpart in a
-browser app is reported with file, line and column, and no class is written.
+The converter **refuses rather than guesses**. When a part of the user interface
+has no counterpart in a browser app, it reports file, line and column and writes
+no class.
 
 ## Running it
 
@@ -78,9 +75,9 @@ What it writes is abapGit format, ready to pull:
 | `<class>.clas.locals_def.abap`, `.locals_imp.abap` | the local classes and interfaces of the report, if it has any |
 | `<class>.migration.md` | the [migration report](#the-migration-report), written after a refusal as well |
 
-The selection texts, the text symbols and the title live in the text pool, not
-in the source. abapGit writes them into `<report>.prog.xml`. With that file the
-class gets the real texts, without it placeholders and a TODO for each.
+The selection texts, the text symbols and the title are in the
+`<report>.prog.xml` abapGit writes, not in the source. Without that file the
+class gets placeholders and a TODO for each.
 
 ### From an AI agent: `migrate_report`
 
@@ -101,9 +98,8 @@ with `file:row:col`. With `deploy: true` the class is written into the sandbox
 together with the add-on's runtime and the popups it calls, and the backend is
 built. The answer then also carries the
 [agent snapshot](/advanced/agents#what-an-agent-sees-the-snapshot) of the
-selection screen. `app_act` with `CGUI_EXECUTE` runs the report from there. The
-database tables the report reads are not in the local backend: the selection
-screen runs, a run that reads them does not.
+selection screen, and `app_act` with `CGUI_EXECUTE` runs the report. A run that
+reads database tables fails: the local backend does not have them.
 
 ## Before and after
 
@@ -222,8 +218,7 @@ What changed:
 - The short `MESSAGE i003` names its message class, because a class has no
   `MESSAGE-ID`.
 
-The `SELECT` still reads `SFLIGHT`, and the message class is still `ZR2C`:
-whether both exist on the target system is yours to check.
+`SFLIGHT` and the message class `ZR2C` have to exist on the target system.
 
 ## What it converts
 
@@ -281,10 +276,9 @@ mapped construct with its line in the report.
 
 ## What is left to you
 
-- **The logic of the report.** It still reads the tables and calls the APIs
-  it read and called before, and may use native SQL, batch input or background
-  jobs. On ABAP Cloud only released objects are allowed - replace what is not
-  released yourself.
+- **The logic of the report.** It reads the same tables and calls the same APIs
+  as before. On ABAP Cloud only released objects are allowed: replace the others
+  yourself.
 - **Authorization checks.** They are copied to where they stood, and a check in
   `INITIALIZATION` does not run on every Execute. Move it into
   `authority_check( )`, which the runtime calls at the start and before every
@@ -297,9 +291,8 @@ mapped construct with its line in the report.
   value of the first page. `STOP` in a FORM becomes a `RETURN` that leaves only
   the method, with a TODO. The ALV grid lays itself out and has its own toolbar.
   The migration report lists, per class, what was not carried over.
-- **A test on your system.** The converter's own tests lint every class they
-  generate for 7.50 and 7.02 and operate it in abap2UI5's Node runtime. No run
-  on an SAP system is documented.
+- **A test on your system.** The converter's own tests lint every class for 7.50
+  and 7.02 and operate it in abap2UI5's Node runtime, not on an SAP system.
 
 ## Next Steps
 

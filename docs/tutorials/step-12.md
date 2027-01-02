@@ -4,16 +4,15 @@ description: Unit-test the app class like any ABAP class — the data methods ar
 ---
 # Step 12: Unit Tests
 
-The app has been in production since [Step 11](/tutorials/step-11), and changes
-will keep coming — a new filter, a second editable field, the next framework
-release. This step adds unit tests to the walkthrough app. abap2UI5 needs
-nothing special for this: the methods worth testing are plain ABAP, so the test
-class looks like any other ABAP Unit test class.
+This step adds unit tests to the walkthrough app, so that the next change or the
+next framework release does not break it unnoticed. The methods worth testing
+are plain ABAP, so the test class looks like any other ABAP Unit test class. A
+second test then plays a whole user session.
 
 ## The Class Under Test
 
-The tests run against the class of [Step 10](/tutorials/step-10) with its demo
-data. It is folded here in full so this step stands on its own:
+The class does not change: the tests run against
+[Step 10](/tutorials/step-10) with its demo data. Here it is once more:
 
 ::: details The complete class — `zcl_app_walkthrough`, as Step 10 left it
 ```abap
@@ -262,8 +261,8 @@ ENDCLASS.
 
 ## The Test Class
 
-Tests live in the class's **Test Classes** include (the *Test Classes* tab in
-ADT). Nothing abap2UI5-specific is in them:
+Put the tests into the **Test Classes** include of the app class (the *Test
+Classes* tab in ADT):
 
 ```abap
 CLASS ltcl_walkthrough DEFINITION DEFERRED.
@@ -330,62 +329,51 @@ CLASS ltcl_walkthrough IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Run them in ADT with `Ctrl+Shift+F10`. Three tests, three entry points:
+Run them in ADT with `Ctrl+Shift+F10`:
 
-- **`read_filters_by_supplier`** fills the selection screen's backing
-  structure `s_search` — a plain public attribute — calls `data_read` and
-  counts the result. No button was pressed and no view was built: the test
-  enters through the same attribute the UI binds.
-- **`read_filters_by_date`** does the same for the date filter and checks a
-  property of every row rather than a count. The `assert_not_initial( )` before
-  the loop matters: over an empty table the loop would check nothing and the
-  test would pass.
-- **`update_writes_back`** plays the popup workflow without the popup: fill
-  `s_edit` the way the dialog's bindings would, call `data_update`, and check
-  the table.
+- **`read_filters_by_supplier`** fills `s_search` as the selection form would,
+  calls `data_read` and counts the result.
+- **`read_filters_by_date`** checks every row against the date filter. The
+  `assert_not_initial( )` before the loop matters: over an empty table the loop
+  would check nothing and the test would pass.
+- **`update_writes_back`** fills `s_edit` as the dialog would, calls
+  `data_update` and checks the table.
 
+::: warning After Step 11 the tests need a test double
 With the `SELECT` and the `UPDATE` of
-[Step 11](/tutorials/step-11#make-the-data-real) in place, all three tests need
-a test double for the database table: all three call `data_read`, and the last
-one would change and commit real data. If you typed the dates as `d` there,
-write them as `20260801` in these tests. The same holds for the
+[Step 11](/tutorials/step-11#make-the-data-real) in place, all three tests read
+the database table, and the last one would change and commit real data. Give
+them a test double for the table. If you typed the dates as `d`, write them as
+`20260801` in these tests. The same holds for the
 [roundtrip test](#testing-the-roundtrip) below.
+:::
 
 ## Why This Worked
 
-- **The tests never mock the framework.** `main` is a dispatcher and the
-  handler methods do not take `client` as a parameter — so the logic under
-  test is reachable without a framework object. That is the result of Step
-  10's structure.
-- **`LOCAL FRIENDS` opens the protected section.** `data_read` and
-  `data_update` are protected — implementation, not model. The two lines
-  above the test class (`DEFERRED`, then `LOCAL FRIENDS`) let the test class
-  call them anyway, without making them public for everyone. Do not skip
-  them: without `LOCAL FRIENDS` the class fails to activate on a real system
-  even where a linter stays quiet.
-- **Public attributes are the natural test interface.** The same attributes
-  the framework serializes and the view binds — `s_search`, `t_invoices`,
-  `s_edit` — are what tests fill and assert on. The UI enters the class the
-  same way the test does.
+- **The tests need no framework object.** `data_read` and `data_update` do not
+  use `client`.
+- **The tests use the public attributes the view binds**: `s_search`,
+  `t_invoices` and `s_edit`.
+- **`LOCAL FRIENDS` opens the protected section.** The two lines above the test
+  class (`DEFERRED`, then `LOCAL FRIENDS`) let it call the protected methods.
+  Without them the class fails to activate on a real system, even where a
+  linter stays quiet.
 
-The unit tests do not cover the view: whether `Table` has an `items`
-aggregation is not a question ABAP can answer. The
-[abap2UI5 linter](/advanced/linter) answers it without a system: it
-reconstructs the view from the builder chain and validates it against UI5. The
-[tooling page](/advanced/tooling) shows how it runs in CI.
+The unit tests do not cover the view, for example whether `Table` has an `items`
+aggregation. The [abap2UI5 linter](/advanced/linter) checks that without a
+system: it reconstructs the view from the builder chain and validates it
+against UI5. The [tooling page](/advanced/tooling) shows how it runs in CI.
 
 ## Testing the Roundtrip
 
-The tests above stop at the class: they call the data methods and never go
-through `main( )`. A test can also cover the whole user session: the
-typed value, the event, the framework's dispatch, the draft, the popup.
-[abap2UI5/headless-frontend](https://github.com/abap2UI5/headless-frontend)
-brings the tool for that, `z2ui5_cl_frontend_sim`. It plays the browser's side
-of the protocol inside ABAP and drives the app through the real framework, one
-roundtrip per call, without a browser, HTTP or a test double of the client.
-Install it with abapGit next to abap2UI5 (1.152.0 or later), like the
-framework itself. The test goes into the same *Test Classes* include, in a
-class of its own:
+The tests above never go through `main( )`. A roundtrip test covers the whole
+user session: the typed value, the event, the draft, the popup. It uses
+`z2ui5_cl_frontend_sim` from
+[abap2UI5/headless-frontend](https://github.com/abap2UI5/headless-frontend),
+which plays the browser inside ABAP and drives the app through the real
+framework, without HTTP. Install it with abapGit next to abap2UI5 (1.152.0 or
+later). The test goes into the same *Test Classes* include, in a class of its
+own:
 
 ```abap
 CLASS ltcl_walkthrough_roundtrip DEFINITION FINAL
@@ -426,37 +414,35 @@ CLASS ltcl_walkthrough_roundtrip IMPLEMENTATION.
 ENDCLASS.
 ```
 
-`start_instance( )` is the first roundtrip, run on the instance the test
-created. `set_value( )` is what the user types into a bound control, named by
-its model path, and `click( )` is a press of a control wired with `_event( )` -
-`t_arg` carries what the `arg` of `EDIT` would send, here the product of the
-row. The value typed after `EDIT` goes into the popup, because the popup is
-the layer on top, and `SAVE` is fired from there.
+| Method | What it does |
+| --- | --- |
+| `start_instance( )` | the first roundtrip, run on the instance the test created |
+| `set_value( )` | types into a bound control, named by its model path |
+| `click( )` | fires an event; `t_arg` carries what `arg` sends in the view, here the product of the row |
+| `get_value( )` | reads the model the browser holds; table rows count from 1 |
+| `get_messages( )` | the toasts and message boxes |
+| `get_view( )`, `get_popup( )` | the XML of the topmost open view and of the popup |
+| `check_view( )` | the violations of the view rules in the open views, one line each; here call it with `check_items = abap_false`, because one rule reports every button in a table row |
 
-The test holds no instance after the start: every roundtrip saves the app as a
-draft and the next one restores it from there, as in the browser. So it
-asserts on what the browser would show. `get_value( )` reads the model the
-screen holds, table rows counted from 1, and `get_messages( )` the toasts and
-message boxes; `get_view( )` and `get_popup( )` answer the XML of the open
-views, and `cl_abap_unit_assert=>assert_initial( sim->check_view( ) )` after a
-step checks them against the rules UI5 would refuse.
+`set_value( )` and `click( )` act on the topmost view: after `EDIT` that is the
+popup.
 
-Unlike the unit tests above, these roundtrips write their drafts into the draft
-table, as a browser session does - which is why the class is its own and says
-`RISK LEVEL DANGEROUS`. The drafts expire like every other
-([Draft Table Growth](/configuration/sizing#draft-table-growth)).
+Assert on what the browser would show, not on the instance you passed to
+`start_instance( )`: every later roundtrip restores the app from its draft, as
+in the browser.
+
+These roundtrips write their drafts into the draft table, as a browser session
+does. That is why the class says `RISK LEVEL DANGEROUS`. The drafts expire like
+every other ([Draft Table Growth](/configuration/sizing#draft-table-growth)).
 
 ## What to Take Away
 
-- An abap2UI5 app is testable like any ABAP class, because it *is* one —
-  no UI5 runtime, no HTTP, no mock of the framework
-- Test through the same public attributes the view binds; call the data
-  methods directly
-- `DEFERRED` + `LOCAL FRIENDS` is the pattern for testing protected methods —
-  and a missing `LOCAL FRIENDS` is an activation error, not a style issue
-- Logic is checked by unit tests, a whole session by the roundtrip test, and
-  the view by the linter, without an SAP system
+- **Logic**: unit tests fill the public attributes and call the data methods
+  directly, with `LOCAL FRIENDS` for the protected ones
+- **A whole session**: the roundtrip test
+- **The view**: the linter, without an SAP system
 
-That is the end of the walkthrough. The [Cookbook](/cookbook/) covers
-every topic again as a reference chapter, and the
-[sample catalog](https://abap2ui5.github.io/samples-site/) continues from here.
+That is the end of the tutorial. The [Cookbook](/cookbook/) covers every topic
+again as a reference chapter, and the
+[sample catalog](https://abap2ui5.github.io/samples-site/) has complete apps to
+continue with.

@@ -11,15 +11,10 @@ variant when your system takes third-party code only in a registered namespace,
 or when objects in the customer namespace `Z…` are not wanted for something
 you did not write.
 
-The installation runs like the original, with two differences: the namespace is
-entered in the system before the first pull, and you pull a branch with the
-namespace in its name instead of a release tag.
+Two steps differ from the original installation: you enter the namespace in the
+system before the first pull, and you pull a branch instead of a release tag.
 
 ## 1. Enter the Namespace in the System
-
-A system accepts objects of a namespace only once the namespace is known there.
-abap2UI5 publishes the repair license of `/Z2UI5/`, so your system takes the
-namespace as a recipient.
 
 In transaction `SE03`, open *Administration* → *Display/Change Namespaces*,
 switch to change mode, choose *New Entries* and enter:
@@ -36,14 +31,13 @@ Save the entry. Then set the namespace to modifiable: in `SE03`, open
 *Administration* → *Set System Change Option* and change the entry
 `/Z2UI5/` to *Modifiable*. Without it, abapGit cannot create the objects.
 
-The repair license lets a system receive and repair objects of the namespace;
-the developer license, which only the owner of a namespace holds, is not needed
-and not published.
+The repair license lets a system receive and repair objects of the namespace.
+The developer license is not needed and not published.
 
 ::: details ABAP Cloud
-On BTP ABAP Environment and S/4 Public Cloud there is no `SE03`. The namespace
-has to be available in the system all the same, with the values of the table
-above; how it is added there is up to the administrator of the system.
+On BTP ABAP Environment and S/4 Public Cloud there is no `SE03`. Ask the
+administrator of the system to add the namespace with the values of the table
+above.
 :::
 
 ## 2. Pull a Namespace Branch
@@ -64,14 +58,11 @@ field. On ABAP Cloud, use abapGit for Eclipse, as in the
 [Quickstart](/get_started/quickstart).
 
 The package has to be in the namespace as well, for example
-`/Z2UI5/FRAMEWORK`. abapGit names the packages below it by appending to its name
-(`/Z2UI5/FRAMEWORK_01_02`), so keep the name short enough: a package name
-has at most 30 characters.
+`/Z2UI5/FRAMEWORK`. Keep the name short: abapGit appends to it for the packages
+below (`/Z2UI5/FRAMEWORK_01_02`), and a package name has at most 30 characters.
 
-The branches are built from `main` on every push - the same rename the
-[build-rename workflow](/advanced/renaming#renaming) runs for a
-name of your own. There are no release tags in the namespace. Pull again to
-upgrade.
+There are no release tags in the namespace: the branches are built from `main`
+on every push. Pull again to upgrade.
 
 ### What Changes in the Installation
 
@@ -85,8 +76,7 @@ upgrade.
 
 After the pull, activate the node in `SICF` as in the
 [Quickstart](/get_started/quickstart#_2-activate-the-http-service), one level
-deeper: `default_host` → `sap` → `bc` → `z2ui5` → `ui5`. The start page is
-then served from `/sap/bc/z2ui5/ui5`.
+deeper: `default_host` → `sap` → `bc` → `z2ui5` → `ui5`.
 
 Your own apps stay in your own namespace and implement `/z2ui5/if_app` in place
 of `z2ui5_if_app`. Everything else works as documented, with `/z2ui5/` in place
@@ -96,10 +86,8 @@ of the prefix `z2ui5_` in each framework name: a user exit implements
 ## The Add-ons and Samples
 
 Install the add-ons and samples you use from their namespace branch as well,
-each in a package of the namespace. Their branches run on the abap2UI5 of the
-namespace: every reference to abap2UI5, and to the add-ons they build on, is
-renamed along. Do not mix: an add-on of a `z2ui5_` installation does not run
-on `/z2ui5/`, and the other way round.
+each in a package of the namespace. Do not mix: an add-on of a `z2ui5_`
+installation does not run on `/z2ui5/`, and the other way round.
 
 | Repository | `standard-#z2ui5#` | `702-#z2ui5#` | `cloud-#z2ui5#` |
 |---|---|---|---|
@@ -136,7 +124,6 @@ from its namespace branch too.
 ## One or the Other
 
 The `/Z2UI5/` installation and the original cannot be installed in the same
-system. The namespace brings the ICF node `/sap/bc/z2ui5` as the parent of its
-endpoint, and that is the node the original serves its handler from. To run
-two installations side by side, rename the second one to a name of your own
-instead: see [Namespaces, Renaming](/advanced/renaming).
+system: both bring the ICF node `/sap/bc/z2ui5`. To run two installations side
+by side, rename the second one to a name of your own:
+[Namespaces, Renaming](/advanced/renaming).

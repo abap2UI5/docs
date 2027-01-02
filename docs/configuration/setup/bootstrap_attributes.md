@@ -4,7 +4,7 @@ description: The data-sap-ui attributes abap2UI5 writes into the UI5 bootstrap t
 ---
 # Bootstrap Attributes
 
-The UI5 bootstrap script tag in `index.html` accepts `data-sap-ui-*` attributes — they control asynchronous loading, the compatibility version, clickjacking protection, locale, preloaded libraries and more. abap2UI5 sets these defaults:
+The `data-sap-ui-*` attributes of the UI5 bootstrap script tag control locale, preloaded libraries, clickjacking protection and more. Add your own in the [user exit](/configuration/setup), next to the ones abap2UI5 sets:
 
 ```html
 <script id="sap-ui-bootstrap"
@@ -22,7 +22,7 @@ The UI5 bootstrap script tag in `index.html` accepts `data-sap-ui-*` attributes 
 
 ## Add Attributes
 
-To add an attribute, append a row to `cs_config-t_add_config`. Each row adds one `name='value'` pair to the script tag:
+Each row of `cs_config-t_add_config` adds one attribute to the script tag:
 
 ```abap
 METHOD z2ui5_if_ui5_exit~set_config_http_get.
@@ -34,8 +34,8 @@ METHOD z2ui5_if_ui5_exit~set_config_http_get.
 ENDMETHOD.
 ```
 
-- **The defaults above cannot be overridden here.** The rows are appended after them, and a browser keeps the first of two attributes with the same name. The theme and the source have fields of their own, `cs_config-theme` and `cs_config-src`.
-- **`data-sap-ui-libs` is the exception.** The framework leaves its `sap.m` out when a row of yours names libraries, directly or inside `data-sap-ui-config`. So keep `sap.m` in your list.
+- **The defaults above cannot be overridden here**, because a browser keeps the first of two attributes with the same name. The theme and the source have fields of their own, `cs_config-theme` and `cs_config-src`.
+- **`data-sap-ui-libs` is the exception.** Your list, in a row of its own or inside `data-sap-ui-config`, replaces the `sap.m` of the framework, so keep `sap.m` in it.
 - **The value is escaped for you.** A row whose name is not a valid attribute name, with a blank in it for example, is left out without an error.
 
 ## Useful Attributes

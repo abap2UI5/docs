@@ -6,9 +6,9 @@ samples:
 ---
 # Step 5: List Binding
 
-The invoice app starts here. The input and the button of Step 4 make room for
-an internal table of invoices, bound to a UI5 list — one row template,
-repeated per line of the table:
+The invoice app starts here. `recipient`, the input, the button and its event
+branch from Step 4 go. In their place comes an internal table of invoices,
+bound to a UI5 list:
 
 ```abap
 CLASS zcl_app_walkthrough DEFINITION PUBLIC.
@@ -75,22 +75,20 @@ right.
 
 ## One Template, Many Rows
 
-- **The table binds like the string did.** ``client->_bind( t_invoices )``
-  on the list's `items` aggregation — the same call as in
-  [Step 4](/tutorials/step-4), with an internal table behind it.
+- **The table binds like the string did**, with the same `_bind( )` call as in
+  [Step 4](/tutorials/step-4).
 - **`items` appears twice.** The attribute `items` holds the binding; the
   lower-case element `items`, opened with `ele( )`, is the aggregation the
-  template goes into. Every aggregation is written like this.
+  template goes into.
 - **The `StandardListItem` is a template, not a row.** UI5 clones it once per
-  line of the table. Inside the template, `{PRODUCT}` is a plain UI5 binding
-  path relative to the row — the framework maps your ABAP field names, in
-  uppercase.
-- **The data is initialized in the `check_on_navigated` branch**, right
-  before the view. In a real app this is where your `SELECT` runs; the
-  tutorial keeps demo data so the class stays self-contained.
+  line of the table. Inside it, `{PRODUCT}` is a binding path relative to the
+  row: the ABAP field name in uppercase.
+- **The data is filled right before the view**, in the `check_on_navigated`
+  branch. Demo data keeps the class self-contained; in a real app a `SELECT`
+  stands here.
 
-Tables (`sap.m.Table` with columns and cells) bind the same way — the
-[Tables](/cookbook/model/tables) page has that variant.
+Tables (`sap.m.Table` with columns and cells) bind the same way: see
+[Step 9](/tutorials/step-9) and the [Tables](/cookbook/model/tables) page.
 
 Next, the rows learn to react to a click.
 

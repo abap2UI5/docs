@@ -279,7 +279,9 @@ export function terms(body) {
   for (const w of stripFrontmatter(body).toLowerCase().split(/[^\p{L}\p{N}._]+/u)) {
     const word = w.replace(/^[._]+|[._]+$/g, '');
     if (word.length < 3 || word.length > 40 || EVERYWHERE.has(word)) continue;
-    if (/^\d+$/.test(word)) continue;
+    // A number says nothing - except an HTTP status, which is what a reader
+    // with a failing app has in hand.
+    if (/^\d+$/.test(word) && !/^[45]\d\d$/.test(word)) continue;
     seen.add(word);
   }
   return [...seen].join(' ');

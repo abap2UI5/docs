@@ -8,21 +8,18 @@ description: Cross-app navigation in abap2UI5 - leaving for another Fiori app th
 ---
 # Launchpad Navigation
 
-Navigation *out of* your app and into another Fiori app, and back. This is the
-launchpad's own navigation, not abap2UI5's: it goes through the FLP shell, so
-the launchpad's history, its back button and its app-to-app contract all keep
-working. [Navigating Between Apps](/cookbook/event_navigation/navigation/inner_app) is the other direction — calling one of your
-own abap2UI5 classes, which never leaves the page and which the launchpad
-never hears about.
-
-It only applies inside a launchpad. An abap2UI5 app served on its own has no
-shell to navigate through; see [Fiori Launchpad](/configuration/launchpad) for
-how an app gets there.
+Navigation from your app to another Fiori app, and back. It goes through the
+launchpad shell, so the launchpad's history and its back button keep working,
+and it works only inside a launchpad: see
+[Fiori Launchpad](/configuration/launchpad) for how an app gets there. To call
+one of your own abap2UI5 classes, use
+[Navigating Between Apps](/cookbook/event_navigation/navigation/inner_app).
 
 ## Am I in a Launchpad?
 
-`client->get( )-check_launchpad_active` answers it. Guard everything on this
-page with it:
+Guard everything on this page with `client->get( )-check_launchpad_active`.
+Outside a launchpad a navigation does nothing and is logged in the browser
+console:
 
 ```abap
 IF client->get( )-check_launchpad_active = abap_true.
@@ -47,9 +44,8 @@ structure with one component per parameter:
 ```
 
 The bound structure is read at press time, so it holds what the user has just
-entered. A third argument `EXT` opens the intent in a new window instead of
-navigating the shell; without parameters, the second row stays in the table,
-empty.
+entered. A third argument `EXT` opens the intent in a new window; without
+parameters, the second row stays in the table, empty.
 
 To go back to the launchpad app the user came from:
 
@@ -59,22 +55,20 @@ To go back to the launchpad app the user came from:
     )->a( n = `press` v = client->follow_up_action( client->cs_event-cross_app_nav_to_prev_app )
 ```
 
-Both are [frontend actions](/cookbook/event_navigation/frontend): in a view
-attribute as above they need no roundtrip, and as a statement in `main` they
-follow backend work. In a statement the target has to be JSON,
-`{"semanticObject":"Z2UI5_CL_LP_SAMPLE_04","action":"display"}`; the object
-literal above works in a view attribute only. The parameters are the same in
-both positions: the binding, or a JSON object of their values.
+Both are [frontend actions](/cookbook/event_navigation/frontend), so they also
+work as a statement in `main`, after backend work. In a statement the target
+has to be JSON, `{"semanticObject":"Z2UI5_CL_LP_SAMPLE_04","action":"display"}`;
+the object literal above works in a view attribute only. The parameters are the
+same in both positions: the binding, or a JSON object of their values.
 
 ## Which Apps Can I Navigate To?
 
 `cross_app_nav_get_links` asks the shell which intents the launchpad offers
-*this user* for a semantic object. It is the list a Fiori elements smart link
-shows in its popover. The answer comes back as a backend event. `t_arg` is the
-target, the parameters and the event name. Target and parameters are read like
-those of `cross_app_nav_to_ext`. An action in the target narrows the list. An
-intent is left out when one of its mandatory parameters is missing from the
-parameters:
+*this user* for a semantic object, and answers with a backend event. `t_arg` is
+the target, the parameters and the event name. Target and parameters are
+written like those of `cross_app_nav_to_ext`. An action in the target narrows
+the list. An intent is left out when one of its mandatory parameters is missing
+from the parameters:
 
 ```abap
 client->follow_up_action(
@@ -84,12 +78,11 @@ client->follow_up_action(
                      ( `LINKS` ) ) ).
 ```
 
-The event is raised once the shell has answered. `client->get_event_arg( )`
-then holds a JSON array with one object per intent: `intent` (the hash),
-`text`, `subTitle`, and the hash split into `semanticObject`, `action` and
-`params`, ready to be handed to `cross_app_nav_to_ext`. Outside the launchpad
-the call is a logged no-op and the event is not raised, so a handler that waits
-for `LINKS` must not be the only way forward.
+In the handler of the event, `client->get_event_arg( )` holds a JSON array with
+one object per intent: `intent` (the hash), `text`, `subTitle`, and the hash
+split into `semanticObject`, `action` and `params`, ready to be handed to
+`cross_app_nav_to_ext`. Outside the launchpad, or when the shell's answer
+fails, the event is not raised.
 
 ## Arriving From Another App
 
@@ -100,22 +93,20 @@ read by name:
 DATA(lv_product) = client->get_start_param( `PRODUCT` ).
 ```
 
-The name is matched without regard to case, and the result is empty when the
-parameter was not handed over. Which sources are asked, in which order, and
-where a parameter with several values is found, is on
-[URL Handling](/cookbook/browser_interaction/url_handling#read-url-parameters).
+Upper and lower case make no difference, and the result is empty when the
+parameter was not handed over. For the order of the sources and a parameter
+with several values, see [URL Handling](/cookbook/browser_interaction/url_handling#read-url-parameters).
 
 ## Setting the Shell Title
 
-`cs_event-set_title` titles the launchpad shell and the browser tab in one
-call, and `set_title_launchpad` writes the shell title alone. Both are on
+`cs_event-set_title` sets the title of the launchpad shell and of the browser
+tab, `set_title_launchpad` only that of the shell: see
 [Title](/cookbook/browser_interaction/title#launchpad).
 
 ## Using the Full Width
 
 The launchpad shows an app in a letterbox, a column narrower than a wide
-screen. `cs_event-set_app_full_width` gives the app the full width, like a
-Fiori elements app with `fullWidth` in its manifest:
+screen. `cs_event-set_app_full_width` gives the app the full screen width:
 
 ```abap
 client->follow_up_action(

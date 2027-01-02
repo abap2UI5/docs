@@ -4,21 +4,18 @@ description: Take the finished walkthrough app to a real system — real data, a
 ---
 # Step 11: From Playground to Production
 
-The app from [Step 10](/tutorials/step-10) has so far run in the playground,
-or in your development system against demo data. This step takes it to the
-system your users work on. It builds nothing new: everything it needs already
-has a configuration chapter. What follows is those chapters in the order the
-invoice app meets them.
+This step takes the app of [Step 10](/tutorials/step-10) from demo data to the
+system your users work on. The class changes only where it touches data; the
+rest is configuration, in the order the invoice app needs it.
 
-If your framework installation is not done yet, that comes first — the
-[Quickstart](/get_started/quickstart) is the end-to-end path, including the
-verify step at its end.
+The framework has to be installed on your development system: see the
+[Quickstart](/get_started/quickstart).
 
 ## Make the Data Real
 
-Step 10 gave every job its own method: `data_read` and `data_update` are the
-**only** two methods that touch data. Each carries the real statement as a
-comment, here for a table `zinvoice` — put in your own table and fields:
+`data_read` and `data_update` are the **only** two methods that read or write
+the table. Each carries the real statement as a comment, here for a table
+`zinvoice` — put in your own table and fields:
 
 - **`data_read`** — replace the `VALUE #( … )` demo table and the three
   `DELETE`s with the `SELECT`. `LIKE` is case-sensitive, the `NS` of the demo
@@ -43,96 +40,93 @@ Check three things against your table:
   Set `growing` on the `Table` or raise the
   [size limit](/cookbook/model/size_limit) to show more.
 
-Only `SELECT` from tables that exist on every system the app will reach. A
-dependency on an SD table, for example, compiles on your system and is a
-syntax error on a system without SD.
+Use only tables that exist on every system the app will reach: where one is
+missing, the class has a syntax error.
 
 ## Pin the Framework
 
-The framework should not change while your app class travels through the
-landscape. There is no fixed "stable" version. Install a
-[release](https://github.com/abap2UI5/abap2UI5/releases/) and not `main`, and
-update when you decide to. Three pages help: the
-[Go-Live Checklist](/configuration/productive_usage) explains the policy, the
-[Release Notes](/resources/changelog) list every change, and the
-[Deprecations](/resources/deprecations) page names what will be removed and what
-replaces it. If other abap2UI5 apps already run in production and you want new
-development decoupled from them, the Go-Live Checklist also points to the
-[renaming feature](/advanced/renaming) — a second, independently versioned
-installation of the framework.
+Install a [release](https://github.com/abap2UI5/abap2UI5/releases/) and not
+`main`, and update when you decide to. The framework then does not change while
+your app class travels through the landscape.
+
+- What to do before go-live: [Go-Live Checklist](/configuration/productive_usage)
+- What an update changes: [Release Notes](/resources/changelog) and
+  [Deprecations](/resources/deprecations)
+- New development decoupled from apps already in production:
+  [renaming](/advanced/renaming) gives you a second, independently versioned
+  installation of the framework
 
 ## Transport, in Order
 
-abap2UI5 ships as ABAP objects, so the way to production is the transport
-process you already have — with one ordering rule, spelled out on the
-[Transport, Landscape](/configuration/transport) page:
+abap2UI5 consists of ABAP objects and travels through the transport process you
+already have, in this order. The
+[Transport, Landscape](/configuration/transport) page has the details:
 
 1. Transport the framework and the HTTP service first.
-2. On the target system, activate the service if needed, and adjust the
-   [UI5 bootstrap source](/configuration/setup/ui5_bootstrapping) if
-   production should load UI5 from somewhere else — a system without internet
-   access serves UI5 itself.
+2. On the target system, activate the service: an imported ICF node is inactive
+   until somebody activates it there. Adjust the
+   [UI5 bootstrap source](/configuration/setup/ui5_bootstrapping) if production
+   should load UI5 from somewhere else, for example without internet access.
 3. Confirm the installation before your app arrives: start
    `z2ui5_cl_ui5_app_hi_world`, the test app that comes with the framework, as
    in the Quickstart's [first launch](/get_started/quickstart#_3-first-launch).
 4. Then transport the invoice app.
 
-With that order a failure names its layer: a broken step 3 is installation,
-not your app.
+If number 3 fails, the cause is the installation, not your app.
 
 ## Decide Who May Do What
 
-Two questions, answered in two places — the
-[Security](/configuration/security) page is the map:
-
-**Authentication** — who gets in at all — is the ICF node's job, as for any
-other service on your system: logon procedure, visibility, all of it on the
-service node `/sap/bc/z2ui5` you activated in the Quickstart. The framework's
-own defaults (a Content-Security-Policy, security response headers, CSRF
-protection on every POST) are already on. Some defaults suit the first start,
-not production: work through the
+**Authentication** — who gets in at all — is the logon procedure of the ICF node
+`/sap/bc/z2ui5`, as for any other service. The framework's own defaults (a
+Content-Security-Policy, security response headers, a CSRF check on every POST)
+are already on: see [Security](/configuration/security). Some defaults suit the
+first start, not production: work through the
 [Go-Live Checklist](/configuration/productive_usage) once per system.
 
-**Authorization** — who may do *what* — stays yours, and the invoice app makes
-it concrete: whoever reaches the service can press *Read Invoices*, and whoever
-can open the edit dialog can press *Save*. The framework runs no check in
-between. The [Authorization](/configuration/authorization) page shows the
-three places to put one. Two decide who may reach the service at all: the
-authorization field of the ICF node, checked against `S_ICF` without code, and
-the HTTP handler - a handler of your own on a node of your own, because the
-one the pull brings only hands the request to the framework. The third is the
-app class: an `AUTHORITY-CHECK` at the top of `main` protects the operation
-itself. Put one in `data_update` as well if reading and writing need separate
-authorizations. If you check only at the service level, make sure users cannot
-reach the app through navigation from another one.
+**Authorization** — who may do *what* — is yours to add. The framework runs no
+check: whoever reaches the service can start the invoice app, read and save.
+There are three places for a check, shown on the
+[Authorization](/configuration/authorization) page:
+
+| Place | Protects |
+| --- | --- |
+| The authorization field of the ICF node, object `S_ICF` | the whole service, without code |
+| An HTTP handler of your own, on a node of your own | the whole service, with a check you write |
+| `AUTHORITY-CHECK` at the top of `main` | this app |
+
+The first two do not protect a single app: whoever reaches the service can start
+any app, and one app can navigate to another. So check in the app class as well,
+and once more in `data_update` if reading and writing need separate
+authorizations.
 
 ## Give Users a Way In
 
-Users start the app with the URL from the Quickstart:
+Users start the app with this URL, or with the name of your own node in place of
+`z2ui5`:
 
 ```
-https://<host>:<port>/sap/bc/<your_service>?app_start=zcl_app_walkthrough
+https://<host>:<port>/sap/bc/z2ui5?app_start=zcl_app_walkthrough
 ```
 
-That URL can be a bookmark, an intranet link, or a tile. The
-[Deployment Scenarios](/configuration/installation) page says what launching
-looks like per system, from the
-[Fiori Launchpad](/configuration/launchpad) on S/4 Private Cloud and On-Premise
-to the tile chain on [S/4 Public Cloud](/configuration/s4_public_cloud). On a
-phone the app can be a tile in [SAP Mobile Start](/configuration/mobile_start).
+That URL can be a bookmark, an intranet link, or a tile:
+
+- **S/4 Private Cloud and On-Premise**: a tile in the
+  [Fiori Launchpad](/configuration/launchpad) is optional.
+- **S/4 Public Cloud and BTP ABAP Environment**: business users cannot call the
+  URL directly, they need the launchpad app and a tile. See
+  [S/4 Public Cloud](/configuration/s4_public_cloud).
+- **On a phone**: a tile in [SAP Mobile Start](/configuration/mobile_start).
+
+[Deployment Scenarios](/configuration/installation) compares the systems.
 
 ## What to Take Away
 
-- The split of Step 10 holds in production: the database statements go into two
-  methods, and a write needs its own `COMMIT WORK`
+- The database statements go into two methods, and a write needs its own
+  `COMMIT WORK`
 - Pin a release, and read the changelog when you move it
-- Transport bottom-up — framework, service, Hello World, then the app — so a
-  failure names its layer
-- Authentication is configuration on the ICF node; authorization is yours to
-  set up, at the service level, in the app, or both
-- Users start the app from a URL; everything else — tile, bookmark, home
-  screen — is a wrapper around `?app_start=`
+- Transport the framework, the service, then the app, with Hello World as the
+  test in between
+- Authentication is configuration on the ICF node; authorization is a check you
+  add
 
-Next, [Step 12](/tutorials/step-12) protects the app against the next
-change: unit tests against the app class, which the structure from Step 10
-makes plain ABAP.
+Next, [Step 12](/tutorials/step-12) adds unit tests to the app class.

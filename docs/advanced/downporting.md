@@ -7,23 +7,24 @@ description: abap2UI5 below ABAP 7.50 - the downported branch supports NetWeaver
 abap2UI5 runs on ABAP 7.50 and later. Earlier releases, down to R/3 NetWeaver 7.02, use the downported version: pull the tag `X.Y.Z-702` instead of `X.Y.Z`. Your own apps have to be [7.02 syntax](#your-own-apps) too.
 
 ## Branch
-Older systems use the `702` branch, installed by its tag `X.Y.Z-702`. The [Quickstart](/get_started/quickstart#_1-install-the-framework-via-abapgit) table lists the tag for every system:
+The [Quickstart](/get_started/quickstart#_1-install-the-framework-via-abapgit) lists the tag to pull for each branch:
+
 | Branch    | System                |
 |-----------| ----------------------------|
 | main     | S/4 Private Cloud, S/4 On-Premise, R/3 NetWeaver ≥7.50 |
 | cloud    | S/4 Public Cloud, BTP ABAP Environment |
 | 702  |  R/3 NetWeaver 7.02 to 7.4x   |
 
-Some sample projects and other repositories also ship a `702` branch.
+The sample repositories and most add-ons have a `702` branch as well.
 
 ## Installation
 Follow the [Quickstart](/get_started/quickstart) with two adjustments:
 1. Pull the `X.Y.Z-702` tag with abapGit, not the `702` branch: the branch is force-pushed on every rebuild. abapGit itself is 7.02-compatible
-2. Activate the ICF node `/sap/bc/z2ui5` in `SICF`. The branch ships it with its handler `z2ui5_cl_ui5_icf_handler`, downported like the rest. A node of your own also works, with the handler class of the [Quickstart](/get_started/quickstart#a-node-of-your-own)
+2. Activate the ICF node `/sap/bc/z2ui5` in `SICF`; it comes with the pull. A node of your own also works, with the handler class of the [Quickstart](/get_started/quickstart#a-node-of-your-own)
 
 Then open the node in the browser. The branch brings no BSP for the Fiori Launchpad: that app needs a newer UI5 than these releases ship.
 
-To reach these apps from the cloud, use the [RFC Connector](/advanced/rfc). It calls abap2UI5 apps on legacy systems via BTP destination and RFC and integrates them into Steampunk, S/4 Public Cloud, Fiori Launchpads, or SAP Mobile Start. The [HTTP Connector](/advanced/http) does the same over HTTP.
+To call these apps from a newer system, use the [RFC Connector](/advanced/rfc) or the [HTTP Connector](/advanced/http).
 
 ## Your Own Apps
 An app written in 7.50 syntax does not activate on an older release. Write it in 7.02 syntax, or downport it with [abaplint](https://abaplint.org). A project made from the [app-template](/advanced/working_off_stack) has the configuration for it, `.github/abaplint/abap_702.jsonc`:
@@ -36,7 +37,7 @@ npx abaplint --fix .github/abaplint/abap_702.jsonc     # downport, on a copy of 
 The second command rewrites every file under `src/`. Run it on a copy and pull the result into the 7.02 system, never commit it over your source.
 
 ## How It Works
-The `702` branch is **generated** from `main` by a GitHub Actions workflow whenever the ABAP sources or the downport tooling change. The pipeline runs [abaplint](https://abaplint.org)'s downport rule (`abaplint --fix` with a 7.02 target configuration), which rewrites modern syntax into 7.02-compatible equivalents, for example:
+A GitHub Actions workflow **generates** the `702` branch from `main` whenever the ABAP sources or the downport tooling change. It runs [abaplint](https://abaplint.org)'s downport rule (`abaplint --fix` with a 7.02 configuration), which rewrites newer syntax, for example:
 
 - inline declarations `DATA(x) = ...` → separate `DATA` statements
 - constructor expressions (`VALUE #( )`, `NEW #( )`, `CONV #( )`) → classic statements
@@ -44,22 +45,18 @@ The `702` branch is **generated** from `main` by a GitHub Actions workflow whene
 - a method call as a condition, `IF client->check_on_init( ).` → `IF client->check_on_init( ) IS NOT INITIAL.`
 - string templates → concatenation where needed
 
-Compatibility fix-ups follow (e.g. replacing exception types that don't exist on old releases), and the result is committed to the `702` branch. The downported version is therefore feature-identical with `main`, with no manual backport, and the main code line stays on 7.50 syntax.
-
-Every pull request runs the same downport (`npm run downport`), so `main` stays downportable.
+Further rewrites follow, such as replacing exception types that old releases lack. Apart from the missing BSP, the branch has the features of `main`. Every pull request runs the same downport (`npm run downport`), so `main` stays downportable.
 
 ## Why abap2UI5 Is Downportable
-Syntax rewriting is the last step. Four design principles keep the codebase compatible from ABAP 7.02 up to the newest ABAP Cloud:
+Four rules keep the code portable from ABAP 7.02 to ABAP Cloud. They work for any abapGit project that has to run on both:
 
-**1. Only basic technology.** No OData services, CDS views, or new EML syntax: none of these exist on older ECCs. No SAP GUI or other statements forbidden in ABAP Cloud. Communication needs only a plain HTTP service (defined via SICF on-premise, via Eclipse in the cloud), the one technology available everywhere.
+**1. Only basic technology.** No OData services, CDS views or EML, which older ECCs lack, and no statement ABAP Cloud forbids. Communication needs only a plain HTTP service, created in `SICF` on-premise and in Eclipse in the cloud.
 
-**2. Few SAP dependencies.** SAP APIs like `/UI2/CL_JSON` or function modules may be missing or behave differently on certain releases, and their availability per release is poorly documented. abap2UI5 replaces SAP dependencies with open-source projects where possible, above all [ajson](/technical/tools/ajson) for JSON handling: compatible from 7.02 to ABAP Cloud and bundled under the `z2ui5` namespace. [dotabap.org](https://dotabap.org) lists more open-source projects that can reduce your own dependencies.
+**2. Few SAP dependencies.** SAP APIs like `/UI2/CL_JSON` or function modules may be missing or behave differently on a release. abap2UI5 uses open-source projects instead where possible, above all [ajson](/technical/tools/ajson) for JSON, bundled under the `z2ui5` namespace. [dotabap.org](https://dotabap.org) lists more such projects.
 
-**3. Version-independent code.** Where a dependency is unavoidable and SAP offers different APIs per language version (e.g. for generating UUIDs), a dynamic ABAP call uses the new API in ABAP for Cloud and falls back to the classic API in Standard ABAP. The result is one code line with no syntax errors on either side.
+**3. Version-independent code.** Where SAP offers a different API per language version, e.g. for UUIDs, a dynamic call uses the new API in ABAP for Cloud and the classic one in Standard ABAP. The code then has no syntax error on either side.
 
-**4. Downportable syntax.** The main code line uses only 7.50 syntax that abaplint can rewrite for 7.02.
-
-The same principles apply to any abapGit project that has to stay compatible with older releases.
+**4. Downportable syntax.** Only 7.50 syntax that abaplint can rewrite for 7.02.
 
 ## Background
 How the downport came about: [Running abap2UI5 on older R/3 Releases](https://www.linkedin.com/pulse/running-abap2ui5-older-r3-releases-downport-compatibility-abaplint-mjkle).

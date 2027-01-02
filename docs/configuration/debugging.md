@@ -8,33 +8,33 @@ All logic runs in ABAP, so you debug it in ADT or SAP GUI: set an [external brea
 ## Backend
 
 ### External breakpoint
-A session breakpoint stops only the SAP GUI session it was set in, and an abap2UI5 roundtrip runs in a work process the ICF picked, under the user who sent the request. So set an **external** breakpoint, for that user:
+A session breakpoint stops only the SAP GUI session it was set in. An abap2UI5 roundtrip runs in a work process of the ICF, under the user who sent the request, so set an **external** breakpoint for that user:
 
-- In ADT: *Run → Toggle Breakpoint* on a line of your app class, with the breakpoint type *External* (the default in ADT). When the request runs under another user than yours, set that user first in *Window → Preferences → ABAP Development → Debug*. That is the case for a technical user behind a connector or a destination, for instance.
-- In SAP GUI: in the editor, *Utilities → Settings → ABAP Editor → Debugging* holds the user the external breakpoints are for. The breakpoint button in SE24 / SE80 sets external breakpoints with *Breakpoints → External Breakpoint*. `SRDEBUG` activates external debugging for a user without a breakpoint in the code.
+- **ADT**: *Run → Toggle Breakpoint* on a line of your app class, with the breakpoint type *External* (the default in ADT). When the request runs under another user, a technical user behind a destination for instance, set that user first in *Window → Preferences → ABAP Development → Debug*.
+- **SAP GUI**: in SE24 / SE80, *Breakpoints → External Breakpoint*. The user it is for is set in *Utilities → Settings → ABAP Editor → Debugging*. `SRDEBUG` activates external debugging for a user without a breakpoint in the code.
 
-Then fire the event in the browser: the debugger opens on the next roundtrip that reaches the line. Put the breakpoint in `z2ui5_if_app~main` of your class, or on the event branch you are after; a breakpoint in the framework is rarely needed, since everything an app does runs inside its own `main( )`.
+Put the breakpoint in `z2ui5_if_app~main` of your class, or on the event branch you are after, and fire the event in the browser. The debugger opens on the next roundtrip that reaches the line.
 
 ### The 500 and what it carries
-An exception that leaves `main( )` ends the roundtrip with HTTP 500. The browser shows the body of that response in the error overlay; it is kept nowhere else unless a [monitor](/configuration/monitoring) is on. The body holds:
+An exception that leaves `main( )` ends the roundtrip with HTTP 500. The browser shows the body in the error overlay; the server keeps it only when a [monitor](/configuration/monitoring) is on. The body holds:
 
 - the **full exception chain**: every previous exception with its class, source position and attributes
 - the app, the event and the draft id
 - an **error id** (`id : …`)
-- the system id, the release and the time - but not the host name, the client or the user, because the body reaches the browser
+- the system id, the release and the time, but not the host name, the client or the user
 
-With `check_hide_error_details = abap_true` in the user exit's `set_config_http_post` (see [User Exits](/advanced/extensibility/user_exits)), the body is replaced by `Internal Server Error` — the hardening for productive systems on the [Security](/configuration/security) page. From 1.153.0 on the user then sees one plain sentence with Retry or Restart and no id, and the developer tools stay closed.
+With `check_hide_error_details = abap_true` in `set_config_http_post` of the [user exit](/advanced/extensibility/user_exits), the body is only `Internal Server Error` - a setting for [production](/configuration/productive_usage). From 1.153.0 on the user then sees one plain sentence with Retry or Restart and no error id, and the developer tools stay closed.
 
-The chain is still on the server when a monitor is on: the Admin Cockpit's Errors tab shows it for every occurrence, and a monitor of your own gets it in `is_roundtrip-error_text`. It carries the same error id the user sees. With hidden details the user sees no id, so find the roundtrip by time, app and user.
+A monitor still gets the chain, with the error id: the Admin Cockpit's Errors tab shows it for every occurrence, a monitor of your own reads `is_roundtrip-error_text`. When the details are hidden, find the roundtrip by time, app and user.
 
 - On a development system, leave the details visible.
 - On a productive system, switch the monitor on before you hide them. Otherwise the details of an error are lost with the response.
 
 ## Frontend
-On the frontend, abap2UI5 is a standard UI5 app: the usual tools and debugging features work.
+On the frontend, abap2UI5 is a standard UI5 app: the usual UI5 and browser tools work.
 
 ### Developer Tools
-Press `Ctrl+F12` to open the built-in **Developer Tools** of abap2UI5:
+Press `Ctrl+F12` in the app to open them (not where `check_hide_error_details` is on):
 ![The developer tools on the Roundtrips tab, with two recorded roundtrips of the Hello World app](/configuration/debug.webp)
 
 *The developer tools on the Roundtrips tab, with two recorded roundtrips of the Hello World app*
@@ -43,28 +43,30 @@ Six tabs cover the whole roundtrip:
 
 - **Overview**: the app, the draft id, the last event and the UI5 version. **Open on Error** here opens the tools by themselves when an error is logged
 - **Problems**: the last error and the log
-- **Roundtrips**: each request and its response, with the sub-tabs **History**, **Request**, **Response**, **Actions**, **Model Diff**, **View Diff** and **Journey** (a click-through recorded as steps; **Export ABAP Unit** turns it into a local test class for the [headless frontend](/tutorials/step-12#testing-the-roundtrip)). The two diffs stay empty until you switch on **Record Payloads** on this tab
+- **Roundtrips**: each request and its response, with the sub-tabs **History**, **Request**, **Response**, **Actions**, **Model Diff**, **View Diff** and **Journey** (press **Record Journey** and click through the app; **Export ABAP Unit** turns the steps into a local test class for the [headless frontend](/tutorials/step-12#testing-the-roundtrip)). The two diffs stay empty until you switch on **Record Payloads** on this tab
 - **View & Data**: the rendered XML and the model of the view you pick (main, popup, popover, nested)
 - **System**: the environment and the ABAP source of the app
 - **Search**: one term across all tabs
 
-To catch a problem that happens while the app starts, add `z2ui5-devtools=1` to the URL: the tools then open with the page.
+For a problem while the app starts, add `z2ui5-devtools=1` to the URL: the tools open with the page. A tab key instead of `1` opens that tab, for example `z2ui5-devtools=HISTORY` or `z2ui5-devtools=LOG`.
 
-The footer offers **Copy View**, **Report a Bug** and **Export**. Export bundles everything, including the running app's ABAP class source, into one text you can attach to a bug report. Values under a name that stands for a credential (`PASSWORD`, `SECRET`, `API_KEY`, …) are shown and exported as `***`. Only the name decides, so read an export before you post it: a secret in `MV_TEXT` is in it. **Retry**, **Restart** and **Logout** stand with the error on the Problems tab, **Open in ADT** with the ABAP source on the System tab. Error popups also carry a copy-to-clipboard button for the same purpose.
+- **Export**, in the footer next to **Copy View** and **Report a Bug**, puts everything into one text for a bug report, the ABAP source of the app included.
+- Values under a name that stands for a credential (`PASSWORD`, `SECRET`, `API_KEY`, …) are shown and exported as `***`. Only the name decides: a secret in `MV_TEXT` is in the export, so read it before you post it.
+- **Retry**, **Restart** and **Logout** are with the error on the Problems tab, **Open in ADT** is with the ABAP source on the System tab.
 
 ### UI5 Inspector
-Another option: the SAP default debugging tool, the [UI5 Inspector](https://chromewebstore.google.com/detail/ui5-inspector/bebecogbafbighhaildooiibipcnbngo).
+The [UI5 Inspector](https://chromewebstore.google.com/detail/ui5-inspector/bebecogbafbighhaildooiibipcnbngo) of SAP, a Chrome extension, works with abap2UI5 apps as well.
 
 ## When the request does not reach the app
-A request that fails before `main( )` runs — a 401, a 403 from the [CSRF check](/configuration/security#cross-site-request-forgery-csrf) or from the node's authorization, a 404 on the service path, a timeout — leaves no 500 body to read. Two standard traces say what happened to it:
+A request can fail before `main( )` runs: a 401, a 403 from the [CSRF check](/configuration/security#cross-site-request-forgery-csrf) or from the node's authorization, a 404 on the service path, a timeout. The [Basis Runbook](/configuration/runbook#when-something-breaks) lists the symptoms with their causes. Two standard traces show the request on the server:
 
 - **`SICF` → the node → *Edit → Trace*** records every request of that node with its headers and its status. The *Error Pages* tab of the node decides what a logon or an authorization failure shows instead of your app.
 - **`SMICM` → menu *Goto → Trace File*** shows the request on the ICM level: the host it came in on, the path, and whether a web dispatcher or a proxy rewrote it. Set trace level 2 or higher for one reproduction, and back to 1 afterwards. A wrong `Origin` or a wrong forwarded host shows up there. The HTTP cache behind a stale frontend is cleared there too (menu *Goto → HTTP Plug-In → Server Cache → Invalidate*).
 
-The browser's network tab beside them shows the request as the frontend sent it: the status, the body of the response and, for a 500, the same text the overlay shows.
+The browser's network tab shows the request as the frontend sent it, with the status and the body of the response.
 
 ## In the playground
-The [**playground**](https://abap2ui5.github.io/browser-playground/) runs your class in the browser, and it has a debugger of its own. It needs no system and no external breakpoint. Click left of a line number (or press `F9`) to set a breakpoint, or write `BREAK-POINT`. The next roundtrip that reaches the line stops there. The **Debugger** tab under the editor then shows the call stack, the locals and parameters, the attributes of `me` and the system fields. The keys are the SAP debugger's: `F5` step into, `F6` step over, `F7` return, `F8` continue, `Shift+F8` stop.
+The [**playground**](https://abap2ui5.github.io/browser-playground/) runs your class in the browser and has a debugger of its own, without a system. Click left of a line number (or press `F9`) to set a breakpoint, or write `BREAK-POINT`. The next roundtrip that reaches the line stops there. The **Debugger** tab under the editor then shows the call stack, the locals and parameters, the attributes of `me` and the system fields. The keys are the SAP debugger's: `F5` step into, `F6` step over, `F7` return, `F8` continue, `Shift+F8` stop.
 
 It also offers:
 
@@ -76,7 +78,7 @@ It also offers:
 - a table opened as a grid
 - the value under the mouse while stopped
 
-It stops in your own classes only; the framework runs without breakpoints. It stops in unit tests and class constructors as well as in roundtrips.
+It stops in your own classes only, in roundtrips, unit tests and class constructors.
 
 ## Issues
 If you suspect a bug in the abap2UI5 framework, build a minimal sample that reproduces it and open an issue on the abap2UI5 repository.
