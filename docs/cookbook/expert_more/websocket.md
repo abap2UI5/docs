@@ -93,7 +93,7 @@ CLASS zcl_sample_websocket IMPLEMENTATION.
                   )->tag( `MessageStrip`
                       )->a( n = `text`    v = client->_bind( mv_error )
                       )->a( n = `type`    v = `Error`
-                      )->a( n = `visible` v = |\{= ${ client->_bind_path( mv_error ) } !== '' \}|
+                      )->a( n = `visible` v = |\{= ${ client->_bind( mv_error ) } !== '' \}|
                   )->ele( `List`
                       )->a( n = `items` v = client->_bind( mt_messages )
                       )->ele( `items`
