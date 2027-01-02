@@ -38,8 +38,9 @@ registers the same MCP server for every assistant in the window:
 code --install-extension abap2ui5.abap2ui5
 ```
 
-With **any other MCP client** (Cursor, Claude Desktop), register the MCP
-server alone:
+With **any other MCP client**, register the MCP server alone. This is the
+command for Claude Code; the JSON for Cursor and Claude Desktop is on
+[MCP Server](/advanced/mcp_server#registering-it-with-your-client):
 
 ```sh
 claude mcp add abap2ui5 -- npx --yes -p @abap2ui5/mcp-server abap2ui5-mcp
@@ -76,7 +77,9 @@ and its `AGENTS.md` tells the assistant which tool to call when.
 ### Step 2: Let It Check Its Own Work
 
 Keep your apps in a repository made from the
-[app-template](/advanced/working_off_stack). The template has one command
+[app-template](/advanced/working_off_stack). Install its checks once with
+`npm ci` and `npx playwright install chromium`; the linter loads every view
+in a headless browser and stops without one. The template has one command
 that checks every class, and the assistant is allowed to run it without
 asking:
 
@@ -110,8 +113,8 @@ picture of the screen.
 
 | Step | You get | It costs |
 |---|---|---|
-| 1 | an assistant that knows the current API, finds a sample before it writes code, and checks a view in seconds | two commands, a few megabytes |
-| 2 | every class compiled and every view checked, on your machine and on every push | a repository made from the template, and `npm ci` once |
+| 1 | an assistant that knows the current API, finds a sample before it writes code, and checks a view in seconds | two commands, about 47 MB on the first start |
+| 2 | every class compiled and every view checked, on your machine and on every push | a repository made from the template, and `npm ci` and a browser download once |
 | 3 | a screenshot of the running app, and tools to fill fields and press buttons in it | a browser download, and about a minute for the first build |
 
 ## The Tool Map

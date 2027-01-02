@@ -13,7 +13,7 @@ There are three candidates:
 
 | Owner | Turned on with | The hash then reads |
 |---|---|---|
-| **the framework's router** | `cs_event-hash_routing` | `#/app/<CLASS>` — one route per app on the stack |
+| **the framework's router** | `cs_event-hash_routing` | `#/app/<CLASS>/<DRAFT>` in mode `keep`, `#/app/<CLASS>` in mode `fresh` — one route per app on the stack |
 | **your app** | `cs_event-hash_attach_changed` | whatever you write with `hash_set( )` — `#/detail`, a state of your own naming |
 | **the app state** | `client->app_state_set_active( )` | `#/app/<CLASS>/<DRAFT>` — the router in mode `keep`, its drafts kept until they expire; see [App State](/cookbook/event_navigation/navigation/app_state) |
 
@@ -147,12 +147,12 @@ From then on the app owns the whole hash and the framework leaves it alone:
 | Call | UI5 equivalent | What it does |
 |---|---|---|
 | ``client->hash_set( `/detail` )`` | `HashChanger#setHash`, the router's `navTo` | writes `#/detail` as a **pushed** history entry — Back has a step to take |
-| ``client->hash_replace( `/detail` )`` | `HashChanger#replaceHash`, `navTo( …, abap_true )` | writes the same hash with **no** new entry — Back skips it |
+| ``client->hash_replace( `/detail` )`` | `HashChanger#replaceHash`, `navTo( …, true )` | writes the same hash with **no** new entry — Back skips it |
 | `cs_event-hash_back` | the `onNavBack` pattern | one real, **consumed** step back in the browser history |
 
 A hash change the app did **not** write itself — browser Back/Forward, a manual
-edit of the address bar, a deep link — fires the registered event. The hash the
-browser now stands on rides along with that request, and with every other one:
+edit of the address bar — fires the registered event. The hash the browser now
+stands on rides along with that request, and with every other one:
 
 ```abap
 

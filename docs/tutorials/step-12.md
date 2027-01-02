@@ -4,11 +4,11 @@ description: Unit-test the app class like any ABAP class — the data methods ar
 ---
 # Step 12: Unit Tests
 
-The app is in production since [Step 11](/tutorials/step-11), and changes will
-keep coming — a new filter, a second editable field, the next framework release.
-This step adds unit tests to the walkthrough app. abap2UI5 needs nothing
-special for this: the methods worth testing are plain ABAP, so the test class
-looks like any other ABAP Unit test class.
+The app has been in production since [Step 11](/tutorials/step-11), and changes
+will keep coming — a new filter, a second editable field, the next framework
+release. This step adds unit tests to the walkthrough app. abap2UI5 needs
+nothing special for this: the methods worth testing are plain ABAP, so the test
+class looks like any other ABAP Unit test class.
 
 ## The Class Under Test
 
@@ -362,7 +362,7 @@ The unit tests do not cover the view: whether `Table` has an `items`
 aggregation is not a question ABAP can answer. The
 [abap2UI5 linter](/advanced/linter) answers it without a system: it
 reconstructs the view from the builder chain and validates it against UI5. The
-[tooling page](/advanced/tooling) shows how it runs in CI next to these tests.
+[tooling page](/advanced/tooling) shows how it runs in CI.
 
 ## Testing the Roundtrip
 

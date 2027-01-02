@@ -72,8 +72,10 @@ that refuses the save also prevents the event.
 
 ## Step 3: Consume in a Handler Class
 
-The handler is a class of its own that inherits from
-`cl_abap_behavior_event_handler` and names the events it wants:
+The handler is a local class that inherits from
+`cl_abap_behavior_event_handler` and names the events it wants. It stands in
+the local types of a global class declared `FOR EVENTS OF` the business
+object, in the sample `Z2UI5_CL_SMPS_EVT_TCK`:
 
 ```abap
 CLASS lhe_ticket DEFINITION INHERITING FROM cl_abap_behavior_event_handler.

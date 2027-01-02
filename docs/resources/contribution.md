@@ -23,8 +23,8 @@ Ways to contribute:
 | --- | --- | --- |
 | framework: a fix, a frontend action, a test | [abap2UI5/abap2UI5](https://github.com/abap2UI5/abap2UI5) | `npm ci`, then `npm run verify`; a user-visible change gets a line under `unreleased` in `changelog.txt` |
 | this documentation | [abap2UI5/docs](https://github.com/abap2UI5/docs) | `npm ci`, then `npm run check` |
-| a sample app | [abap2UI5/samples](https://github.com/abap2UI5/samples) | the checks its README names |
-| a custom control to share | [abap2UI5-addons/custom-controls](https://github.com/abap2UI5-addons/custom-controls) | the checks its README names |
+| a sample app | [abap2UI5/samples](https://github.com/abap2UI5/samples) | `npm ci`, then `npm run launchpad` and `npm run check`; the regenerated files go into the commit |
+| a custom control to share | [abap2UI5-addons/custom-controls](https://github.com/abap2UI5-addons/custom-controls) | `npm ci`, then `npm run build` and `npm run check`; the regenerated `src/01/` goes into the commit |
 
 The steps are the same everywhere: fork the repository, work on a branch, run
 the checks, open a pull request against `main`. Node.js 22 or newer runs the

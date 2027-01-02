@@ -189,7 +189,8 @@ Now check that an app starts:
 
 1. In the input field under **Step 4**, enter `z2ui5_cl_ui5_app_hi_world`, the
    test app that comes with the framework.
-2. Press **Check**. The class name turns into a link under **Step 5**.
+2. Press **Check**. A toast confirms the class, and the link **Open your
+   application in a new tab** under **Step 5** becomes active.
 3. Click the link. A new tab opens with the page **abap2UI5 - Hello World**.
 4. Enter a name and press **Post**. A message box answers `Your name is …`.
 

@@ -43,12 +43,14 @@ against, and is not published on npm:
 ```sh
 git clone https://github.com/abap2UI5-addons/abap-cloud-gui
 cd abap-cloud-gui && npm ci
-npm run report2ui5 -- zflights.prog.abap --out src/02
+npm run report2ui5 -- zflights.prog.abap --out src/99
 ```
 
 The options:
 
-- `--class` names the class (default: `zcl_` and the report name).
+- `--class` names the class (default: `zflights` becomes `zcl_flights`).
+- `--includes` points at the folder of the report's includes when their
+  `.prog.abap` files do not lie beside the source.
 - `--texts` points at the report's `.prog.xml` when it does not lie beside the
   source.
 - `--check` lints the result with abaplint for 7.50.
@@ -128,7 +130,7 @@ becomes, abbreviated (the full class is in the converter's
 
 ```abap
 CLASS z2ui5_cl_cgui_r2c_02 DEFINITION PUBLIC
-  INHERITING FROM z2ui5_cl_cgui_report
+  INHERITING FROM z2ui5_cl_cgui_classic
   FINAL
   CREATE PUBLIC.
 
@@ -168,32 +170,26 @@ CLASS z2ui5_cl_cgui_r2c_02 DEFINITION PUBLIC
 
   METHOD start_of_selection.
 
-    " every run starts with the global data of a fresh start - the classic report restarted after its list
-    CLEAR: gt_flight,
-           gs_flight.
-
     SELECT carrid, connid, fldate
       FROM sflight
-      INTO TABLE @gt_flight
       WHERE carrid = @p_carrid
-        AND fldate IN @s_fldate.
+        AND fldate IN @s_fldate
+      INTO TABLE @gt_flight.
     LOOP AT gt_flight INTO gs_flight.
-      list( )->new_line(
+      new_line(
           )->write( val     = gs_flight-carrid
                     hotspot = abap_true
-                    hide    = |{ gs_flight-carrid }\t{ gs_flight-connid }|
           )->write( gs_flight-connid
           )->write( gs_flight-fldate ).
+      list( )->hide_field( name = `GS_FLIGHT-CARRID`
+                           val  = gs_flight-carrid
+          )->hide_field( name = `GS_FLIGHT-CONNID`
+                         val  = gs_flight-connid ).
     ENDLOOP.
 
   ENDMETHOD.
 
   METHOD at_line_selection.
-
-    " HIDE - the fields the clicked line was written with
-    SPLIT hide AT |\t| INTO TABLE DATA(lt_hide).
-    gs_flight-carrid = VALUE #( lt_hide[ 1 ] OPTIONAL ).
-    gs_flight-connid = VALUE #( lt_hide[ 2 ] OPTIONAL ).
 
     MESSAGE i003(zr2c) WITH gs_flight-carrid gs_flight-connid INTO DATA(lv_message).
     message( text = lv_message
@@ -202,12 +198,14 @@ CLASS z2ui5_cl_cgui_r2c_02 DEFINITION PUBLIC
   ENDMETHOD.
 ```
 
-Four things changed. The texts come from the text pool. The `SELECT` is in the
-strict syntax. `HIDE` travels with the hotspot and comes back in
-`at_line_selection( )`. And the short `MESSAGE i003` names its message class,
-because a class has no `MESSAGE-ID`. The `SELECT` still reads `SFLIGHT`, and the
-message class `ZR2C` is still the one of the report: whether both exist on the
-target system is yours to check.
+Five things changed. The class inherits from `z2ui5_cl_cgui_classic`, the layer
+of `z2ui5_cl_cgui_report` every converted report is written against. The texts
+come from the text pool. The `SELECT` is in the strict syntax. `HIDE` keeps its
+fields with the line, and the runtime writes them back before
+`at_line_selection( )` runs. And the short `MESSAGE i003` names its message
+class, because a class has no `MESSAGE-ID`. The `SELECT` still reads `SFLIGHT`,
+and the message class `ZR2C` is still the one of the report: whether both exist
+on the target system is yours to check.
 
 ## What it converts
 
@@ -226,7 +224,7 @@ In short:
 | `MESSAGE` in all its forms | `message( )`, with the message class still the source of the text |
 | `F4IF_INT_TABLE_VALUE_REQUEST` in an F4 | `value_help_popup( )` |
 | `FORM` / `PERFORM` | private methods; a `USING` parameter the FORM writes to becomes `CHANGING` |
-| global data | public attributes, cleared at the start of every run, as the classic report restarted after its list |
+| global data | public attributes; Back from the list gives them the values they had after `initialization( )`, as the classic report started every run afresh |
 | ABAP SQL | strict mode, host variables escaped with `@`; the tables stay as they are |
 | native SQL, batch input, `GENERATE SUBROUTINE POOL`, `SUBMIT ... VIA JOB` | copied as written - no part of the user interface |
 | everything else | copied as written, comments included |
@@ -269,13 +267,12 @@ converts the user interface; the rest is yours:
   it read and called before, and it may use native SQL, batch input or
   background jobs. On ABAP Cloud only released objects are allowed - replace
   what is not released yourself; the converter does not check it.
-- **Some behavior is approximated.** The positions and lengths of `WRITE` are
-  dropped, and its formats are not all kept. The classic screen's conversion to
-  upper case is not carried over. A `TOP-OF-PAGE` header is written once and
-  after each `NEW-PAGE`, not at every page break. `STOP` outside
-  `START-OF-SELECTION` becomes a `RETURN` with a TODO. ALV cells show dates and
-  times as the model carries them. The migration report lists, per class, what
-  was not carried over.
+- **Some behavior is approximated.** `WRITE` keeps its positions and lengths,
+  but not every format addition. A `TOP-OF-PAGE` header is written once and
+  repeated on every page: the page number changes, any other field keeps the
+  value of the first page. `STOP` in a FORM becomes a `RETURN` that leaves only
+  the method, with a TODO. The ALV grid lays itself out and has its own toolbar.
+  The migration report lists, per class, what was not carried over.
 - **It has not run on a real system yet.** The evidence is the converter's own
   tests. Every class it generates from its set of classic test reports compiles
   with abaplint for 7.50 (no finding) and for 7.02 after the downport, and

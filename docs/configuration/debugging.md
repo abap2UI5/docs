@@ -18,7 +18,7 @@ Then fire the event in the browser: the debugger opens on the next roundtrip tha
 ### The 500 and what it carries
 An exception that leaves `main( )` ends the roundtrip with HTTP 500. The body of that response is the only diagnostic the developer gets: the browser shows it in the fatal-error overlay, and nothing of it is kept anywhere else unless a [monitor](/configuration/monitoring) is on. The body is the **full** exception chain: every previous exception with its class, source position and attributes, not only the outermost message. It also holds a short context block with the system id, the release and the time, and an **error id** (`id : …`). Host name, client and user are deliberately left out of it, because the body reaches the browser.
 
-With `check_hide_error_details = abap_true` in the user exit's `set_config_http_post` (see [User Exits](/advanced/extensibility/user_exits)), the body is replaced by `Internal Server Error` — the hardening for productive systems on the [Security](/configuration/security) page. The id is then the only thing a user can report. It connects the report to the roundtrip monitor: `error_text` of the monitor's roundtrip structure is the same rendering of the chain, with the same id, so the full chain is on the server even when the browser got nothing. The Admin Cockpit's Errors tab groups by the id; a monitor of your own gets it in `is_roundtrip-error_text`.
+With `check_hide_error_details = abap_true` in the user exit's `set_config_http_post` (see [User Exits](/advanced/extensibility/user_exits)), the body is replaced by `Internal Server Error` — the hardening for productive systems on the [Security](/configuration/security) page. From 1.153.0 on the user then sees one plain sentence with Retry or Restart and no id, and the developer tools stay closed. The chain is still on the server when a monitor is on: `error_text` of the monitor's roundtrip structure is the same rendering of the chain, with the id a user sees while the details are visible. With hidden details, find the roundtrip by time, app and user. The Admin Cockpit's Errors tab groups the failed roundtrips by app, event, exception class and first line and shows the chain of every occurrence; a monitor of your own gets it in `is_roundtrip-error_text`.
 
 - On a development system, leave the details visible.
 - On a productive system, switch the monitor on before you hide them. Otherwise the details of an error are lost with the response.
@@ -36,13 +36,13 @@ Six tabs cover the whole roundtrip:
 
 - **Overview**
 - **Problems**
-- **Roundtrips**: each request and its response, with the sub-tabs **History**, **Request**, **Response**, **Actions**, **Model Diff** and **View Diff**
+- **Roundtrips**: each request and its response, with the sub-tabs **History**, **Request**, **Response**, **Actions**, **Model Diff**, **View Diff** and **Journey** (a click-through recorded as steps)
 - **View & Data**: the rendered XML and the model of the view you pick (main, popup, popover, nested)
 - **System**
 - **Search**
 
 
-The footer offers **Retry**, **Restart**, **Logout**, a jump to **ADT**, **Copy**, **Report a Bug** and **Export**. Export bundles everything, including the running app's ABAP class source, into one text you can attach to a bug report. Error popups also carry a copy-to-clipboard button for the same purpose.
+The footer offers **Copy View**, **Report a Bug** and **Export**. Export bundles everything, including the running app's ABAP class source, into one text you can attach to a bug report. **Retry**, **Restart** and **Logout** stand with the error on the Problems tab, **Open in ADT** with the ABAP source on the System tab. Error popups also carry a copy-to-clipboard button for the same purpose.
 
 ### UI5 Inspector
 Another option: the SAP default debugging tool, the [UI5 Inspector](https://chromewebstore.google.com/detail/ui5-inspector/bebecogbafbighhaildooiibipcnbngo).

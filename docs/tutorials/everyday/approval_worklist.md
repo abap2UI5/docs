@@ -109,8 +109,8 @@ someone else made in the meantime.
   `Z2UI5_CL_SMPS_APP_017` in package `12` shows it.
 - **One item at a time.** For decisions that need a closer look, put the
   buttons on a detail page instead, and navigate back to the shortened list
-  after each decision - see [Inner App](/cookbook/event_navigation/navigation/inner_app)
-  navigation.
+  after each decision - see
+  [Navigating Between Apps](/cookbook/event_navigation/navigation/inner_app).
 - **Workflow items instead of actions.** When the approvals are work items of
   SAP Business Workflow and not actions of a business object, the list is the
   user's workflow inbox (SBWP in SAP GUI). The

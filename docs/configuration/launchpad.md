@@ -129,7 +129,7 @@ ENDINTERFACE.
 (2/3) Implement the interface in your app class next to `z2ui5_if_app`. The `count` method holds the KPI logic (e.g., counting open items from the database):
 <!-- playground: no Run button — z2ui5_if_lp_kpi lives in abap2UI5-addons, which the playground does not carry -->
 ```abap
-CLASS z2ui5_cl_lp_kpi_hello_world DEFINITION PUBLIC.
+CLASS z2ui5_cl_lp_kpi_hello DEFINITION PUBLIC.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_lp_kpi.
@@ -139,7 +139,7 @@ CLASS z2ui5_cl_lp_kpi_hello_world DEFINITION PUBLIC.
   PRIVATE SECTION.
 ENDCLASS.
 
-CLASS z2ui5_cl_lp_kpi_hello_world IMPLEMENTATION.
+CLASS z2ui5_cl_lp_kpi_hello IMPLEMENTATION.
 
   METHOD z2ui5_if_lp_kpi~count.
     "kpi calculation...
@@ -152,9 +152,9 @@ CLASS z2ui5_cl_lp_kpi_hello_world IMPLEMENTATION.
 
 ENDCLASS.
 ```
-(3/3) A generic OData proxy service (`Z2UI5_PROXY_KPI_SRV`) handles the rest. It takes the `$filter` parameter with your class name, creates an instance of the class, calls `count`, and returns that many dummy OData entries. The Launchpad then shows the `$count` result as the tile KPI. Configure the tile with this endpoint:
+(3/3) A generic OData proxy service (`Z2UI5_PROXY_KPI_SRV`) handles the rest. Activate it once in `/IWFND/MAINT_SERVICE` (system alias `LOCAL`). It takes the `$filter` parameter with your class name, creates an instance of the class, calls `count`, and returns that many dummy OData entries. The Launchpad then shows the `$count` result as the tile KPI. Configure the tile with this endpoint:
 ```text
-.../sap/opu/odata/sap/Z2UI5_PROXY_KPI_SRV/ENTITYCollection/$count?$filter=CLASS eq 'z2ui5_cl_lp_kpi_hello_world'
+.../sap/opu/odata/sap/Z2UI5_PROXY_KPI_SRV/ENTITYCollection/$count?$filter=CLASS eq 'z2ui5_cl_lp_kpi_hello'
 ```
 
 ## Background

@@ -27,25 +27,18 @@ The two agree in practice. When they must not be left to the browser,
 [Logon Language](/configuration/setup/logon_language) is where both are set.
 
 ## Text Element
-ABAP text elements translate a text without code changes:
+ABAP text elements translate a text without code changes. Like every message,
+the box is shown from an event branch of `main`:
 ```abap
-METHOD z2ui5_if_app~main.
-
-  DATA(lv_msg_translated) = 'this is a translatable message in english'(001).
-  client->message_box_display( lv_msg_translated ).
-
-ENDMETHOD.
+DATA(lv_msg_translated) = 'this is a translatable message in english'(001).
+client->message_box_display( lv_msg_translated ).
 ```
 
 ## Messages
 Message classes translate messages and keep the translations in one place:
 ```abap
-METHOD z2ui5_if_app~main.
-
-  MESSAGE ID `NET` TYPE `I` NUMBER `001` INTO DATA(lv_msg_translated).
-  client->message_box_display( lv_msg_translated ).
-
-ENDMETHOD.
+MESSAGE ID `NET` TYPE `I` NUMBER `001` INTO DATA(lv_msg_translated).
+client->message_box_display( lv_msg_translated ).
 ```
 
 ## View Literals
@@ -57,14 +50,19 @@ to contain a brace is shown as text and not read as a binding:
 
 ```abap
 )->ele( `Page`
-    )->a( n = `title` t = 'Invoices'(002)
+    )->a( n = `title` t = |{ 'Invoices'(002) }|
 
     )->tag( `Label`
         )->a( n = `text` t = lcl_help=>get_data_element_text( `PRODUCT` )-short
     )->tag( `Button`
-        )->a( n = `text`  t = 'Read'(003)
+        )->a( n = `text`  t = |{ 'Read'(003) }|
         )->a( n = `press` v = client->_event( `READ` ) ).
 ```
+
+A text element is a character literal and `t` is a `string`. Handed over as it
+is, the class does not compile on a system (*not type-compatible with formal
+parameter*), although the checks without a system pass. Inside a string
+template, or assigned to a `string` variable first, it converts.
 
 The view is built per roundtrip, so a user who logs on in another language
 gets the view in that language without a second artifact anywhere.
@@ -93,12 +91,8 @@ XCO:
 ::: code-group
 
 ```abap
-METHOD z2ui5_if_app~main.
-
-  DATA(ls_product_label) = lcl_help=>get_data_element_text( `PRODUCT` ).
-  client->message_box_display( |{ ls_product_label-short }: 100 | ).
-
-ENDMETHOD.
+DATA(ls_product_label) = lcl_help=>get_data_element_text( `PRODUCT` ).
+client->message_box_display( |{ ls_product_label-short }: 100 | ).
 ```
 
 ```abap [lcl_help]

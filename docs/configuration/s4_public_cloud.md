@@ -65,7 +65,7 @@ All artifacts are now active:
 
 ## 3. Set Up the HTTP Service
 
-There is nothing to create: the pull brought the HTTP service `Z2UI5` and its handler `Z2UI5_CL_UI5_ICF_HANDLER`. Open the service in ADT and follow its URL, `/sap/bc/http/sap/z2ui5`: the start page of abap2UI5 appears, with *ABAP for Cloud* ticked. A service of your own - another path, another authorization - takes a handler class of your own ([ABAP Cloud](/configuration/abap_cloud#the-handler)).
+There is nothing to create: the pull brought the HTTP service `Z2UI5` and its handler `Z2UI5_CL_UI5_ICF_HANDLER`. Open the service in ADT and follow its URL, `/sap/bc/http/sap/z2ui5`: the start page of abap2UI5 appears. Its settings icon opens *System Information*, where *ABAP for Cloud* is ticked. A service of your own - another path, another authorization - takes a handler class of your own ([ABAP Cloud](/configuration/abap_cloud#the-handler)).
 
 **Important:** In S/4 Public Cloud, the HTTP endpoint needs `S_DEVELOP` authorization: fit for testing in development environments, unfit for production.
 

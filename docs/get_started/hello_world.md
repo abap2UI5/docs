@@ -28,7 +28,7 @@ ENDCLASS.
 Open the abap2UI5 startup page in your browser — the page the
 [Quickstart](/get_started/quickstart#_3-first-launch) ends on — enter the class
 name `ZCL_APP_HELLO_WORLD` in the input field, press **Check**, and click the
-link that appears.
+link under **Step 5**.
 
 That is a complete abap2UI5 app: one class, one method, no frontend project and
 no OData service.
@@ -44,12 +44,13 @@ https://<host>:<port>/sap/bc/<your_service>?app_start=zcl_app_hello_world
 
 A browser bookmark, a Launchpad tile and every sample catalog use this form.
 
-If launching reports `Class ZCL_APP_HELLO_WORLD does not exist or does not
-implement z2ui5_if_app`, the framework could not instantiate the class: a typo
-in the name, the class is not activated yet, or `INTERFACES z2ui5_if_app` is
-missing. Failures *after* this point — an app that renders empty, a binding
-that does not update, an error view on a roundtrip — are cataloged with
-symptom, cause and fix in
+If **Check** reports `Class ZCL_APP_HELLO_WORLD does not exist or does not
+implement z2ui5_if_app` - or the URL start `The app 'ZCL_APP_HELLO_WORLD' does
+not exist in the system or does not implement z2ui5_if_app.` - the framework
+found no app class of that name: a typo in the name, the class is not
+activated yet, or `INTERFACES z2ui5_if_app` is missing. Failures *after* this
+point — an app that renders empty, a binding that does not update, an error
+view on a roundtrip — are cataloged with symptom, cause and fix in
 [Common Failures](/cookbook/troubleshooting/common_failures).
 
 ::: tip **Naming**

@@ -101,9 +101,9 @@ METHOD z2ui5_if_app~main.
 ENDMETHOD.
 ```
 
-There is no call that pushes the model: bound data travels by itself. An older
-app may still call one of the model-update methods. They do nothing and can be
-deleted ([Deprecations](/resources/deprecations)).
+There is no call that pushes the model: bound data travels by itself. The
+model-update methods an older app still calls were removed in 1.151.0; delete
+the calls ([Deprecations](/resources/deprecations)).
 
 A value the view shows belongs in a bound attribute, not written into the
 view. A button text built with `COND #( )` while the view is built is fixed
@@ -135,7 +135,8 @@ A table bound with `_bind( )` travels whole and is serialized into the draft
 on every roundtrip. For a few hundred rows that is fine. For thousands, two
 other tools exist:
 
-- **The size limit.** A UI5 JSON model exposes 100 rows per list binding.
+- **The size limit.** A UI5 JSON model exposes 100 rows per list binding; only
+  a table or list with `growing` is not cut there.
   Raising it with `cs_event-set_size_limit`
   ([More than 100 Rows](/cookbook/model/size_limit)) shows more, but every row
   is still sent, parsed and held by the browser.
@@ -199,8 +200,9 @@ does not exist ([Statefulness](/cookbook/expert_more/statefulness)).
 
 ## The Draft Table
 
-Every roundtrip of a stateless app that changed something inserts a row into
-`Z2UI5_T_01`, and the size of a row is the size of the instance
+Every roundtrip of a stateless app inserts a row into `Z2UI5_T_01` (a timer
+tick that changed nothing does not), and the size of a row is the size of the
+instance
 ([above](#keep-the-instance-small)). How the table grows and is pruned is on
 [Sizing](/configuration/sizing#draft-table-growth); the expiry, the cleanup and
 what to watch are on the

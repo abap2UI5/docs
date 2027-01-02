@@ -23,8 +23,12 @@ With abapGit, after abap2UI5: the release
 [v1.0.0](https://github.com/abap2UI5-addons/abap-cloud-gui/releases/tag/v1.0.0)
 of the repository, or the zip attached to it -
 `abap-cloud-gui-1.0.0-702.zip` is the copy downported to 7.02. The package
-holds classes, two interfaces and the two tables of the variants and the
+holds classes, interfaces and the two tables of the variants and the
 layouts; nothing else is set up.
+
+The `main` branch has moved on since that release: it also needs the
+[ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) add-on, installed
+before it, and its samples are named `z2ui5_cl_cgui_app_smp_01` and up.
 
 ## A First Report
 

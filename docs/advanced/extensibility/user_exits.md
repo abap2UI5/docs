@@ -131,7 +131,8 @@ another page explains link there:
 - `check_hide_error_details` — off by default: an exception nobody catches is
   answered with a 500 whose body carries the whole exception chain, class
   names and source positions included. A production system sets it to
-  `abap_true` and the browser gets a bare `Internal Server Error`; see
+  `abap_true`: the browser gets a bare `Internal Server Error`, and from
+  1.153.0 on the developer tools stay closed as well; see
   [Exception](/cookbook/event_navigation/exception).
 - `check_monitor_active` — off by default, and the framework never sets it: the
   roundtrip monitor `z2ui5_if_ui5_monitor` is only called when the exit sets it

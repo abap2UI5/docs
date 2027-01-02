@@ -169,7 +169,8 @@ release abap2UI5 supports understands, 1.71 included. It is the only formatter
 module the frontend has; what it replaced is on
 [Deprecations](/resources/deprecations#the-z2ui5-frontend-global).
 
-Load it once on the view root, then name a helper in the binding string:
+Load it once on the view root, which has to declare the `core` prefix
+(`xmlns:core` = `sap.ui.core`), then name a helper in the binding string:
 
 ```abap
 view->a( n = `core:require` v = `{Formatter: 'z2ui5/model/formatter'}` ).
@@ -181,22 +182,23 @@ view->a( n = `core:require` v = `{Formatter: 'z2ui5/model/formatter'}` ).
                            && | formatter: 'Formatter.DateCreateObject' \}|
 ```
 
-`mv_date` is a `d`, so it arrives as `2024-01-15`, which `DateCreateObject`
-reads. The `DateAbapDate…` helpers are for a date held as an eight-digit
-string instead — a `c LENGTH 8` key or a legacy structure field. The
-JavaScript `Date` constructor reads a bare ISO date as midnight UTC, so west
-of Greenwich the picker shows the day before; where that matters, bind the
-`value` with the [Date](#date) type instead.
+`mv_date` is a `d`, so it arrives as `2024-01-15`. `DateCreateObject` reads
+that as the calendar day at midnight local time, so the picker shows the same
+day in every time zone. The `DateAbapDate…` helpers read that shape too, and
+in addition a date held as an eight-digit string — a `c LENGTH 8` key or a
+legacy structure field.
 
 | Helper | Takes | Returns |
 |---|---|---|
-| `DateAbapDateToDateObject` | an ABAP date held as an eight-digit string (`20240115`) — not a `d` attribute, which arrives as `2024-01-15` | a `Date` at midnight local time |
-| `DateAbapDateTimeToDateObject` | the same date string and a six-digit time string (`123000`) as two `parts` (the time may be omitted → midnight) | a `Date` with the time applied |
-| `DateCreateObject` | anything the JS `Date` constructor parses (an ISO string: a `d`, `timestamp` or `utclong` attribute) | a `Date` |
+| `DateAbapDateToDateObject` | an ABAP date: a `d` attribute (`2024-01-15`) or an eight-digit string (`20240115`) | a `Date` at midnight local time |
+| `DateAbapDateTimeToDateObject` | the same date and a time — a `t` attribute (`12:30:00`) or a six-digit string (`123000`) — as two `parts` (the time may be omitted → midnight) | a `Date` with the time applied |
+| `DateCreateObject` | a `d` attribute (`2024-01-15`), or anything else the JS `Date` constructor parses (a `timestamp` or `utclong` attribute) | a `Date`; for a `d` attribute at midnight local time |
 | `expandInlineIcons` | a formatted-text string carrying `%%icon:sap-icon://<name>%%` placeholders | the same text with the theme's icon glyphs inlined — for a `MessageStrip` text |
 
-An **initial or empty** value yields `null`, never an `Invalid Date`. An
-Invalid Date counts as a value, so a control accepts it and fails much later:
+An **initial or empty** value yields `null`, never an `Invalid Date`, and so
+does a day the calendar does not have (`20240230`) or a string that is no
+date. An Invalid Date counts as a value, so a control accepts it and fails
+much later:
 a `sap.ui.unified` calendar throws for every rendered day and takes the whole
 view down. To a UI5 date property, `null` means "no date", so an optional
 date field in a bound row stays empty.

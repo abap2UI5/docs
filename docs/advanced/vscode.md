@@ -12,6 +12,17 @@ any system running abap2UI5, on-premise or cloud; the only system-specific
 setting is the launch URL. Without a system, F9 runs the app transpiled on your
 own machine, with a debugger and the unit tests.
 
+::: info Not in a release yet
+These parts are on the extension's `main` branch and come with the release
+after 0.33.0: [Debug App (No System)](#debugging-debug-app-no-system), the
+three agent tools of the
+[back channel](#the-back-channel-activation-push-unit-tests), the commands of
+[To the browser tools and back](#to-the-browser-tools-and-back), binding,
+*Add handler…* and *Add child* in *Control Properties*, the
+`abap2UI5(unread)` markers, the abap2UI5 release read from the system, and the
+notice about a project linter of another release.
+:::
+
 ## Installing
 
 Install **abap2UI5** from the
@@ -486,6 +497,8 @@ your configured **systems**.
 | `list_systems` | The configured launch systems and which one is active |
 | `search_apps` | Class names on the system, via the ADT quick search |
 | `run_app_on_system` | The app rendered **on the real system**, headless, as a screenshot |
+| `get_traffic` | The recent traffic log of the proxy, with status and roundtrip time per request — to diagnose a `run_app_on_system` that came back blank |
+| `check_view_source` | The editor's property gate over source the agent hands in, judged by the VS Code settings, not by a repository's `abap2ui5lint.jsonc`. No system |
 | `get_activation_result` | The last Push and Activate outcome per class in this window — yours or an agent's — with every activation message, file and line, as Problems shows it. Read-only |
 | `push_and_activate` | Pushes class files on disk to the active system and activates them: your Push and Activate |
 | `run_workspace_unit_tests` | The ABAP Unit tests of one class or of `src/`, run without a system through the Testing view's runner, per method with status, message, file and line |
@@ -515,6 +528,8 @@ may save, post or delete data:
 - The launch URL has to carry the class as a query parameter
   (`…?app_start={class}`).
 - The tools never switch the active system on their own.
+- On a system whose profile says `"role": "production"`, `app_start` and
+  `app_act` are refused.
 - While `abap2ui5.agent.confirmActions` is on (the default, also User settings
   only), every event and the first `app_start` of a class open a dialog naming
   the system, the class, the event and the values sent: *Allow*, *Allow for

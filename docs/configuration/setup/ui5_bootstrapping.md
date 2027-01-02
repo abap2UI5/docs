@@ -10,7 +10,7 @@ Bootstrapping loads the UI5 runtime into the browser. abap2UI5 generates a `<scr
 ```abap
 METHOD z2ui5_if_ui5_exit~set_config_http_get.
 
-    cs_config-src = `https://ui5.sap.com/1.116.0/resources/sap-ui-core.js`.
+    cs_config-src = `https://ui5.sap.com/1.120.0/resources/sap-ui-core.js`.
 
 ENDMETHOD.
 ```
@@ -27,7 +27,7 @@ In ABAP Cloud the default is `https://ui5.sap.com/resources/sap-ui-cachebuster/s
 |---------------------------------------------------------------------------|----------------|
 | `https://sdk.openui5.org/resources/sap-ui-cachebuster/sap-ui-core.js`     | OpenUI5 latest, cache-buster enabled — the abap2UI5 default |
 | `https://ui5.sap.com/resources/sap-ui-cachebuster/sap-ui-core.js`         | SAPUI5 latest, cache-buster enabled — the abap2UI5 default in ABAP Cloud |
-| `https://sdk.openui5.org/1.120.0/resources/sap-ui-core.js`                | OpenUI5, pinned version |
+| `https://sdk.openui5.org/1.120/resources/sap-ui-core.js`                  | OpenUI5, pinned to a release — the newest patch of it, the only one this CDN keeps |
 | `https://ui5.sap.com/resources/sap-ui-core.js`                            | SAPUI5 latest |
 | `https://ui5.sap.com/1.120.0/resources/sap-ui-core.js`                    | SAPUI5, pinned version |
 | `https://sapui5.hana.ondemand.com/1.120.0/resources/sap-ui-core.js`       | SAPUI5 legacy host name (still works, but `ui5.sap.com` is the preferred alias) |
@@ -47,7 +47,9 @@ Stay on `sdk.openui5.org` unless the app needs a `sap.ui.comp.*` control or anot
 
 ### Pinning a Version
 
-A version in the URL (`/1.116.0/`) keeps your app stable when SAP ships a new patch. Without one the CDN serves the current "evergreen" release, which can break the app the next time SAP rolls out a change. Pin the version for productive apps.
+A version in the URL (`/1.120.0/`) keeps your app stable when SAP ships a new patch. Without one the CDN serves the current "evergreen" release, which can break the app the next time SAP rolls out a change. Pin the version for productive apps.
+
+A pinned URL does not last forever: the CDN drops versions, and the URL then answers 404 — `https://ui5.sap.com/1.116.0/…` does today. Pin a release that is still in maintenance, and check the URL when you update abap2UI5.
 
 ### Cache-Buster
 
@@ -55,7 +57,7 @@ URLs containing `sap-ui-cachebuster` append a versioned token to every asset URL
 
 ### Local Hosting
 
-A gateway with the UI5 ABAP repository (`/sap/public/bc/ui5_ui5/resources/`) installed can serve UI5 from your own SAP system instead of a CDN: faster on the intranet, usable offline and without external dependency, but a basis admin has to keep the UI5 version current. See [UI5 Version](/configuration/ui5_versions) for the available approaches.
+A gateway with the UI5 ABAP repository (`/sap/public/bc/ui5_ui5/resources/`) installed can serve UI5 from your own SAP system instead of a CDN: faster on the intranet, usable offline and without external dependency, but a basis admin has to keep the UI5 version current. Which release that is decides which controls an app can use — see [UI5 Version](/configuration/ui5_versions).
 
 ## See Also
 

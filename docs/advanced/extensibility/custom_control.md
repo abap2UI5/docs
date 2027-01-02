@@ -26,7 +26,7 @@ already allows it.
 
 The custom-controls add-on ships no BSP. Its build generates the JavaScript
 of every control, and every third-party library a control wraps, into ABAP
-classes. The abap2UI5 endpoint answers
+classes. From 1.152.0 on, the abap2UI5 endpoint answers
 `?z2ui5-bundle=cci&z2ui5-name=<name>` from them, so the frontend loads the
 controls a view names from the same address as the app, before it builds the
 view. That needs no ICF node, no internet access in the browser and no

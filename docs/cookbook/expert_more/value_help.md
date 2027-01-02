@@ -158,7 +158,26 @@ view->ele( `MultiInput`
 
 ## DDIC Search Help
 
-For value helps that exist as DDIC search help objects (`SE11` → search help), the [generic search help builder](https://github.com/axelmohnen/a2UI5-generic_search_hlp) wraps the F4 framework: start any standard search help by name and get the picked row back. Install it like any other [add-on](/resources/addons).
+For a value help that exists as a DDIC search help (`SE11` → search help), the [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) add-on has the popup app `z2ui5_cl_utk_pop_shlp`. It opens a search help by name and hands back the value of one search-help parameter of the chosen row:
+
+```abap
+IF client->check_on_navigated( ).
+  IF client->check_on_nav_back( ).
+    DATA(popup) = CAST z2ui5_cl_utk_pop_shlp( client->get_app_prev( ) ).
+    IF popup->check_confirmed( ).
+      mv_language = popup->value_string( ).
+    ENDIF.
+  ENDIF.
+  view_display( ).
+
+ELSEIF client->check_on_event( `F4` ).
+  client->nav_app_call( z2ui5_cl_utk_pop_shlp=>factory_by_searchhelp(
+      i_searchhelp = `H_T002`
+      i_fname      = `SPRAS` ) ).
+ENDIF.
+```
+
+`factory( )` takes a table and a field name instead and opens the search help of that field. The popup is for Standard ABAP: DDIC search helps are not released in ABAP Cloud. Install the toolkit like any other [add-on](/resources/addons). The [generic search help builder](https://github.com/axelmohnen/a2UI5-generic_search_hlp) is a community project for the same task.
 
 ## Custom Dialog
 

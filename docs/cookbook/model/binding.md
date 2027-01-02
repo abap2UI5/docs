@@ -235,9 +235,10 @@ the control needs:
 ### `path`
 
 `path = abap_true` returns the model **path** of the attribute (`/NAME`)
-instead of the binding (`{/NAME}`). A `parts:` array, a `binding_call` filter
-or sorter and `bind_element` need the path. `_bind_path( )` is the same thing
-under a readable name, see [below](#bind-path).
+instead of the binding (`{/NAME}`). A binding written as an object needs it:
+the `parts:` array or the `path:` entry of a typed binding, and the `rows` of
+a `TreeTable`. `_bind_path( )` is the same thing under a readable name, see
+[below](#bind-path).
 
 ### `tab` and `tab_index`
 
@@ -329,15 +330,15 @@ sections in [Formatter](/cookbook/model/formatter) show the binding string.
 | ABAP type            | On the wire        | Typical UI5 use                                        | Notes                                                                |
 | -------------------- | ------------------ | ------------------------------------------------------ | -------------------------------------------------------------------- |
 | `string`, `c LENGTH n` | JSON string        | `Input`, `Text`                                        | Works without a formatter.                                           |
-| `i`, `int8`, `b`, `s` | JSON number       | `Input type="Number"`, `Text`                          | An `Input` sends text; the framework converts it into the type of the attribute — see [When a Value Does Not Convert](#when-a-value-does-not-convert). |
-| `p LENGTH n DECIMALS m`, `decfloat16`, `decfloat34` | JSON number | `Input`, `Text` + `sap.ui.model.type.Float`/`Currency` | The decimals travel as written (`1234.56`), no rounding through a binary float. Locale formatting needs an explicit type — see [Currency](/cookbook/model/formatter#currency). |
+| `i`, `int8`, `b`, `s` | JSON number       | `Input type="Number"`, `Text`                          | An `Input` sends text; the framework converts it into the type of the attribute — see [When a Value Does Not Convert](#when-a-value-does-not-convert). An `int8` with more than 15 significant digits is sent as a JSON string, because a JavaScript number would round it. |
+| `p LENGTH n DECIMALS m`, `decfloat16`, `decfloat34` | JSON number | `Input`, `Text` + `sap.ui.model.type.Float`/`Currency` | The decimals travel as written (`1234.56`), no rounding through a binary float. A value with more than 15 significant digits is sent as a JSON string, so the browser does not round it either. Locale formatting needs an explicit type — see [Currency](/cookbook/model/formatter#currency). |
 | `f` (binary float)   | JSON number        | `Input`, `Text` + `sap.ui.model.type.Float`            | Binary float — prefer `p` or `decfloat34` for monetary values to avoid rounding drift. |
 | `n LENGTH n`         | JSON string of digits | `Input` + `sap.ui.model.odata.type.String` with `isDigitSequence: true` | Without the constraint, leading zeros render literally — see [Digit Sequence](/cookbook/model/formatter#digit-sequence). |
 | `d`                  | ISO date string `2024-01-15` (initial: `""`) | `DatePicker` + `sap.ui.model.type.Date`             | Give the type a `yyyy-MM-dd` source pattern for explicit locale or pattern control. See [Date](/cookbook/model/formatter#date). |
 | `t`                  | time string `12:30:00` (initial: `""`) | `TimePicker` + `sap.ui.model.type.Time`                | Same pattern as `d`, source pattern `HH:mm:ss` — see [Time](/cookbook/model/formatter#time).    |
 | `abap_bool` (`X`/` `) | JSON `true` / `false` | `CheckBox`, `Switch` — bind it directly | The framework maps the boolean ABAP types to a JSON boolean and back, so no expression and no formatter is needed. A flag typed `c LENGTH 1` instead is just a string — see [Boolean](/cookbook/model/formatter#boolean). |
 | `timestamp`, `timestampl` | JSON string, ISO in UTC (`2024-01-15T12:30:00Z`) | `DateTimePicker` + `Formatter.DateCreateObject` or a type with a source pattern | The `Z` marks UTC — see [Timestamp](/cookbook/model/formatter#timestamp). |
-| `utclong` | JSON string, ISO-like (`2026-08-21T14:00:00Z`) | `DateTimePicker` + `Formatter.DateCreateObject` | Like `timestamp`, it arrives in a shape `new Date( )` parses — see [The formatters abap2UI5 ships](/cookbook/model/formatter#the-formatters-abap2ui5-ships). |
+| `utclong` | JSON string, ISO in UTC with seven fraction digits (`2026-08-21T14:00:00.0000000Z`) | `DateTimePicker` + `Formatter.DateCreateObject` | Like `timestamp`, it arrives in a shape `new Date( )` parses — see [The formatters abap2UI5 ships](/cookbook/model/formatter#the-formatters-abap2ui5-ships). |
 | `xstring`            | binary — must be base64-encoded in ABAP before binding | `Image`, `FileUploader`, `pdf_viewer`                  | The framework does not auto-encode. Convert with `cl_web_http_utility=>encode_x_base64( )` (or `cl_http_utility=>if_http_utility~encode_x_base64( )` on older releases) — see [PDF](/cookbook/device_capabilities/pdf) and [Upload / Download](/cookbook/device_capabilities/upload_download). |
 | structure            | JSON object         | Bind individual fields with `struct-field`             | One model path per field — see [Binding to Structures](#binding-to-structures). |
 | internal table       | JSON array          | `Table`, `List`, `Tree`                                | One row context per item — see [Tables](/cookbook/model/tables) and [Trees](/cookbook/model/trees). |

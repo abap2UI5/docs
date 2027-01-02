@@ -1,6 +1,6 @@
 ---
 outline: [2, 4]
-description: Put everything into the structure real apps use — a dispatcher, named methods, protected state, and the SELECT and UPDATE in one place.
+description: Put everything into the structure real apps use — a dispatcher, named protected methods, public state, and the SELECT and UPDATE in one place.
 samples:
   - z2ui5_cl_smp_app_070
   - z2ui5_cl_smp_app_011
@@ -292,8 +292,8 @@ into the row.
   by event name in the `IF` chain for a small app, this second level once there
   are handler methods.
 - **State stays public, everything else protected.** Public attributes are the
-  serialized, browser-visible model — bound data and nothing more. The `client`
-  reference and the methods are implementation.
+  browser-visible model — bound data and nothing more. The `client` reference
+  and the methods are implementation.
 - **One method per screen, one per data operation.** `view_display` and
   `popup_edit_display` build; `data_read` and `data_update` touch the database.
   When an app grows, it grows along these methods. The two data methods are

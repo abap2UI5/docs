@@ -13,7 +13,7 @@ METHOD z2ui5_if_ui5_exit~set_config_http_get.
 ENDMETHOD.
 ```
 
-An empty field falls back to `sap_horizon`.
+The field is pre-filled with `sap_horizon`: an exit that does not set it keeps that theme.
 
 ## Available Themes
 

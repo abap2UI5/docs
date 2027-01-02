@@ -45,7 +45,9 @@ shown on the Teams page.
 
 Excel on the web sits between the two: the add-in's own page is framed by
 Office, the app inside it is not. So the frame policy goes on the add-in's
-page, and abap2UI5's node keeps its default.
+page, and abap2UI5's node keeps its default. The add-on
+[`embed-teams`](https://github.com/abap2UI5-addons/embed-teams) does the same
+for a Teams tab.
 
 A frame also affects the sign-in. The SAP session cookie inside a frame is a
 cookie of another site than the one in the address bar, and browsers treat

@@ -19,7 +19,7 @@ The device model is bound to the view under the name `device`. Standard UI5 bind
 For all parameters, see the [UI5 docs](https://sapui5.hana.ondemand.com/sdk/#/api/sap.ui.Device).
 
 ## Backend
-In ABAP logic (e.g., to adapt behavior to the browser or screen size), read the device information from `client->get( )-s_device`. It needs no custom control and no extra event: the value is sent with every roundtrip:
+In ABAP logic (e.g., to adapt behavior to the browser or screen size), read the device information from `client->get( )-s_device`. It needs no custom control and no extra event: the structure is filled on every roundtrip. The browser sends the device profile once per page load, and orientation and size again when they change:
 
 ```abap
 DATA(device) = client->get( )-s_device.

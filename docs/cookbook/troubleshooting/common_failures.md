@@ -19,6 +19,7 @@ A `_bind` path does not resolve against the JSON model on the frontend. Typical 
 Where to look:
 - **Browser console.** UI5 logs a warning like `Binding "/path/to/field" was not found in model` from `sap.ui.model.json.JSONModel`. Open the browser DevTools console and filter by `sap.ui.model`.
 - **Network tab.** Inspect the abap2UI5 response payload of the roundtrip that sent the view — the JSON model is in it under `MODEL`. If the field is absent or named differently than your binding path, that is the cause. A later response carries the model only when a bound value changed.
+- **Developer Tools.** Under **View & Data**, the **Bindings** view of a slot lists the attributes the view binds that the model does not carry.
 - **ABAP side.** Nothing. The backend never learns the binding failed. Asserting "no console warnings" is the only way to catch this in tests.
 
 Binding silently drops the write-back when the path is invalid — your ABAP attribute keeps its old value after the next event. Check the attribute value in the debugger if data is not updating.
@@ -103,17 +104,17 @@ See [Life Cycle → Lifecycle Pitfalls](/cookbook/event_navigation/life_cycle#li
 
 ## Popup Not Destroyed
 
-`client->popup_display( )` opens a dialog on top of the existing main view. The popup stays modal until the handler that finishes the workflow (Save, Cancel, OK) calls `client->popup_destroy( )`. Without that call the dialog stays open over the next view, or the next click on the main page appears unresponsive because the modal layer captures it.
+`client->popup_display( )` opens a dialog on top of the existing main view. The popup stays open until the handler that finishes the workflow (Save, Cancel, OK) calls `client->popup_destroy( )`. A roundtrip that only changes data leaves it where it is, and its modal layer keeps the page behind it out of reach. Only a new `view_display( )` closes it unasked, together with the screen it belonged to; a second `popup_display( )` replaces it.
 
 Where to look:
-- **Symptom**: a button on the main page "does nothing" right after a popup workflow, or a second open reopens the same popup on top of the first.
+- **Symptom**: the dialog is still open after Save or Cancel although the handler ran, and the page behind it cannot be clicked.
 - **Pair every `popup_display( )` with an explicit `popup_destroy( )`** in **every** branch that ends the dialog — Save and Cancel both need it, not just the happy path.
 
 See [Popup](/cookbook/popup_popover/popup) and the worked example in [the tutorial's Popups step](/tutorials/step-7).
 
 ## Event-Name Casing Mismatch
 
-`client->check_on_event( 'POST' )` matches only if the XML fires the event with the exact same string — case included. Typical mistakes: `press = client->_event( 'post' )` paired with `ELSEIF client->check_on_event( 'POST' )`, or stray whitespace from a string template. The branch is skipped, no handler runs, and the click appears to do nothing.
+``client->check_on_event( `POST` )`` matches only if the XML fires the event with the exact same string — case included. Typical mistakes: ``press = client->_event( `post` )`` paired with ``ELSEIF client->check_on_event( `POST` )``, or stray whitespace from a string template. The branch is skipped, no handler runs, and the click appears to do nothing.
 
 Where to look:
 - **Browser network tab**: the request payload contains the event name as the browser sent it. Compare it character-for-character against the literal in your `check_on_event( )`.
@@ -169,9 +170,10 @@ itself.
 ### `APP_SERIALIZATION_ERROR - the app state could not be serialized. Please check if all generic data references are public attributes of your class`
 
 Between two events the app instance is serialized, and one attribute cannot
-be: typically a `REF TO` a non-serializable object or a generic data
-reference. The chained previous exception names the attribute that gave up.
-Move non-serializable resources out of attributes, or see
+be: typically a generic data reference (`REF TO data`) that is not public. The
+chained previous exception names the attribute that gave up. Make the reference
+public. A reference to an object whose class lacks `if_serializable_object` is
+not the cause: it raises nothing and comes back initial - see
 [State Lost Between Events](#state-lost-between-events) above and
 [Statefulness](/cookbook/expert_more/statefulness) for resources that must
 live across events.
@@ -189,7 +191,7 @@ first roundtrip then immediately navigates again. Guard the navigation; see
 UI5 resolved a tag in your view as a *control class* and requested a file
 that does not exist. There are two causes. The first is a control name that is
 not on the UI5 release your system serves. The second is a generic child tag
-(`ele( 'footer' )`) that names an aggregation the parent does not have **on
+(``ele( `footer` )``) that names an aggregation the parent does not have **on
 that release**; UI5 then tries to load it as a control. For example, the
 `footer` of `sap.m.Dialog` is public only in newer releases; on an older one,
 use `buttons`. The [linter](/advanced/linter) decides both against the release you

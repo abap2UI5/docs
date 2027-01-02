@@ -7,7 +7,7 @@ samples:
 # Step 1: The App Class
 
 This is the class from [Hello World](/get_started/hello_world) again, under the
-name the tutorial keeps from here to Step 10. If you ran it there, read on at
+name the tutorial keeps from here on. If you ran it there, read on at
 [What Just Happened](#what-just-happened).
 
 Every abap2UI5 app is one ABAP class implementing the interface

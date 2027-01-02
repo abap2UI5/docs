@@ -71,8 +71,8 @@ typed.
   stay protected; it is serialized either way. Full rules on the
   [Binding](/cookbook/model/binding) page.)
 - **`client->_bind( recipient )`** connects the attribute to the `value`
-  property of the input. When the button fires, the browser sends the current
-  screen state along with the event — by the time your `ELSEIF` branch runs,
+  property of the input. When the button fires, the browser sends what the
+  user edited along with the event — by the time your `ELSEIF` branch runs,
   `recipient` already holds what the user typed.
 - **Type it, press the button** — the toast greets whatever name is in the
   field. The binding works in both directions.

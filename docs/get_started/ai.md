@@ -147,8 +147,8 @@ An assistant that hits a defect of abap2UI5 or its tools tends to work around
 it, and the next developer runs into the same thing. Ask it to show the defect
 with the smallest app that reproduces it, and to draft the issue for you.
 
-With the [MCP server](/advanced/mcp_server) from its release after 1.3.0, that
-is one tool call, `report_issue`. It fills in the bug form of the right
+With the [MCP server](/advanced/mcp_server) from 1.4.0 on, that is one tool
+call, `report_issue`. It fills in the bug form of the right
 repository and lists the open issues that look the same. It posts nothing: you
 read the draft and file it. Without the server, the bug form of
 [abap2UI5](https://github.com/abap2UI5/abap2UI5/issues/new?template=bug_report.yml)

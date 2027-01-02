@@ -19,10 +19,10 @@ for Teams tabs. If you run it on your system and something differs, an
 
 ::: tip Ready-made: embed-teams
 [`abap2UI5-addons/embed-teams`](https://github.com/abap2UI5-addons/embed-teams)
-packages this recipe as an addon: the wrapper page as a BSP, a configuration
-page for channel and chat tabs, the Teams theme mapped to the UI5 theme, a
-manifest generator and a demo app. Its README says what it was tested
-against - a Microsoft 365 tenant was not among it.
+is this integration as an add-on: the tab page as a BSP, a configuration page
+for channel and chat tabs, the Teams theme mapped to the UI5 theme, the
+sign-in in a window of Teams, a manifest generator and a demo app. Its README
+says what it was tested against - a Microsoft 365 tenant was not among it.
 :::
 
 ## What Fits Where
@@ -51,8 +51,8 @@ in your app class changes.
 
 The [Excel add-in](/integration/excel) goes one step further: its page embeds
 the app as a UI5 component with the embed control instead of a frame, so
-abap2UI5's own node never has to be framed. A Teams page could be built the
-same way; none exists yet, so this page uses the frame.
+abap2UI5's own node never has to be framed. The tab page of embed-teams is
+built the same way; the recipe on this page uses the frame.
 
 ## Step 1: Let Teams Frame the App
 
@@ -214,12 +214,17 @@ The app then appears under **Apps**, and **Pin** puts it in the left rail.
 
 The tab shows whatever the SAP system answers, including its sign-in:
 
-- **Single sign-on is the setup that works.** Users are signed in to Microsoft
-  Entra ID in Teams already. With SAML or OpenID Connect between the SAP system
-  and Entra ID they arrive signed in, and nobody sees a login form in the tab.
-- **A login page in a frame often fails.** Many identity providers refuse to be
-  framed, for the same clickjacking reason abap2UI5 does. And the client decides
-  whether it shows a basic authentication prompt inside a frame.
+- **A logon that redirects fails in the frame.** A SAML logon sends the frame
+  to the identity provider, and identity providers refuse to be framed, for the
+  same clickjacking reason abap2UI5 does: Microsoft Entra ID answers with
+  `X-Frame-Options: DENY`, and the tab stays blank. Without a redirect, the
+  client decides whether it shows a basic authentication prompt inside a
+  frame.
+- **The way around it is a window.** `authentication.authenticate( )` of the
+  Teams JavaScript library opens a page in a top-level window of Teams, where
+  SAML, Kerberos or a password logon work as in a browser. embed-teams does
+  this: its tab page asks the abap2UI5 service whether there is a session, and
+  shows **Sign in** when there is none.
 - **The session cookie has to be allowed in a frame.** The tab is a frame inside
   a Teams page, so the SAP session cookie is a third-party cookie there,
   wherever the wrapper page lives. A browser sends it only with
@@ -237,6 +242,7 @@ it is open in.
 |---|---|
 | The tab stays white, the browser console says `Refused to display ... in a frame` | The exit from step 1 is not active, or the console names a host that is missing from `frame-ancestors` |
 | A spinner, then "There was a problem reaching this app" | The wrapper page did not call `app.initialize( )`, or could not load the Teams JavaScript library |
+| The tab turns blank at the logon | The identity provider refuses to be framed - see [Sign-In](#sign-in) |
 | A login form in a loop, or a timeout after the first click | The session cookie does not survive the frame - see [Sign-In](#sign-in) |
 
 To see the console of the desktop client, open the tab in the web client

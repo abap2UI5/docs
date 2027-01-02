@@ -30,7 +30,7 @@ Marketplace. It bundles the linter and starts the MCP server.
 ```
 @abap2ui5/linter ──optional peer──▶ @abap2ui5/linter-render
        ▲
-       ├── peer (one minor) of @abap2ui5/mcp-server
+       ├── peer (a range of minors) of @abap2ui5/mcp-server
        └── read by the VS Code extension
 
 @abap2ui5/node-runtime ◀──exact pin── @cap2ui5/cds-plugin ◀──peer── @cap2ui5/samples
@@ -57,8 +57,10 @@ Marketplace. It bundles the linter and starts the MCP server.
   minor release may change how apps are written. `@cap2ui5/samples` therefore
   names the plugin's minor as its peer range and is released together with
   it.
-- **The linter and its render runtime share a minor.** `@abap2ui5/linter`
-  accepts the `@abap2ui5/linter-render` versions of its own minor. The render
+- **The linter and its render runtime share a minor.** Both are released
+  together under one version number. `@abap2ui5/linter` accepts
+  `@abap2ui5/linter-render` from a fixed floor up to its own minor;
+  `npm view @abap2ui5/linter peerDependencies` prints the range. The render
   runtime pins the OpenUI5 version the linter's metadata was generated from.
   Its old name, `@abap2ui5/render-runtime`, is deprecated.
 - **The embed control needs abap2UI5 1.145.0 or later** on the server, on ABAP
@@ -73,8 +75,9 @@ Marketplace. It bundles the linter and starts the MCP server.
   installs the linter with the server. A linter outside that range in a project
   makes `npm install` refuse with `ERESOLVE` until the server moves its range.
   It finds the linter next to it (a sibling checkout, `AI_VIEW_CHECK_HOME`, or
-  the project's `node_modules`) and takes the framework from the newest plain
-  release. The VS Code extension starts it without a version pin.
+  the project's `node_modules`) and takes the framework release the project's
+  `abaplint.jsonc` pins, else the newest on npm. The VS Code extension starts
+  it without a version pin.
 
 ## Starting the command-line tools
 
@@ -87,6 +90,7 @@ cannot fetch an unrelated package that carries the command's name:
 | Linter | `npx @abap2ui5/linter src` | `npx --no-install abap2ui5lint src` |
 | MCP server | `npx -y -p @abap2ui5/mcp-server abap2ui5-mcp` | `npx --no-install abap2ui5-mcp` |
 | ABAP Unit runner | `npx -y -p @abap2ui5/mcp-server abap2ui5-unit` | `npx --no-install abap2ui5-unit` |
+| Flow replay | `npx -y -p @abap2ui5/mcp-server abap2ui5-flow src` | `npx --no-install abap2ui5-flow src` |
 | BSP tool | `npx @abap2ui5/bsp app2bsp webapp --name ZMYAPP` | `npx --no-install abap2ui5-bsp app2bsp webapp --name ZMYAPP` |
 | Transpiler for your own apps | `npx -y -p @abap2ui5/node-runtime abap2ui5-transpile abap abap2ui5` | `npx --no-install abap2ui5-transpile abap abap2ui5` |
 | cap2UI5 translator | `npx -y -p @cap2ui5/cds-plugin -p @abaplint/core cap2ui5 abap2js` | `npx --no-install cap2ui5 abap2js` |
@@ -99,6 +103,10 @@ writes the ABAP Unit runner for your test classes, started with
 is the way before 1.148.0 and is deprecated; the
 [README of the package](https://www.npmjs.com/package/@abap2ui5/node-runtime)
 has both in full.
+
+`abap2ui5-flow` deploys the folder, builds the backend and replays the flows
+recorded in `flows/`; the `flow_record` tool of the
+[MCP server](/advanced/mcp_server#the-tools) writes them.
 
 The translator reads ABAP with `@abaplint/core`, which is an optional peer of
 the plugin: a project that translates adds it with `npm add -D @abaplint/core`.

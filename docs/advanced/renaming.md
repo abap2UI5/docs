@@ -51,7 +51,7 @@ separate repositories. The segment keeps them from colliding.
 | Segment | Meaning |
 |---|---|
 | *(none)* — `z2ui5_if_app`, `z2ui5_if_client` | **The public API.** Both interfaces carry no segment: they are the contract and do not move between layers |
-| `ui5` | The framework itself — the engine and the shipped apps (`z2ui5_cl_ui5_handler`, `z2ui5_cl_ui5_srv_draft`, `z2ui5_cl_ui5_app_start`), plus the released classes and interfaces of `src/02` that carry it (`z2ui5_cl_ui5_http_handler`, `z2ui5_cl_ui5_view_builder`, `z2ui5_cl_ui5_test` ([deprecated](/resources/deprecations#ui5-test)), `z2ui5_if_ui5_exit`, `z2ui5_if_ui5_monitor`) |
+| `ui5` | The framework itself — the engine and the shipped apps (`z2ui5_cl_ui5_handler`, `z2ui5_cl_ui5_srv_draft`, `z2ui5_cl_ui5_app_start`), plus the released classes and interfaces of `src/02` that carry it (`z2ui5_cl_ui5_http_handler`, `z2ui5_cl_ui5_view_builder`, `z2ui5_cl_ui5_headless`, `z2ui5_cl_ui5_test` ([deprecated](/resources/deprecations#ui5-test)), `z2ui5_if_ui5_exit`, `z2ui5_if_ui5_monitor`) |
 | `ui5f` | The UI5 **f**rontend, embedded as ABAP string constants and **generated** — never edit one by hand, the next build overwrites it |
 | `ui5_ajs`, `ui5_srt` | [ajson](/technical/tools/ajson) and [S-RTTI](/technical/tools/srtti), mirrored from their upstream projects under this namespace (`z2ui5_cl_ui5_ajs`, `z2ui5_cl_ui5_srt_class`) |
 | `util`, `pop`, `xml_view` | Frozen, shipped from [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) — see [Deprecations](/resources/deprecations) |
@@ -69,11 +69,9 @@ separate repositories. The segment keeps them from colliding.
 | `ccc` | [customer-frontend-extension](https://github.com/abap2UI5-addons/customer-frontend-extension) — the template for **your own** frontend artifacts |
 
 The segment names the repository an object was pulled from. One exception:
-frozen code keeps the segment it started with, so a repository's `src/99` can
-hold a segment that is no longer issued. The popups add-on ships as
-`z2ui5_cl_popup_*` today, and its `src/99` still carries the `pop` and `demo`
-names it started with. abap2UI5-ext does the same with the objects that left
-the framework.
+frozen code keeps the segment it started with. abap2UI5-ext ships the `util`,
+`pop` and `xml_view` objects that left the framework under the names they had
+there.
 
 ::: tip The segment can reach the frontend too
 For the two custom-control repositories the segment also names the
@@ -106,7 +104,7 @@ repository:
 |---|---|
 | `src/00/` | External libraries — ajson (`src/00/01`), S-RTTI (`src/00/02`) and the framework's own utility classes (`src/00/03`) |
 | `src/01/` | Internal use only — draft persistence, request handling, event routing, binding, and the generated frontend |
-| `src/02/` | The released API — `z2ui5_if_app`, `z2ui5_if_client`, `z2ui5_cl_ui5_http_handler`, `z2ui5_cl_ui5_view_builder`, `z2ui5_if_ui5_exit`, `z2ui5_if_ui5_monitor`, and `z2ui5_cl_ui5_test` ([deprecated](/resources/deprecations#ui5-test)) |
+| `src/02/` | The released API — `z2ui5_if_app`, `z2ui5_if_client`, `z2ui5_cl_ui5_http_handler`, `z2ui5_cl_ui5_view_builder`, `z2ui5_cl_ui5_headless`, `z2ui5_if_ui5_exit`, `z2ui5_if_ui5_monitor`, and `z2ui5_cl_ui5_test` ([deprecated](/resources/deprecations#ui5-test)) |
 | `src/03/` | The service — the ICF node `/sap/bc/z2ui5`, its handler `z2ui5_cl_ui5_icf_handler`, and the BSP `Z2UI5` for the launchpad. The branch `cloud` carries another package in its place ([Deployment Scenarios](/configuration/installation#frontend-branches)) |
 
 The package says whether you may use a class: `src/02` yes, `src/01` and
@@ -132,18 +130,24 @@ fails rather than truncating silently.
 | Custom control XML namespace | `xmlns:z2ui5="z2ui5.cc"` → `z2ui5/cc/<Name>` |
 | Reserved sibling roots | `z2ui5_cci` (served by the endpoint) and `z2ui5_ccc` (served by its BSP), see above |
 
-Renaming the ABAP side touches none of these: they stay `z2ui5` in every
-installation. A renamed BSP keeps the UI5 identity as well: the component
-`z2ui5.Component`, the app id `z2ui5` and the inbound `z2ui5-display`. On the
-standalone URL of the BSP or the ICF node that is safe, because that page
-loads one installation and nothing else.
+From 1.153.0 on a rename gives the installation a UI5 namespace of its own:
+the name itself for a plain name (`ZMYUI5` → `zmyui5`), `ns` plus the name for
+a registered namespace (`/CA2UI5/` → `nsca2ui5`, `/Z2UI5/` → `nsz2ui5`). The
+generated frontend and the BSP carry it: the module IDs
+(`zmyui5/core/Server`), the component `zmyui5.Component`, the app id and
+semantic object `zmyui5` and the inbound `zmyui5-display`.
 
-The Fiori launchpad is one page for the whole session. When a user opens an
-app of one renamed installation and then an app of another one of a different
-version, the second may run on the frontend modules the first has already
-loaded, and its frontend and backend no longer match. This is not tested yet:
-give each launchpad one abap2UI5 installation, or isolate the second one, for
-example by starting its apps in their own iframe.
+The names an app writes into a view stay `z2ui5` in every installation: the
+custom controls (`xmlns:z2ui5="z2ui5.cc"`) and the modules
+`z2ui5/model/formatter` and `z2ui5/model/clipboard`. The frontend maps them
+onto its own namespace before it builds the view, so an app needs no change.
+The two sibling roots keep their names as well.
+
+The Fiori launchpad is one page for the whole session, and the UI5 loader
+holds one module per name. The namespace per installation is what lets an app
+of one renamed installation and an app of another one, of a different
+version, each run on its own frontend there. The generated frontend is tested
+for that; two installations in one launchpad session on a system are not yet.
 
 ### Your Own Objects
 The framework's naming does not apply to your apps. An app is a class in your
@@ -159,9 +163,10 @@ CLASS zcl_my_app DEFINITION PUBLIC CREATE PUBLIC.
 ENDCLASS.
 ```
 
-The interface name is the only place the framework's namespace reaches into
-your code, and the part that changes when you rename the installation your app
-runs on.
+The names of the released API — `z2ui5_if_app`, `z2ui5_if_client`,
+`z2ui5_cl_ui5_view_builder` — are the only places the framework's namespace
+reaches into your code, and the part that changes when you rename the
+installation your app runs on.
 
 ## Renaming
 
@@ -259,15 +264,15 @@ repositories - [samples](https://github.com/abap2UI5/samples),
 `build-rename` workflow: start it in your fork of each with the name you gave
 abap2UI5, and its branch `rename_<name>` runs on that renamed installation.
 Their `/Z2UI5/` branches are built on every push, like the framework's.
-samples and samples-controls are renamed whole - the sample that starts its
-sub-apps by class name included, since abaplint renames the names in string
-literals as well. samples-stack leaves its RAP, AMC/APC and MIME packages
-out, and each run lists them with the reason: the rename script does not hand
-the object types they hold - CDS entities, behavior and service definitions,
-push and messaging channels, MIME objects - to abaplint yet, and the database
-tables of the RAP packages have 16 characters already, the most a table name
-may have, so a renamed name would not fit. The rest of samples-stack is in the
-branch, renamed.
+samples and samples-controls are renamed whole. That includes the sample that
+starts its sub-apps by class name: samples switches on the abaplint option
+that rewrites the names in string literals as well. samples-stack leaves its
+RAP, AMC/APC and MIME packages out, and each run lists them with the reason:
+the database tables of the RAP packages have 16 characters already, the most
+a table name may have, so a renamed name would not fit; the renamed app of
+the AMC/APC package does not find its renamed WebSocket handler; and abaplint
+cannot rename a MIME object into a registered namespace yet. The rest of
+samples-stack is in the branch, renamed.
 
 To upgrade an installation later, sync your fork with upstream and re-run the
 workflow with the same name. The branches are updated to the current state;
@@ -298,18 +303,18 @@ one launchpad first.
 
 ### What Renaming Does Not Cover
 abaplint rewrites object names and every reference the compiler can see: a
-`TYPE REF TO`, a static call, an `INTERFACES`. It leaves a string literal as it
-is. No production code of the framework names one of its own objects in a
-literal; a dynamic lookup takes the name from a typed reference instead. The
-check `.github/scripts/rename-literal-gate.mjs` (`npm run check:rename`) keeps
-it that way. It fails a pull request that adds such a literal, and the
-`build-rename` workflow runs it once more over the renamed tree. Two things stay
-outside the rename on purpose.
+`TYPE REF TO`, a static call, an `INTERFACES`. By default it leaves a string
+literal as it is. No production code of the framework names one of its own
+objects in a literal; a dynamic lookup takes the name from a typed reference
+instead. The check `.github/scripts/rename-literal-gate.mjs`
+(`npm run check:rename`) keeps it that way. It fails a pull request that adds
+such a literal, and the `build-rename` workflow runs it once more over the
+renamed tree. Two things stay outside the rename.
 
-**The frontend namespace.** Module IDs and the `z2ui5.cc` XML namespace
-stay `z2ui5` in a renamed installation, and so does the UI5 identity of the
-BSP. Two renamed installations in one launchpad session are therefore not
-tested yet — see [The Frontend Namespace](#the-frontend-namespace) above.
+**The names in an app's view.** The `z2ui5.cc` XML namespace and the modules
+`z2ui5/model/formatter` and `z2ui5/model/clipboard` stay `z2ui5` in a renamed
+installation, and the two sibling roots keep their names — see
+[The Frontend Namespace](#the-frontend-namespace) above.
 
 **Real SAP namespaces.** The `build-rename` workflow takes a plain name
 (`ZMYUI5`) or a registered SAP namespace with both slashes (`/CA2UI5/`), at

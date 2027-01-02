@@ -252,7 +252,8 @@ framework's own:
   `message_toast_display( )` open `sap.m.MessageBox` and `sap.m.MessageToast`,
   UI5's own controls with UI5's own keyboard and screen reader behavior.
 - **The error dialog.** An error the app does not catch opens a
-  `sap.m.Dialog` with its focus on *Restart*. It does not close with Escape,
+  `sap.m.Dialog` with its focus on *Retry* where the step can be repeated,
+  and on *Restart* otherwise. It does not close with Escape,
   on purpose: the app behind it is broken. When UI5 itself cannot render, a
   plain HTML overlay takes its place; it carries `role="alertdialog"`,
   `aria-modal` and a label, moves the focus into itself and keeps it there.

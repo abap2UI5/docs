@@ -68,10 +68,10 @@ hand, as in any UI5 view. `stringify( )` renders the XML from the root, and
 
 The indentation mirrors the XML tree: `Text` sits inside `Page` inside
 `Shell`. The full layout rules are on the
-[View → Definition](/cookbook/view/definition) page.
+[Building a View](/cookbook/view/definition) page.
 
 To see the XML this chain produced, press `Ctrl+F12` in the running app and
-open the view tab: the
+open the **View & Data** tab: the
 [developer tools](/get_started/hello_world#jump-into-the-code) show the
 generated view, the model and the payload of every roundtrip.
 

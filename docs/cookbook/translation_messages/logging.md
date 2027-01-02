@@ -14,7 +14,9 @@ That method takes **any** message source, not just a string: a BAL table, a
 `cl_bali_log`, a `bapiret2` table, `sy`, an exception. Anything that is not a
 plain string goes through the framework's message mapper, which flattens it
 into the lines the box shows — so every example below is the same one call with
-a different argument. See [Message](/cookbook/translation_messages/message) for the other sources.
+a different argument, written in an event branch of `main` like any other
+message. See [Message](/cookbook/translation_messages/message) for the other
+sources.
 
 ## BAL Tables
 In classic ABAP, use the BAL function modules and hand the BAL table over as it
@@ -22,41 +24,33 @@ is. In the `bal_t_msgr` structure, `msgno` is the message number within the
 message class (`msgid`), while `msgnumber` is the message's sequence number
 within the log:
 ```abap
-METHOD z2ui5_if_app~main.
+DATA(lt_bal) = VALUE bal_t_msgr(
+  ( msgid = `Z001` msgno = `001` msgty = `S` time_stmp = `21354` msgnumber = `01` )
+  ( msgid = `Z001` msgno = `001` msgty = `S` time_stmp = `21354` msgnumber = `02` ) ).
 
-  DATA(lt_bal) = VALUE bal_t_msgr(
-    ( msgid = `Z001` msgno = `001` msgty = `S` time_stmp = `21354` msgnumber = `01` )
-    ( msgid = `Z001` msgno = `001` msgty = `S` time_stmp = `21354` msgnumber = `02` ) ).
-
-  client->message_box_display( lt_bal ).
-
-ENDMETHOD.
+client->message_box_display( lt_bal ).
 ```
 
 ## ABAP Cloud
 In ABAP Cloud, hand the logging object over the same way:
 ```abap
-METHOD z2ui5_if_app~main.
+DATA(lo_log) = cl_bali_log=>create( ).
+DATA(lo_msg) = cl_bali_message_setter=>create(
+  severity   = if_bali_constants=>c_severity_status
+  id         = `DEMO_LOG`
+  number     = `002`
+  variable_1 = `username` ).
+lo_log->add_item( lo_msg ).
 
-  DATA(lo_log) = cl_bali_log=>create( ).
-  DATA(lo_msg) = cl_bali_message_setter=>create(
-    severity   = if_bali_constants=>c_severity_status
+DATA(lo_bapi) = cl_bali_message_setter=>create_from_bapiret2(
+  VALUE #(
+    type       = `E`
     id         = `DEMO_LOG`
     number     = `002`
-    variable_1 = `username` ).
-  lo_log->add_item( lo_msg ).
+    message_v1 = `Dummy` ) ).
+lo_log->add_item( lo_bapi ).
 
-  DATA(lo_bapi) = cl_bali_message_setter=>create_from_bapiret2(
-    VALUE #(
-      type       = `E`
-      id         = `DEMO_LOG`
-      number     = `002`
-      message_v1 = `Dummy` ) ).
-  lo_log->add_item( lo_bapi ).
-
-  client->message_box_display( lo_log ).
-
-ENDMETHOD.
+client->message_box_display( lo_log ).
 ```
 
 ## abap-logger
@@ -64,15 +58,11 @@ The open-source project
 [**abap-logger**](https://github.com/ABAP-Logger/ABAP-Logger) simplifies work
 with BAL logs. Its log object is handed over the same way:
 ```abap
-METHOD z2ui5_if_app~main.
+DATA(lo_log) = zcl_logger_factory=>create_log( desc = `ABAP Logger` ).
+lo_log->e( `This is an error...` ).
+lo_log->s( `This is a success message...` ).
 
-  DATA(lo_log) = zcl_logger_factory=>create_log( desc = `ABAP Logger` ).
-  lo_log->e( `This is an error...` ).
-  lo_log->s( `This is a success message...` ).
-
-  client->message_box_display( lo_log ).
-
-ENDMETHOD.
+client->message_box_display( lo_log ).
 ```
 
 Whichever source it is, the box shows the messages by severity, and the most

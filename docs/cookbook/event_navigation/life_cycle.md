@@ -116,7 +116,7 @@ ENDIF.
 
 When the sub-app is left, `main` runs again, but neither `check_on_init` nor any event matches, so `view_display( )` is not called. Nothing reports it: the response carries no view, and the browser keeps showing a stale or empty screen.
 
-Display from the navigation-return branch as well. `check_on_navigated( )` is true whenever `check_on_init( )` is true, and in three more cases: after a `nav_app_leave( )`, when a called sub-app or value help closes, and when a bookmarked [app draft](/get_started/glossary) is restored. An app with no one-time setup can react to it alone and drop the init branch:
+Display from the navigation-return branch as well. `check_on_navigated( )` is true whenever `check_on_init( )` is true, and in three more cases: when an app it called returns with `nav_app_leave( )`, when a value help closes, and when a bookmarked [app draft](/get_started/glossary) is restored. An app with no one-time setup can react to it alone and drop the init branch:
 
 ```abap
 " CORRECT — the view is rebuilt on first display and on every return

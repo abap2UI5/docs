@@ -26,7 +26,7 @@ npx @abap2ui5/linter src
 ```
 
 It needs no install, no configuration and no system. The package is about
-500 kB and has no dependencies.
+750 kB and has no dependencies.
 
 ```
 src/zcl_my_app.clas.abap
@@ -66,7 +66,7 @@ src/zcl_my_app.clas.abap
   51:35  hint     event NO_HANDLER is raised but never handled …                   event-without-handler
 
 4 problems (2 errors, 1 warning, 1 hint)
-abap2ui5-linter: 12 file(s), 1 failing, 0 skipped (target SAPUI5 1.71, metadata from 1.151.0, failing on warning)
+abap2ui5-linter: 12 files, 1 failing, 0 skipped (target SAPUI5 1.71, metadata from 1.151.0, failing on warning)
 ```
 
 **Line and column** point into the ABAP source, not into the generated view.
@@ -96,7 +96,7 @@ finding is *reported* regardless.
 | --- | --- |
 | `0` | clean, or nothing above `--fail-on` |
 | `1` | a finding at or above `--fail-on`, or a render error |
-| `2` | bad usage or a broken config file |
+| `2` | the run did not happen: bad usage, a broken config file, or a render gate that was asked for and has no runtime |
 
 ## What it checks
 
@@ -160,7 +160,7 @@ which stay **silent** at runtime. A selection:
 | `source-line-too-long` | a source line over 255 characters — the class does not fail to lint, it fails to **import**, and abapGit leaves an empty class stub behind |
 | `chain-indentation` | a builder call whose indentation contradicts the tree it builds. Nothing else in the toolchain formats the chain |
 
-There are more than a hundred rules. The
+There are more than two hundred rules. The
 [rule reference](https://abap2ui5.github.io/linter/) lists each with the reason
 it exists and a before/after pair: one searchable page, one anchor per rule id
 and one per pair (`#<rule-id>-example`).
@@ -254,7 +254,9 @@ The **baseline** freezes the findings an existing codebase already has:
 npx abap2ui5lint src --update-baseline     # writes abap2ui5lint-baseline.json
 ```
 
-Commit that file and name it in the config. From then on:
+Commit that file. Next to the config it is read under that name without
+being named; a file elsewhere is named in the config (`baseline`) or with
+`--baseline`. From then on:
 
 - the frozen findings are counted but not listed
 - **new** findings fail normally
@@ -273,8 +275,9 @@ reported once it is *in effect* at that version.
 `--distribution sapui5|openui5` says which distribution the system serves.
 SAPUI5 ships libraries OpenUI5 does not: `sap.ui.comp` (Smart controls),
 `sap.suite.*`, `sap.ushell`, `sap.fe`. A SmartTable works on SAPUI5 and is a
-runtime error on OpenUI5. With `openui5` those controls are reported as
-`sapui5-only-control`.
+runtime error on OpenUI5. `sapui5-only-control` reports those controls as an
+error with `openui5`, as a hint while no distribution is set, and not at all
+with `sapui5`.
 
 ### Deprecated controls
 
@@ -371,8 +374,8 @@ jobs:
 - The render gate runs by default, which costs the job a UI5 runtime and a
   Chromium download. `render: false` skips both and still runs every static
   rule.
-- `@v0` is a moving tag that follows the newest `0.x` release. Use the fixed
-  tag `@v0.1.0` where a build has to stay reproducible.
+- `@v0` is a moving tag that follows the newest `0.x` release. Use a fixed
+  release tag such as `@v0.13.2` where a build has to stay reproducible.
 
 Other output formats: `--format markdown` for a job summary, `--format json`
 for a tool, and `--format sarif` for GitHub code scanning, which puts findings
@@ -397,7 +400,7 @@ sources       148 app classes
 views         172 documents reconstructed, nested 11 deep, 7 classes produced none
 judged        2,176 controls of 106 types, 548 bindings, 69 icons, 4,164 attributes
 read in part  10 sources with 17 values or calls the reconstructor could not read
-abap2UI5      1.151.0 or later - window_bind_tab( event = ) and window_bind_tab( total = )
+abap2UI5      1.151.0 or later - check_nav_pending( ) and get_nav_tag( )
 gates         properties 148 files, render 172 documents
 baselined     476 findings suppressed by abap2ui5lint-baseline.json
 ```

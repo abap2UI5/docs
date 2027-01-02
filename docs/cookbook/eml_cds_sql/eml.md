@@ -158,7 +158,8 @@ TRY.
 
     IF failed IS NOT INITIAL.
       " the messages explaining why, shown as one box typed by the most severe
-      client->message_box_display( reported ).
+      client->message_box_display( text = reported
+                                   type = `error` ).
       ROLLBACK ENTITIES.
       RETURN.
     ENDIF.
@@ -168,7 +169,8 @@ TRY.
       REPORTED DATA(commit_reported).
 
     IF commit_failed IS NOT INITIAL.
-      client->message_box_display( commit_reported ).
+      client->message_box_display( text = commit_reported
+                                   type = `error` ).
       RETURN.
     ENDIF.
 
@@ -178,7 +180,8 @@ ENDTRY.
 ```
 
 - `message_box_display( )` takes the RAP response structure as it is: it recognizes the `%msg` references in every entity's `REPORTED` table, reads their texts and shows one box typed by the most severe message, `error` before `warning`.
-- A `REPORTED` without a single message shows nothing, so check `FAILED`, not `REPORTED`, to decide.
+- Check `FAILED`, not `REPORTED`, to decide whether the call failed: a failure can come back without a single message.
+- ``type = `error` `` is for that case. The messages bring their own type, so it is not read when there are any; over an empty `REPORTED` it shows the standard text *The operation failed, no further details available*, where the box would otherwise not open at all.
 - An exception object works the same way — the box reads the text out of it.
 - For an exception you do *not* catch, see [Errors and Exceptions](/cookbook/event_navigation/exception).
 

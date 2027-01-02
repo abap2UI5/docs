@@ -76,7 +76,7 @@ client->follow_up_action(
     t_arg = VALUE #( ( `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23f60'/></svg>` ) ) ).
 ```
 
-The frontend reuses the `<link rel="icon">` the page already has and appends no second one. A URL with a scheme other than `http`, `https`, `data` or `blob` is refused and logged.
+The frontend reuses the `<link rel="icon">` the page already has and appends no second one. A URL with a scheme other than `http`, `https`, `data` or `blob` is refused and logged. An image on another host passes that check, and the browser then blocks it unless the host is in `img-src` of the [Content Security Policy](/configuration/security#default-csp).
 
 ## Embedded
 

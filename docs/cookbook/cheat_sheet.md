@@ -29,7 +29,7 @@ that explains it in full.
 | run `main` again after a delay | ``client->follow_up_action( val = client->cs_event-start_timer t_arg = VALUE #( ( `TICK` ) ( `2000` ) ) )`` | [Timer](/cookbook/browser_interaction/timer) |
 | run `main` every few seconds | ``client->timer_set( event = `TICK` delay_ms = 2000 )`` | [Timer](/cookbook/browser_interaction/timer) |
 | copy a text to the clipboard | ``client->follow_up_action( val = client->cs_event-clipboard_copy t_arg = VALUE #( ( mv_text ) ) )`` | [Clipboard](/cookbook/browser_interaction/clipboard) |
-| open a URL in a new tab | `client->follow_up_action( val = client->cs_event-open_new_tab t_arg = VALUE #( ( mv_url ) ) )` | [URL Handling](/cookbook/browser_interaction/url_handling) |
+| open a URL of the same origin in a new tab | `client->follow_up_action( val = client->cs_event-open_new_tab t_arg = VALUE #( ( mv_url ) ) )` | [URL Handling](/cookbook/browser_interaction/url_handling), also for an address on another host |
 | show more than 100 table rows | ``client->follow_up_action( val = client->cs_event-set_size_limit t_arg = VALUE #( ( `1000` ) ( client->cs_view-main ) ) )`` | [More than 100 Rows](/cookbook/model/size_limit) |
 | send a file to the browser | `client->follow_up_action( val = client->cs_event-download_b64_file t_arg = VALUE #( ( mv_data_url ) ( mv_file_name ) ) )` | [Upload, Download](/cookbook/device_capabilities/upload_download) |
 

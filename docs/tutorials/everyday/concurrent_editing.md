@@ -115,7 +115,6 @@ from what is saved:
 ```abap
 client->popup_destroy( ).
 data_read( ).
-view_display( ).
 client->message_box_display( text = |Travel { s_edit-travel_id } was changed by someone else after you opened it. | &&
                                     `Your change was not saved - open the travel again to see the current values.`
                              type = `warning` ).

@@ -91,10 +91,10 @@ client->follow_up_action(
                      ( |${ client->_bind( ms_mail ) }| ) ) ).
 ```
 
-A field carrying a line break refuses the whole call — a CR or LF in a
-recipient or a subject can inject headers in some mail clients. Nothing is
-sent from the server here; to send a mail from ABAP, see
-[E-Mail](/cookbook/expert_more/email).
+A line break in a recipient, a subject, a number or a URL refuses the whole
+call — a CR or LF there can inject headers in some mail clients. `BODY` and
+`TEXT` may span lines. Nothing is sent from the server here; to send a mail
+from ABAP, see [E-Mail](/cookbook/expert_more/email).
 
 ## Browser History
 

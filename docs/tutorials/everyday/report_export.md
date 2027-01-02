@@ -43,8 +43,9 @@ ENDIF.
 ```
 
 A date window is a `BT` when both ends are given, a `GE` or `LE` when only one
-is. Two `DatePicker` controls with `valueFormat` `yyyyMMdd` deliver the dates
-in the internal format, so they go into the range unchanged.
+is. Two `DatePicker` controls with `valueFormat` `yyyyMMdd`, bound to `string`
+components, deliver the dates in the internal format, so they go into the
+range unchanged.
 
 Check what the user typed before it reaches the `SELECT`. A letter in a `NUMC`
 field is not an error in ABAP: it silently becomes zeros, and the report

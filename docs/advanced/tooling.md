@@ -77,7 +77,7 @@ app template (`z2ui5_if_app`, `main( )` as the dispatcher, `view_display`,
 `on_event`, `model_init`), so after the export it is ordinary code that does
 not depend on the editor. Every control and property the palette offers exists
 in UI5 1.71; a control inserted by its class name is whatever the canvas's UI5
-says it is, and *Checks* says so.
+says it is, and *Problems* says so.
 
 **Use it** for the first version of a screen, such as a form, a table with a
 search or a set of tabs. *Import XML* brings in an existing UI5 view, *Export*
@@ -110,7 +110,7 @@ the step before any tool, a paragraph to paste, is on
 claude mcp add abap2ui5 -- npx --yes -p @abap2ui5/mcp-server abap2ui5-mcp
 ```
 
-This gives the view checks; the screenshot, sandbox and run tools need more
+This gives the view checks; the screenshots and the running app need more
 setup, level by level, and `setup_status` tells the agent what else works on
 this machine. For Claude Code the **plugin** bundles the server with the
 framework's agent skills (building an app, the ABAP and UI5 pitfall catalogs,
@@ -245,8 +245,8 @@ by Playwright: it covers the whole roundtrip without the browser. Install it
 with abapGit next to the framework.
 
 [Step 12](/tutorials/step-12#testing-the-roundtrip) of the walkthrough shows
-such a test in a project. It is the test harness for abap2UI5 apps: the core's
-own `z2ui5_cl_ui5_test` is deprecated in its favor
+such a test in a project. It is the test harness for abap2UI5 apps and
+replaces the one in the core
 ([Deprecations](/resources/deprecations#ui5-test)).
 
 ## 7. Agent add-on: apps operated by agents in the system
@@ -260,7 +260,7 @@ events. It acts as the SAP user who logged on, through the app's own
 Node, no browser, no technical user and no second API next to the app. It
 builds on the headless frontend above.
 
-The add-on is not in a release yet; its status is on
+The add-on is experimental; its status is on
 [Agent-Operable Apps](/advanced/agents#in-production-the-agent-add-on).
 
 **Use it** when the users of an app are AI agents (any MCP client) acting for

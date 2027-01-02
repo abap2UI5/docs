@@ -74,9 +74,10 @@ ENDCLASS.
 | `maximumFileSize` | the largest file that is read, in megabytes; `0`, the default, reads every file. A larger file is not read into `value` |
 | `enabled`, `visible`, `tooltip` | as on any control |
 
-The control has two events:
+The control has three events:
 
 - `upload`: the file arrives.
+- `typeMissmatch`, spelled as on `sap.ui.unified.FileUploader`: fires for a picked file that `fileType` does not accept, with the parameters `fileName`, `fileType` and `mimeType`. The file is not read.
 - `fileSizeExceed`: fires once for each picked file over `maximumFileSize`, with the parameters `fileName` and `fileSize` (in megabytes), so the backend can tell the user which file was refused: `client->_event( val = `TOO_LARGE` t_arg = VALUE #( ( `${$parameters>/fileName}` ) ) )`.
 
 The control consumes the inner control's `change` itself (it remembers the picked files and enables the *Upload* button), so there is no event to bind for it. With `checkDirectUpload` the pick is the upload.
@@ -157,6 +158,7 @@ The frontend refuses and logs, instead of downloading:
 
 - a URL whose scheme is not `http`, `https`, `data` or `blob`
 - a data URL with an active type: `text/html`, `application/xhtml`, `text/xml` or `image/svg`. A data URL of HTML with an attacker-chosen `.html` name is a known way to attack a user.
+- a file name with an active extension, whatever type the data URL names: `.htm`, `.html`, `.shtml`, `.xht`, `.xhtml`, `.svg`, `.svgz`, `.hta`, `.mht` or `.mhtml`
 
 A real download is `application/octet-stream`, an image, a PDF or an Office type. Path separators and control characters in the file name are replaced by `_`, so a name cannot leave the download folder.
 

@@ -6,7 +6,7 @@ description: The UI5 model size limit in abap2UI5 - why a list binding stops at 
 ---
 # More than 100 Rows
 
-A UI5 JSON model exposes at most `100` items to a list binding by default. A `ComboBox`, `Table` or any other aggregation bound to a table with more than 100 entries renders only the first 100 — the rest are silently dropped. This is a UI5 design decision, documented under [`sap.ui.model.Model#setSizeLimit`](https://sapui5.hana.ondemand.com/sdk/#/api/sap.ui.model.Model%23methods/setSizeLimit).
+A UI5 JSON model exposes at most `100` items to a list binding by default. A `ComboBox`, `Table` or any other aggregation bound to a table with more than 100 entries renders only the first 100 — the rest are silently dropped. The exception is a `sap.m.Table` or `sap.m.List` with `growing`: it asks the binding for its rows in batches and is not cut at the limit. This is a UI5 design decision, documented under [`sap.ui.model.Model#setSizeLimit`](https://sapui5.hana.ondemand.com/sdk/#/api/sap.ui.model.Model%23methods/setSizeLimit).
 
 The frontend action `SET_SIZE_LIMIT` raises or resets the limit per view from ABAP.
 

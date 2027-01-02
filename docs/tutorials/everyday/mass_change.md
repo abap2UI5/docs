@@ -18,14 +18,14 @@ The worked example is `Z2UI5_CL_SMPS_APP_029` in
 
 ## The Shape of the App
 
-| Roundtrip | What happens |
+| Step | What happens |
 |---|---|
 | **Select** | A table in `MultiSelect` mode; the selection travels back in a bound field of each row |
 | **Preview** | The app computes the new values for every selected row and shows them next to the old ones. The business object is not touched |
 | **Apply** | One `MODIFY ENTITIES ... UPDATE` for all previewed rows, then `COMMIT ENTITIES`. Every refusal goes back to its row |
 
 A change described as "move the begin date by 30 days" is easy to get wrong.
-The preview shows `2026-12-01` under `2026-11-01` for every row, so a mistake
+The preview shows `2026-12-01` above `2026-11-01` for every row, so a mistake
 is visible before it is saved.
 
 ## Step 1: Let the User Select Rows

@@ -10,8 +10,8 @@ abap2UI5 takes the user's logon language from the SAP session — every text ele
 To force a specific SAP logon language at startup, append the `sap-language` URL parameter:
 
 ```
-…/z2ui5/sample?sap-language=EN
-…/z2ui5/sample?sap-language=DE
+…/sap/bc/z2ui5?app_start=zcl_my_app&sap-language=EN
+…/sap/bc/z2ui5?app_start=zcl_my_app&sap-language=DE
 ```
 
 The value is a two-character ISO 639-1 language code, e.g. `EN`, `DE`, `FR`, `JA` (SAP's internal one-character language keys also work). The server sets the user's session language for this request, so backend reads, OData calls and translated texts all use that locale.
@@ -21,7 +21,7 @@ The value is a two-character ISO 639-1 language code, e.g. `EN`, `DE`, `FR`, `JA
 UI5 keeps a *separate* locale for date and number formatting, control labels ("Search", "Cancel", …) and the calendar week. By default it derives it from the browser. Pin it with the URL parameter `sap-ui-language`:
 
 ```
-…/z2ui5/sample?sap-ui-language=de
+…/sap/bc/z2ui5?app_start=zcl_my_app&sap-ui-language=de
 ```
 
 Most apps do not need this — the browser locale and the SAP logon language agree in practice. Set it when you need full control, e.g. in test environments.

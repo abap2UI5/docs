@@ -49,7 +49,9 @@ the launchpad's history and back button lose track of where the user is.
 
 The second argument carries the parameters. A bound structure (rather than
 values written into the string) is read from the model at press time, so it
-holds what the user has just entered.
+holds what the user has just entered. A third argument `EXT` opens the intent
+in a new window instead of navigating the shell; without parameters, the second
+row stays in the table, empty.
 
 To go back to the launchpad app the user came from:
 

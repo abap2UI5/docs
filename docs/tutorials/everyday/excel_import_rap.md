@@ -13,15 +13,16 @@ action parameter, no frontend project. The business object stays as it is.
 
 The finished app is `Z2UI5_CL_SMPS_APP_028` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
-`13`). It imports travels into the business object `Z2UI5_R_SMPS_TRV` that
-ships with package `03`; the snippets below are taken from it. To install it,
-see [Getting the Sample](/tutorials/everyday/#getting-the-sample).
+`13`). It imports travels into the business object `Z2UI5_R_SMPS_TRV` of
+package `03`, which the branch `13-excel-email` brings along; the snippets
+below are taken from it. To install it, see
+[Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Shape of the App
 
-Three roundtrips, each with one job:
+Three steps in two roundtrips - the preview is the answer to the upload:
 
-| Roundtrip | What happens | The business object |
+| Step | What happens | The business object |
 |---|---|---|
 | **Upload** | The file arrives, XCO reads the first worksheet, every cell is converted into the type of its field | not touched |
 | **Preview** | The table shows every row with a status: ready, or what is wrong with it | not touched |
@@ -55,7 +56,8 @@ CLEAR file.
 ```
 
 [Upload, Download](/cookbook/device_capabilities/upload_download) has every
-property of the control.
+property of the control and the `xmlns:z2ui5` declaration the view needs for
+it.
 
 ## Step 2: Read the Worksheet
 

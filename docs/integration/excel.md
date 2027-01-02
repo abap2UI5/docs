@@ -122,7 +122,7 @@ a top-level window, so single sign-on works as it does in a browser.
 
 ## Excel on the Web
 
-Excel on the web shows the task pane in a frame inside an Office page. Two
+Excel on the web shows the task pane in a frame inside an Office page. Three
 things matter there that do not on the desktop:
 
 - **Framing.** The host page's responses - not abap2UI5's own node - have to
@@ -134,6 +134,11 @@ things matter there that do not on the desktop:
 - **Cookies.** In a frame, the SAP session cookies are third-party cookies:
   they need `SameSite=None; Secure`, and a browser that blocks third-party
   cookies, as Safari does, loses the session.
+- **Logon.** An identity provider that refuses to be framed fails in the task
+  pane. So without a session the host page shows **Sign in** and opens the
+  logon in a dialog of Office - a top-level window, where SAML, Kerberos or a
+  password logon work as in a browser. The README has the SICF settings for
+  the two pages.
 
 ## Apps That Use the Workbook
 

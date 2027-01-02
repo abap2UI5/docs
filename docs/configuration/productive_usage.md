@@ -109,7 +109,7 @@ blocked script names the directive of the policy that refused it.
 | An HTTP handler class and an ICF node | the node `/sap/bc/z2ui5` with its handler `z2ui5_cl_ui5_icf_handler`, or a class of yours calling `z2ui5_cl_ui5_http_handler=>run( )`, entered in the handler list of a node in `SICF` | part of the package (`src/03`, from 1.151.0 on), or created on each system - see the [Quickstart](/get_started/quickstart#a-node-of-your-own) |
 | A user exit class | a class of yours implementing `z2ui5_if_ui5_exit`, in a package of your own; it carries the production settings above | your package - see [User Exits](/advanced/extensibility/user_exits) |
 | BSP `Z2UI5` | the launchpad app in the UI5 ABAP repository - one view that loads the frontend from the node | part of the package (`src/03`); used only when apps run as [launchpad](/configuration/launchpad) tiles or in a [Fiori elements host](/advanced/fiori) |
-| The monitor tables `Z2UI5_T_CK_*` | the Admin Cockpit's own tables | only when the [cockpit](/configuration/monitoring#admin-cockpit) is installed |
+| The monitor tables `Z2UI5_T_20` to `Z2UI5_T_28`, `Z2UI5_T_34` to `Z2UI5_T_38` | the Admin Cockpit's own tables | only when the [cockpit](/configuration/monitoring#admin-cockpit) is installed |
 
 The ICF node serves the frontend itself: the page is a minimal UI5 app around
 the embed control, which loads the frontend bundle from the same node

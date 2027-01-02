@@ -131,10 +131,11 @@ the view and put the companion next to the tree with `tree_id`:
     )->a( n = `tree_id` v = `tree1` )
 ```
 
-Snapshots are keyed by `tree_id`, so a tree in the main view and one in a
-popup keep independent states. Sample `Z2UI5_CL_SMP_APP_463` uses it under an
-editable `CustomTreeItem`, where every edit is a roundtrip that would
-otherwise fold the tree.
+Snapshots are keyed by the view slot and the `tree_id`, so a tree in the main
+view and one in a popup keep independent states, also under the same id.
+Without a `tree_id` the companion keeps nothing. It matters most under an
+editable `CustomTreeItem`, as in sample `Z2UI5_CL_SMP_APP_463`, where every
+edit is a roundtrip.
 
 ## Reacting to Expand and Collapse
 

@@ -67,15 +67,18 @@ Two questions, answered in two places — the
 other service on your system: logon procedure, visibility, all of it on the
 service node `/sap/bc/z2ui5` you activated in the Quickstart. The framework's
 own defaults (a Content-Security-Policy, security response headers, CSRF
-protection on every POST) are already on; nothing to configure.
+protection on every POST) are already on. Some defaults suit the first start,
+not production: work through the
+[Go-Live Checklist](/configuration/productive_usage) once per system.
 
 **Authorization** — who may do *what* — stays yours, and the invoice app makes
 it concrete: whoever reaches the service can press *Read Invoices*, and whoever
 can open the edit dialog can press *Save*. The framework runs no check in
-between. The [Authorization](/configuration/authorization) page shows both
-places to put one. The first is the HTTP handler, which decides who may reach
-the service at all - a handler of your own on a node of your own, because the
-one the pull brings only hands the request to the framework. The second is the
+between. The [Authorization](/configuration/authorization) page shows the
+three places to put one. Two decide who may reach the service at all: the
+authorization field of the ICF node, checked against `S_ICF` without code, and
+the HTTP handler - a handler of your own on a node of your own, because the
+one the pull brings only hands the request to the framework. The third is the
 app class: an `AUTHORITY-CHECK` at the top of `main` protects the operation
 itself. Put one in `data_update` as well if reading and writing need separate
 authorizations. If you check only at the service level, make sure users cannot
@@ -103,8 +106,8 @@ phone the app can be a tile in [SAP Mobile Start](/configuration/mobile_start).
 - Pin a release, and read the changelog when you move it
 - Transport bottom-up — framework, service, Hello World, then the app — so a
   failure names its layer
-- Authentication is configuration on the ICF node; authorization is code you
-  write, at the service level, in the app, or both
+- Authentication is configuration on the ICF node; authorization is yours to
+  set up, at the service level, in the app, or both
 - Users start the app from a URL; everything else — tile, bookmark, home
   screen — is a wrapper around `?app_start=`
 

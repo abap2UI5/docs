@@ -52,7 +52,7 @@ point at nothing.
 
 The [**MCP server**](/advanced/mcp_server) lets the agent check, run and look
 at the app it wrote, without a system. It works with any MCP client (Claude
-Code, Cursor, VS Code):
+Code, Cursor, VS Code); the command for Claude Code:
 
 ```sh
 claude mcp add abap2ui5 -- npx --yes -p @abap2ui5/mcp-server abap2ui5-mcp
@@ -69,9 +69,9 @@ The tools an agent then has:
 | `build_backend` / `run_app` | get the framework already transpiled to Node, transpile the app on top, boot it headless, and hand back the errors **and a screenshot** |
 | `pitfalls` | the defects a green run still does not catch — abapGit import, activation, the oldest UI5 release |
 
-The setup has levels: checking views needs one small checkout and a minute;
-screenshots of the running app need a browser and a first build of a minute
-at most. Stop at the level you need. The
+The setup has levels: the command above already checks views, because npm
+installs the linter with the server; screenshots of the running app need a
+browser and a first build of about a minute. Stop at the level you need. The
 [MCP Server page](/advanced/mcp_server) has the levels, every tool and the
 order to use them in.
 

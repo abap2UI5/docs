@@ -49,7 +49,7 @@ ENDMETHOD.
 `%is_draft = if_abap_behv=>mk-off` makes the read return the **active** row, not any open draft.
 
 ## 2. Entering Edit Mode — Check for an Existing Draft
-When the user clicks **Switch to Edit Mode**, the app first checks whether a draft exists for this key, and who owns it. It reads the BO's draft-shadow table (here `cabnk_bank_d`) joined with `sdraft_admin`. The snippet is simplified; the full class at the end of the page also reads the draft's timestamp.
+When the user clicks **Switch to Edit Mode**, the app first checks whether a draft exists for this key, and who owns it. It reads the BO's draft-shadow table (here `cabnk_bank_d`) joined with `sdraft_admin`. The snippet is simplified; the full class at the end of the page also shows when the draft was last changed.
 ```abap
 METHOD check_existing_draft.
   SELECT SINGLE a~created_by, a~last_changed_at
@@ -63,8 +63,10 @@ METHOD check_existing_draft.
   IF sy-subrc <> 0.
     " No existing draft — create a fresh one and switch to EDIT
     draft_acquire( ).
-    draft_read( ).
-    mode = `EDIT`.
+    IF draft_open = abap_true.
+      draft_read( ).
+      mode = `EDIT`.
+    ENDIF.
     view_display( ).
     RETURN.
   ENDIF.
@@ -86,7 +88,7 @@ METHOD check_existing_draft.
 ENDMETHOD.
 ```
 Three branches:
-- **no draft** — call `draft_acquire( )` and go straight to EDIT,
+- **no draft** — call `draft_acquire( )` and, when the draft could be opened, go straight to EDIT,
 - **same user** — ask, with a confirm box, whether to resume or throw the draft away,
 - **other user** — refuse and stay in VIEW with a status text.
 
@@ -473,8 +475,10 @@ CLASS zcl_sample_draft IMPLEMENTATION.
     IF sy-subrc <> 0.
       " No existing draft — create a fresh one and switch to EDIT
       draft_acquire( ).
-      draft_read( ).
-      mode = `EDIT`.
+      IF draft_open = abap_true.
+        draft_read( ).
+        mode = `EDIT`.
+      ENDIF.
       view_display( ).
       RETURN.
     ENDIF.
@@ -505,9 +509,11 @@ CLASS zcl_sample_draft IMPLEMENTATION.
 
   METHOD on_event_startup_resume.
     draft_resume( ).
-    draft_read( ).
-    mode = `EDIT`.
-    client->message_toast_display( `Edit mode — resumed existing draft.` ).
+    IF draft_open = abap_true.
+      draft_read( ).
+      mode = `EDIT`.
+      client->message_toast_display( `Edit mode — resumed existing draft.` ).
+    ENDIF.
     view_display( ).
   ENDMETHOD.
 
@@ -523,8 +529,10 @@ CLASS zcl_sample_draft IMPLEMENTATION.
 
     client->message_toast_display( `Old draft discarded — starting fresh.` ).
     draft_acquire( ).
-    draft_read( ).
-    mode = `EDIT`.
+    IF draft_open = abap_true.
+      draft_read( ).
+      mode = `EDIT`.
+    ENDIF.
     view_display( ).
   ENDMETHOD.
 
@@ -742,12 +750,12 @@ CLASS zcl_sample_draft IMPLEMENTATION.
                             )->tag( `Label`
                                 )->a( n = `text` v = `Status`
                             )->tag( `Input`
-                                )->a( n = `value`   v = status_text
+                                )->a( n = `value`   t = status_text
                                 )->a( n = `enabled` b = abap_false
                             )->tag( `Label`
                                 )->a( n = `text` v = `Messages`
                             )->tag( `TextArea`
-                                )->a( n = `value`    v = messages
+                                )->a( n = `value`    t = messages
                                 )->a( n = `rows`     v = `6`
                                 )->a( n = `editable` b = abap_false
                             )->tag( `Button`

@@ -21,7 +21,7 @@ Two calls show a message to the user. Both are called in an event branch of
 | confirm something briefly, without a click | `client->message_toast_display( )` |
 | show a message the user must close | `client->message_box_display( )` |
 | show an error | ``message_box_display( text = … type = `error` )`` |
-| show `sy`, a BAPIRET table or an exception | pass it as `text`, see [SY, BAPIRET, CX_ROOT](#sy-bapiret-cx-root) |
+| show `sy`, a BAPIRET table or an exception | pass it to `message_box_display( )` as `text`, see [SY, BAPIRET, CX_ROOT](#sy-bapiret-cx-root) |
 | ask a question and get the answer | `message_box_display( )` with `actions` and `onclose`, see [the parameters](#the-parameters-of-message-box-display) |
 
 ## Message Toast
@@ -50,7 +50,9 @@ client->message_box_display(
 ```
 
 ## SY, BAPIRET, CX_ROOT
-Both calls take common message structures, objects and variables as they are:
+`message_box_display( )` takes common message structures, objects and variables
+as they are. The `text` of a toast is character-like: it takes a text and
+nothing else.
 
 ### SY
 ```abap
@@ -83,11 +85,12 @@ Both of the calls above have a second form, and the two answer different
 questions.
 
 `client->message_toast_display( )` and `client->message_box_display( )` are the
-**ABAP side**. Hand them what the app already holds: a text, a BAPIRET2 table,
-a log, an exception, a structure, a whole table. They work out the severity,
-the title and the rendering themselves. Their parameters are the things an
+**ABAP side**. Hand the box what the app already holds: a text, a BAPIRET2
+table, a log, an exception, a structure, a whole table. It works out the
+severity, the title and the rendering itself. The parameters are the things an
 ABAP app decides: the data, the kind of box, its icon, the buttons as a
-`string_table`, and the backend event raised when the box closes.
+`string_table`, and the backend event raised when the box or the toast
+closes.
 
 A plain **UI5 option** — where a toast docks, how wide the box is, its text
 direction — is not an ABAP decision, and it is set on the control instead. The
@@ -95,17 +98,13 @@ whitelisted global call reaches `sap.m.MessageToast` and `sap.m.MessageBox`
 directly, and its last argument is the option object of that API 1:1:
 
 ```abap
-METHOD z2ui5_if_app~main.
-
-  " the display method IS the box type
-  client->follow_up_action(
-    val   = client->cs_event-control_global
-    t_arg = VALUE #( ( `MESSAGE_BOX` )
-                     ( `error` )
-                     ( `Not saved.` )
-                     ( `{"contentWidth":"30rem"}` ) ) ).
-
-ENDMETHOD.
+" the display method IS the box type
+client->follow_up_action(
+  val   = client->cs_event-control_global
+  t_arg = VALUE #( ( `MESSAGE_BOX` )
+                   ( `error` )
+                   ( `Not saved.` )
+                   ( `{"contentWidth":"30rem"}` ) ) ).
 ```
 
 An argument that starts with a brace travels as **real JSON**, so the options

@@ -38,9 +38,10 @@ missing answers a 500 from ICF, not the framework's error page.
   compresses already this is a no-op; where it does not, it is a 70 to 85
   percent transfer cut. On ABAP Cloud the platform router compresses and the
   call is not made.
-- **Caching.** The page is `ETag`-validated and may be stored; every other
-  response is `no-store`. An exit entry named `cache-control` overrides the
-  verb's default - [Security](/configuration/security#response-headers).
+- **Caching.** The page is `ETag`-validated and may be stored, and a frontend
+  bundle asked for by its version is kept by the browser; every other response
+  is `no-store`. An exit entry named `cache-control` overrides the verb's
+  default - [Security](/configuration/security#response-headers).
 - **Request size and timeouts.** The framework sets neither. A roundtrip is one
   POST whose body carries the event and the model delta, uploaded file contents
   included. The ICM limits on request size and on the time a request may run are
@@ -68,16 +69,18 @@ and deliberately without a secondary index.
 | `DATA` | the app instance as XML - every attribute of the class, whatever its visibility, bound or not |
 
 **One `INSERT` per roundtrip, and one `DELETE` behind it.** Every roundtrip of a
-stateless app that changed something writes a new row with a fresh id. From
-1.151.0 on the same save prunes the app's chain to `draft_keep_per_chain` rows,
-2 by default; the rules are on
+stateless app writes a new row with a fresh id; only a timer tick that changed
+nothing writes none. From 1.151.0 on the same save prunes the app's chain to
+`draft_keep_per_chain` rows, 2 by default; the rules are on
 [Sizing](/configuration/sizing#draft-table-growth). A stateful app writes a row
-only on the paths that need a bookmarkable draft -
+only where the URL carries the draft (routing, app state) and on every
+navigation to another app -
 [Statefulness](/cookbook/expert_more/statefulness).
 
 **To change how long a draft is kept**, set `draft_exp_time_in_hours` in
 `set_config_http_post` of the user exit. The default is **4 hours**; a value
-of zero or below falls back to the default:
+of zero or below falls back to the default, and a value above 87,600 (ten
+years) is cut to that:
 
 ```abap
 METHOD z2ui5_if_ui5_exit~set_config_http_post.
@@ -95,7 +98,8 @@ whole table and for every user, followed by a `COMMIT WORK`.
 A shorter expiry also shortens how long a bookmark, an app-state link and a Back
 step keep working. A bookmark or app-state link whose draft expired starts the
 app fresh, with a toast saying so. An ordinary click on an expired draft is
-answered with the error page, and the next start is a fresh app.
+answered with a `410` and the dialog *Session expired - restart the app*; the
+restart is a fresh app.
 
 **What to watch.** The table's row count: on a system where every start cleans
 up, it settles at roughly two rows per app session of the last expiry window.
@@ -117,11 +121,13 @@ would speed up runs only once per app start.
 The framework itself persists nothing but drafts. What gets logged about
 roundtrips is decided by the monitor: a class of yours implementing
 `z2ui5_if_ui5_monitor`, or the Admin Cockpit. The cockpit keeps its own tables
-`Z2UI5_T_CK_*` and purges them itself by a retention setting. They hold
-aggregates per day, hour, app and event, a raw row for errors and slow
-roundtrips, users, settings, administrators, an audit log and alerts. The
-monitor runs only when the exit sets `check_monitor_active`. A syntax error in a
-monitor class is a short dump on every request, so switch it on after the
+`Z2UI5_T_20` to `Z2UI5_T_28` and `Z2UI5_T_34` to `Z2UI5_T_38` and purges them
+itself by a retention setting. They hold aggregates per day, hour, app and
+event, a raw row for errors and slow roundtrips, the recorded bodies, users,
+settings, administrators, an audit log and alerts. A cockpit installed before
+2026-11 also left tables `Z2UI5_T_CK_*` behind; its README has the copy step.
+The monitor runs only when the exit sets `check_monitor_active`. A syntax error
+in a monitor class is a short dump on every request, so switch it on after the
 package is active and checked. Details and the field list:
 [Monitoring](/configuration/monitoring).
 
@@ -134,7 +140,7 @@ package is active and checked. Details and the field list:
 | A short dump | `ST22`. The framework catches what `main( )` raises and turns it into the 500; what reaches `ST22` is what no `CATCH` stops - a syntax error in an app, an exit or a monitor class, or a kernel error |
 | The system log | `SM21`, for ICF and work process messages around the time of the error |
 | The request itself | the ICF recorder of `SICF` for the raw request and response on the server; the frontend's developer tools (`Ctrl+F12`) show the same from the browser's side, roundtrip by roundtrip, with an export for a bug report - [Debugging](/configuration/debugging) |
-| `NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND` | the draft the browser named is gone - expired, cleaned up, written by another user, or never written because the previous roundtrip failed. The user gets a fresh start; a pattern of it points at an expiry shorter than a session, or at a rollback |
+| A 410 with the dialog *Session expired - restart the app* (`NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND` in the body) | the draft the browser named is gone - expired, cleaned up, written by another user, or never written because the previous roundtrip failed. The user restarts the app; a pattern of it points at an expiry shorter than a session, or at a rollback |
 | A 403 `CSRF validation failed` | the `Origin` of the POST does not match the host the handler sees - a proxy that does not set `X-Forwarded-Host`, or a page that frames the app from another origin - [Security](/configuration/security#cross-site-request-forgery-csrf) |
 
 When switched on, the monitor records every failed roundtrip with its exception

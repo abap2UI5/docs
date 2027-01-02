@@ -60,7 +60,7 @@ The browser's Clipboard API requires HTTPS (or `localhost`). On plain HTTP, and 
 
 The browser keeps a value across reloads and tabs in its `localStorage`, and for the life of one tab in its `sessionStorage` (`sap.ui.util.Storage`). abap2UI5 reaches both halves without JavaScript: the frontend action `cs_event-store_data` writes, the invisible custom control `z2ui5:Storage` reads.
 
-The write takes one structure with the components `type` (`local` or `session`), `prefix`, `key` and `value`, handed over as the **binding** of that structure, so the frontend takes its current value:
+The write takes one structure with the components `type` (`local` or `session`; empty means `session`), `prefix`, `key` and `value`, handed over as the **binding** of that structure, so the frontend takes its current value:
 
 ```abap
 " PUBLIC SECTION

@@ -75,9 +75,11 @@ a piece of XML that is not a whole view, and it is shown with
 ```
 
 `client->popup_display( xml )` opens the popup and `client->popup_destroy( )`
-closes it. Changed data needs neither: when a bound attribute changes while
-the popup is open, the framework sends the new value into the open popup with
-the response.
+closes it. A button that only closes the popup needs no roundtrip: with
+`client->follow_up_action( val = client->cs_event-popup_close )` as its
+`press`, the browser closes it. Changed data needs neither: when a bound
+attribute changes while the popup is open, the framework sends the new value
+into the open popup with the response.
 
 The view behind the popup stays as it is: opening and closing a popup sends
 no new main view.
@@ -226,11 +228,11 @@ shows both sides.
 ## One Popup at a Time {#one-popup-and-what-closes-it}
 
 The frontend shows **one** popup. A second `popup_display( )` replaces the
-first, because the frontend keeps no stack of popups. A popup that opens another
-one and wants to come back afterwards keeps that stack itself: it remembers in
-an attribute which popup was open, and displays it again when the second one
-closes. Sample `Z2UI5_CL_SMP_APP_161` does that. A popover follows the same
-rule, separately from the popup.
+first, because the frontend keeps no stack of popups. An app that opens a
+popup from a popup and wants the first one back keeps that stack itself: it
+displays the first popup again when the second one closes. Sample
+`Z2UI5_CL_SMP_APP_161` does that. A popover follows the same rule,
+separately from the popup.
 
 A new **main view** closes the popup as well. `view_display( )` is a new
 screen, and the popup and the popover go with it. Both live outside the main

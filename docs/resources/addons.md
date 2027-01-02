@@ -1,6 +1,6 @@
 ---
 outline: [2, 4]
-description: The optional add-ons around abap2UI5 - HTTP and RFC connectors, a lock manager, table maintenance, launchpad KPIs - and the open-source projects it builds on.
+description: The optional add-ons around abap2UI5 - HTTP and RFC connectors, a lock manager, table maintenance, launchpad KPIs - and open-source projects built with it.
 ---
 # Add-ons
 
@@ -35,26 +35,32 @@ when to use it, the classes an app calls and what it depends on.
 | [connector-http](https://github.com/abap2UI5-addons/connector-http) | [HTTP Connector](/advanced/http) |
 | [connector-rfc](https://github.com/abap2UI5-addons/connector-rfc) | [RFC Connector](/advanced/rfc) |
 | [launchpad-kpi](https://github.com/abap2UI5-addons/launchpad-kpi) | [Fiori Launchpad](/configuration/launchpad) |
-| [rap-runtime](https://github.com/abap2UI5-addons/rap-runtime) | [RAP](/cookbook/eml_cds_sql/rap) |
 | [app-admin-cockpit](https://github.com/abap2UI5-addons/app-admin-cockpit) | [Monitoring](/configuration/monitoring) |
 | [mcp-app-endpoint](https://github.com/abap2UI5-addons/mcp-app-endpoint) | [Agent-Operable Apps](/advanced/agents) |
 | [abap-cloud-gui](https://abap2ui5-addons.github.io/abap-cloud-gui/){target="_self"} | [Apps Written Like Reports](/advanced/report_style), [Migrating Classic Reports](/advanced/report_migration) |
 | [lock-manager](https://github.com/abap2UI5-addons/lock-manager) | [Lock](/cookbook/expert_more/lock) |
+| [embed-ui5-control](https://github.com/abap2UI5-addons/embed-ui5-control) | [Fiori Elements Integration](/advanced/fiori) |
+| [embed-excel](https://github.com/abap2UI5-addons/embed-excel) | [Excel Add-in](/integration/excel) |
+| [embed-teams](https://github.com/abap2UI5-addons/embed-teams) | [Microsoft Teams](/integration/teams) |
+| [embed-mobile](https://github.com/abap2UI5-addons/embed-mobile) | [Native Mobile Shell](/integration/mobile_shell) |
 
-Four more have no chapter here and answer questions that come up often:
+Five more have no chapter here and answer questions that come up often:
 
 - [`ui-toolkit`](https://github.com/abap2UI5-addons/ui-toolkit) — popups,
   table layouts and select-options with variants, the import of an `.xlsx` or
   `.csv` file into an internal table (`z2ui5_cl_utk_pop_import`) and "execute
   in background" (`z2ui5_cl_utk_pop_job`; on ABAP Cloud the application job of
   a job template).
+- [`rap-runtime`](https://github.com/abap2UI5-addons/rap-runtime) — list
+  reports, worklists, object pages and value helps built at runtime from a
+  CDS view and its UI annotations. Experimental, Standard ABAP 7.58 or higher.
 - [`app-basis-tools`](https://github.com/abap2UI5-addons/app-basis-tools) —
   the admin tools of SAP GUI in the browser: tables, application log, jobs,
-  change documents, number ranges, locks, and on Standard ABAP the tRFC and
+  change documents, and on Standard ABAP number ranges, locks, the tRFC and
   qRFC monitor, IDocs, short dumps and the approval inbox of the workflow.
-- [`app-pdf-forms`](https://abap2ui5-addons.github.io/app-pdf-forms/){target="_self"}
-  with [`abap-pdf`](https://github.com/abap-util/abap-pdf) — PDF forms written
-  and printed as ABAP classes.
+- [`app-pdf-form-editor`](https://abap-documents.github.io/app-pdf-form-editor/)
+  with [`abap-pdf`](https://github.com/abap-util/abap-pdf) — PDF forms
+  designed in the browser and printed from plain ABAP.
 - [`technical-api`](https://github.com/abap-util/technical-api) — the utility
   class the add-ons are built on: application log, mail, jobs, locks,
   spreadsheets, interface monitoring and the workflow inbox.

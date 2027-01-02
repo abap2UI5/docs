@@ -65,6 +65,7 @@ ENDCLASS.
 ```
 
 - The argument is any `http`, `https`, `data` or `blob` URL; another scheme is refused and logged.
+- A sound on another host passes that check, and the browser then blocks it unless the host is in `media-src` of the [Content Security Policy](/configuration/security#default-csp).
 - The browser applies its rules for media that starts without a user gesture: a sound that follows a click, as in the example, is allowed; a sound the app starts on its first display may be blocked.
 - A blocked sound is logged to the browser console and not reported to the backend.
 

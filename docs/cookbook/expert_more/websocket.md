@@ -30,7 +30,7 @@ DATA(lo_producer) = CAST if_amc_message_producer_text(
 lo_producer->send( i_message = `New order arrived` ).
 ```
 
-The APC handler class belongs to the APC application in `SAPC`; `Z2UI5_CL_SMPS_APP_489_WS` in the samples-stack repository is one, next to the consuming app listed below.
+The APC handler class belongs to the APC application in `SAPC`, and the ICF node of that application (`/sap/bc/apc/sap/<application>`) must be active in `SICF`. `Z2UI5_CL_SMPS_APP_489_WS` in the samples-stack repository is such a handler, next to the consuming app listed below.
 
 ## Client Side
 
@@ -109,7 +109,7 @@ The `RECEIVED` handler only changes bound data, so the view stays and the list u
 | `error` | the connection could not be opened or was closed without the app asking; `code` is the WebSocket close code (`1006` for a handshake that never completed — an inactive ICF node, a rejected logon, an unknown APC application) or `CONSTRUCT` when the browser refused the URL, `message` the text |
 
 - **Queue.** Messages and errors are queued in the browser and handed over one per roundtrip, in the order they happened, so a burst during a running roundtrip is not lost. The queue holds 100 items; after that it drops new ones and logs it.
-- **Reconnect.** After a connection the app did not close, the control reconnects with an increasing delay, from half a second up to thirty seconds. After five failed attempts in a row it stops until `path` or `checkActive` changes. Each failure fires `error`.
+- **Reconnect.** After a connection the app did not close, the control reconnects after half a second, and every failed attempt doubles the delay, up to eight seconds. After five failed attempts in a row it stops until `path` changes or `checkActive` is switched off and on again. A connection that closes again within ten seconds counts as a failed attempt; a message that arrives resets the count. Each failure fires `error`.
 
 ## When to Reach For It
 

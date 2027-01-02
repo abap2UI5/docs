@@ -56,7 +56,8 @@ of the failure — more than a production system should hand a browser. A
 hardened installation switches it off in the
 [user exit](/advanced/extensibility/user_exits): set `check_hide_error_details`
 in `set_config_http_post`, and the body becomes a bare `Internal Server Error`.
-Everything else on this page stays as it is.
+The error dialog then shows one plain sentence and **Restart**, without
+**Details** and **Copy**.
 :::
 
 ## Handling It Yourself

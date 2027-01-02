@@ -37,7 +37,9 @@ It runs `abaplint --fix` with a generated downport configuration, applies fix-up
 All artifacts are compatible with the abaplint renaming feature, so abap2UI5 can be installed under a namespace of your own:
 
 ```sh
-abaplint .github/abaplint/rename.jsonc --rename
+node .github/scripts/rename-run.mjs zmyui5_
 ```
+
+After `npm ci`, the script runs `abaplint --rename` with `.github/abaplint/rename.jsonc`, its placeholder prefix replaced by yours, and writes the renamed sources to `.github/abaplint/output/src`. The service package `src/03` is not part of that run.
 
 The complete renamed installation, with the service package and a 7.02 variant, comes from a workflow: [Renaming](/advanced/renaming#step-by-step-guide).

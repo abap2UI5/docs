@@ -58,7 +58,8 @@ Rules:
 
 - **Release on exit.** Call `set_session_stateful( abap_false )` in the back, cancel and save handlers, not only on the happy path.
 - **One state per roundtrip.** Two calls in one roundtrip cancel out: the state at the end of the roundtrip is what the server gets.
-- **Navigation commits.** The framework still writes the app draft of a stateful app on every `nav_app_call( )` and `nav_app_leave( )`, and whenever the URL carries the app ([hash routing](/cookbook/event_navigation/navigation/hash), [app state](/cookbook/event_navigation/navigation/app_state)). That write is a `COMMIT WORK`, so a logical unit of work the app keeps open across roundtrips does not survive those paths.
+- **One session for the app stack.** The session is the user's, not one app's: an app reached with `nav_app_call( )` runs in it as well, until one of them switches it off.
+- **Navigation commits.** The framework still writes the app draft of a stateful app on every `nav_app_call( )` and `nav_app_leave( )`, on a roundtrip that calls `app_state_get_href( )`, and whenever the URL carries the app ([hash routing](/cookbook/event_navigation/navigation/hash), [app state](/cookbook/event_navigation/navigation/app_state)). That write is a `COMMIT WORK`, so a logical unit of work the app keeps open across roundtrips does not survive those paths.
 - **Keep sessions short.** A stateful session is a held resource.
 - **Public cloud is stateless only.** S/4 Public Cloud and the BTP ABAP Environment do not support stateful sessions. The released HTTP server interface of ABAP for Cloud has no `set_session_stateful`, so the framework's HTTP wrapper does nothing there: `set_session_stateful( )` compiles and runs, and the next roundtrip still lands in a fresh session. Design stateless if the app must run in the cloud.
 

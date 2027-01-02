@@ -223,7 +223,9 @@ ENDMETHOD.
 ```
 
 Every value arrives as a string. The table also carries `app_start`, the class
-the formatter named.
+the formatter named. From abap2UI5 1.151.0 on,
+``client->get_start_param( `country` )`` reads one parameter by name, in any
+case.
 
 ## Running it in production
 

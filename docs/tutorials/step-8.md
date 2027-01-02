@@ -157,7 +157,7 @@ not at the start. The other points are details of the form.
   root, `page` holds the `Page`, and the form and the list are each filled from
   `page` in a statement of their own. That is the shape most abap2UI5 apps use
   once a view has more than one part — see
-  [View → Definition](/cookbook/view/definition).
+  [Building a View](/cookbook/view/definition).
 - **`sap.ui.layout.form` needs its own namespace.** `xmlns:form` is declared on
   the root next to `xmlns:mvc`, and `SimpleForm` and its `content` aggregation
   are written with `` ns = `form` ``. A `SimpleForm` lays out label/field pairs

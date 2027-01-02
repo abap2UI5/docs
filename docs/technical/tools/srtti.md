@@ -10,7 +10,7 @@ The framework ships [S-RTTI](https://github.com/sandraros/S-RTTI) for that gap. 
 
 ## What the Serializer Does
 
-Before the draft is written, `z2ui5_cl_ui5_srv_model` walks the attributes of the app instance (`main_attri_db_save_srtti`). Every attribute whose type kind is a data reference is treated the same way, whether it points at a DDIC type or at one created at runtime:
+Before the draft is written, `z2ui5_cl_ui5_srv_model_db` walks the public attributes of the app instance (`main_attri_db_save_srtti`). Every attribute whose type kind is a data reference is treated the same way, whether it points at a DDIC type or at one created at runtime:
 
 1. The target the reference points at is described once.
 2. The table, structure or elementary value behind it is serialized through S-RTTI — type description and data as one pair — into the attribute's row of the framework's attribute table.
@@ -90,7 +90,8 @@ The table type is rebuilt from the draft on every roundtrip; the app never names
 
 ## Limits
 
-- **Object references are not serialized.** The walk skips every attribute of type kind `oref` — a `TYPE REF TO` a class or an interface — and the draft carries no objects. Keep a model instance or a helper object out of the attributes, or recreate it in `main( )`.
+- **Object references do not go through S-RTTI.** The walk handles data references only; a `TYPE REF TO` a class or an interface is left to the standard transformation. An instance of a class that implements `if_serializable_object` is written with the draft. Any other comes back initial on the next roundtrip, without an error: recreate it in `main( )`.
+- **Only public attributes are walked.** Declare a `TYPE REF TO data` attribute in the `PUBLIC SECTION`; `APP_SERIALIZATION_ERROR` names this as the first thing to check.
 - **A type S-RTTI does not know raises `z2ui5_cx_ui5_srt`.** Elementary types, structures, tables, references, classes and interfaces are described; any other type kind — one a future ABAP release adds — ends the save with that exception.
 - **A dictionary type is resolved by name on the way back.** S-RTTI stores the absolute name of a dictionary type and describes it again on load. So a draft written before a change to the DDIC object is read back against the changed definition, or cannot be read at all.
 - **A reference to a reference** (`MR_REF->*` is itself `TYPE REF TO data`) is reached through its parent; a longer chain is not followed.
@@ -99,8 +100,8 @@ An attribute declared with a type — a DDIC table type, a `TYPES` of the class 
 
 ## Integration
 
-S-RTTI ships under the `z2ui5` namespace and installs with abap2UI5. The classes carry the `z2ui5_cl_ui5_srt_*` prefix (for example `z2ui5_cl_ui5_srt_data`; before November 2026 `z2ui5_cl_srt_datadescr`) and sit in `src/00/02`: a **vendored copy** for the framework's own serializer, outside the released API, like the [ajson](/technical/tools/ajson) copy next to it. Do not call them from app code — the abap2UI5 linter reports such a call as `non-released-api`; an app that needs S-RTTI itself installs its own copy of the project.
+S-RTTI ships under the `z2ui5` namespace and installs with abap2UI5. The classes carry the `z2ui5_cl_ui5_srt_*` prefix (for example `z2ui5_cl_ui5_srt_data`) and sit in `src/00/02`: a **vendored copy** for the framework's own serializer, outside the released API, like the [ajson](/technical/tools/ajson) copy next to it. Do not call them from app code — the abap2UI5 linter reports such a call as `non-released-api`; an app that needs S-RTTI itself installs its own copy of the project.
 
 ## Updates
 
-S-RTTI updates and bug fixes reach abap2UI5 through the [mirror-srtti](https://github.com/abap-util/mirror-srtti) repository of [`abap-util`](https://github.com/abap-util/technical-api), which renames S-RTTI to the `zabaputil_` prefix and applies its local patches. Once a month a GitHub Actions workflow of the framework takes the classes from there, renames them to its own names (`zabaputil_cl_srt_typedescr` becomes `z2ui5_cl_ui5_srt_type`) and opens a pull request with the difference.
+S-RTTI updates and bug fixes reach abap2UI5 through the [mirror-srtti](https://github.com/abap-util/mirror-srtti) repository of [`abap-util`](https://github.com/abap-util/technical-api), which renames S-RTTI to the `zabaputil_` prefix and applies its local patches. Once a month a GitHub Actions workflow of the framework takes the classes from `abap-util`, renames them to its own names (`zabaputil_cl_util_srt_type` becomes `z2ui5_cl_ui5_srt_type`) and opens a pull request with the difference.

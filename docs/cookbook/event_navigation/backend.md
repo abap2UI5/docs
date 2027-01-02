@@ -125,17 +125,18 @@ quotes every argument of that event as a string; see the next section.
 
 ## Options per Event: `s_ctrl` {#the-per-wire-options-s-ctrl}
 
-`_event( )` takes a further parameter, `s_ctrl`. It is a structure of flags
+`_event( )` takes a further parameter, `s_ctrl`. It is a structure of options
 that belong to this one `_event( )` call, the *event binding*, and are fixed
 when the view is built:
 
-| Flag | What it decides |
+| Option | What it decides |
 |---|---|
 | `check_queue_last` | While a roundtrip is in flight, the **last** event fired by this event binding is kept and dispatched once the response has landed, instead of being dropped. One roundtrip at a time, order preserved, and the backend ends on the control's current value. For an event that fires on every keystroke — `liveChange`, `liveSearch`, `sliderChange` — which without it loses every keystroke typed while a roundtrip runs, the last one included |
 | `check_no_busy` | Keeps the global busy indicator down for this event. The roundtrip, the busy *state* and the guard are unchanged; only the full-screen overlay is not shown. For an event on every keystroke, where the overlay flashes over the field from the second character on. Pair it with `check_queue_last`: nothing is lost and nothing blinks |
 | `check_prevent_default` | Cancels the control's built-in default for this event before the roundtrip (`oEvent.preventDefault( )`) — a `sap.tnt` `NavigationListItem` press that must not select the item, a `Link` that must not follow its `href`. The event is still sent, so the backend decides what happens instead |
 | `prevent_default_expr` | The same veto decided **each time the event fires**, not once for the event binding: a client expression that cancels the default only when it is truthy, e.g. `${$parameters>/column}.getId().indexOf('COL_DATE') >= 0` — one event binding protects one column and lets the rest through. Wins over the flag when both are set |
 | `check_arg_literal` | Quotes **every** argument of this event as a string, for an event whose arguments are data, not bindings — see [More Than One Argument](#more-than-one-argument) |
+| `debounce_ms` | Waits this many milliseconds after the last firing and sends only that one; every new firing restarts the wait, so a burst of keystrokes is one roundtrip. `0`, the default, sends at once. On `main`, in the release after 1.153.0 |
 
 A live search needs two of them:
 
@@ -185,7 +186,7 @@ registry, the same resolution `cs_event-control_by_id` uses for
 `cs_view-main`.
 
 The getter takes no arguments: this is a read. To *call* a control, use
-`cs_event-control_by_id`, which has a method whitelist in front of it.
+`cs_event-control_by_id`, which has a method denylist in front of it.
 
 ::: tip It never throws, it logs
 Four things can go wrong in such an argument: the view is closed, the id is

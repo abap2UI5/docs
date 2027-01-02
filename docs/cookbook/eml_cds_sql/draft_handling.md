@@ -191,9 +191,15 @@ CLASS zcl_sample_draft_min IMPLEMENTATION.
         FROM VALUE #( ( %key-BankCountry    = bank_country
                         %key-BankInternalID = bank_internal_id ) )
         FAILED DATA(f3) REPORTED DATA(r3).
-      COMMIT ENTITIES.
 
-      client->message_toast_display( `Saved!` ).
+      IF f2 IS INITIAL AND f3 IS INITIAL.
+        COMMIT ENTITIES.
+        client->message_toast_display( `Saved!` ).
+      ELSE.
+        ROLLBACK ENTITIES.
+        client->message_box_display( text = r3
+                                     type = `error` ).
+      ENDIF.
     ENDIF.
   ENDMETHOD.
 
@@ -230,7 +236,7 @@ CLASS zcl_sample_draft_min IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The three numbered comments map one-to-one onto the lifecycle diagram: **open → edit → activate**.
+The three numbered comments map one-to-one onto the lifecycle diagram: **open → edit → activate**. The app saves once: `Activate` ends the draft, so a second *Save* finds none, `FAILED` is filled and the error box says so. To go on editing, the app would run `Edit` again, as the full edit screen does.
 
 ::: warning Why two steps to save?
 *Save* does two things: `UPDATE FIELDS` (copy the user's typed values into the draft) **then** `Activate` (promote the draft to active). The fields are bound with `_bind`, so on each roundtrip the user's input is in your ABAP variables — but **not** in the draft until you push it there with `UPDATE FIELDS`. Without this step the activate succeeds but saves the *old* values.

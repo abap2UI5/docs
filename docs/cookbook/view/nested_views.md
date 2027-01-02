@@ -304,7 +304,7 @@ METHOD view_display_detail_detail.
 ENDMETHOD.
 ```
 
-`nest2_view_display` works like `nest_view_display` but targets the second level — typically the FCL's *end* column. `Z2UI5_CL_SMP_APP_098` walks through all three columns: a list selects a row, a row-action navigates to the end column, the layout switches to `ThreeColumnsEndExpanded`.
+`nest2_view_display` works like `nest_view_display` but targets the second level — typically the FCL's *end* column. Its anchor is a control of the main view or of the first nested view. `Z2UI5_CL_SMP_APP_098` walks through all three columns: a list selects a row, a row-action navigates to the end column, the layout switches to `ThreeColumnsEndExpanded`.
 
 ## When to Use Nested Views (and When Not To)
 

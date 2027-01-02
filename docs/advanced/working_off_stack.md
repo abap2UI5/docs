@@ -51,12 +51,13 @@ step, because abaplint resolves the framework alone and reports the add-on's
 class as not found:
 
 ```sh
-npm run add-addon -- popups   # registers the add-on in abaplint.jsonc
-npm run doctor                # names the add-on when a check fails that way
+npm run add-addon -- ui-toolkit   # registers the add-on in abaplint.jsonc
+npm run doctor                    # names the add-on when a check fails that way
 ```
 
-`add-addon` also registers the add-ons the named one depends on. On the system
-an add-on stays an abapGit installation of its own.
+The name is the add-on's repository name; `npm run add-addon -- --list` prints
+the ones the script knows. `add-addon` also registers the add-ons the named one
+depends on. On the system an add-on stays an abapGit installation of its own.
 
 ## Make it yours
 

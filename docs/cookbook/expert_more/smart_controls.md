@@ -42,7 +42,7 @@ client->view_display( val                       = view->stringify( )
 
 ## Page Variant
 
-A page variant is one `SmartVariantManagement` that owns the persistency for the whole page; SmartFilterBar and SmartTable register with it through their `smartvariant` association, each contributing its own `persistencykey`:
+A page variant is one `SmartVariantManagement` that owns the persistency for the whole page; SmartFilterBar and SmartTable register with it through their `smartVariant` association, each contributing its own `persistencyKey`:
 
 ```abap
     page->tag( n = `SmartVariantManagement` ns = `smartVariantManagement`

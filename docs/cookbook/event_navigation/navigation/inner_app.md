@@ -148,7 +148,7 @@ ELSEIF client->check_on_event( `NEXT` ).
 This mirrors the classic `call screen` and `leave to screen` behavior.
 :::
 
-`nav_app_call( )` and both forms of `nav_app_leave( )` need a **bound**
+`nav_app_call( )` and a `nav_app_leave( )` with an app need a **bound**
 instance — `NEW zcl_sample_new_app( )` with whatever it needs set on it
 before the call. An unbound reference raises `NAV_APP_TARGET_NOT_BOUND` and
 the roundtrip ends in the error dialog. A plain `nav_app_leave( )` with

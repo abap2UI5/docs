@@ -97,9 +97,9 @@ value of `sap.m.PlacementType`:
   `HorizontalPreferredLeft`, `HorizontalPreferredRight`
 - `Auto`
 
-The default is `Right`. Sample `Z2UI5_CL_SMP_APP_026` switches between them at
-runtime. The value is bound, so changing it is a model update and the next
-open uses it.
+The default is `Right`. Sample `Z2UI5_CL_SMP_APP_026` lets the user pick one:
+the choice is bound to a `SegmentedButton`, and each `popover_display( )`
+builds the popover with it.
 
 ## Without a Roundtrip: `toggleBy`
 

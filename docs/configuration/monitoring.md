@@ -40,6 +40,7 @@ abapGit next to the framework and start it like any other app:
 | Performance | the slowest roundtrips with their phases, and hints: a model over 1 MB, large responses, a slow p95, growing app state | yes |
 | Drafts & Housekeeping | rows, age, owners and expiry of the draft table; delete expired drafts, purge the cockpit's own log | no |
 | Installation & Security | version, platform, user exit, UI5 bootstrap and theme, installed add-ons — and a **security traffic light**: CSRF origin check, hidden error details, a CSP without `'unsafe-eval'` and `'unsafe-inline'`, security headers, reachable developer add-ons, the cockpit's own access | no |
+| Users | per user: days, roundtrips, errors, average time, apps and last use — by name only with user tracking set to plain names, otherwise under the pseudonym of the day | yes |
 | Live | who is active now | partly |
 | Agents | what AI agents did through the agent add-on's endpoint — shown when that add-on is installed | no; the agent add-on |
 | Settings | monitor mode, slow threshold, retention, privacy mode, administrators, and the change log | no |
@@ -74,7 +75,7 @@ After the next click in any app, the Overview tab counts a roundtrip.
 The cockpit also records the request and the response of each roundtrip, for
 its session viewer and the screen playback. It reads them from the two body
 fields of the [roundtrip structure](#what-a-roundtrip-reports), which ship
-with the release after 1.152.0. On an older abap2UI5 the cockpit counts and
+from abap2UI5 1.153.0 on. On an older abap2UI5 the cockpit counts and
 measures, and the recorder stays empty.
 :::
 
@@ -165,8 +166,9 @@ retention. A background job does the same with one call,
 `z2ui5_cl_cockpit_job=>run( )`. On Standard ABAP that is a two-line report
 scheduled in SM36. On ABAP Cloud it is an application job.
 
-The cockpit runs on ABAP Cloud and on Standard ABAP from 7.50, with a 7.02
-downport checked in its CI, and its UI runs on UI5 1.71 and later.
+The cockpit runs on ABAP Cloud and on Standard ABAP from 7.50; on 7.02 to 7.40
+pull its branch `702`, together with the `702` branch of abap2UI5. Its UI runs
+on UI5 1.71 and later.
 
 ### The change log
 
@@ -174,12 +176,12 @@ Every change made through the cockpit is recorded with time, user, action and
 details. That covers the claim and a reset, administrators added and removed,
 settings saved, drafts deleted, logs purged, the housekeeping job, and every
 reproduced error. The Settings tab shows it, newest first. It lives in the
-cockpit's table `Z2UI5_T_CK_AUD` and is kept as long as the aggregates.
+cockpit's table `Z2UI5_T_24` and is kept as long as the aggregates.
 
 ### Reproducing an error
 
 When the headless frontend from
-[Step 12](/tutorials/step-12#testing-the-roundtrip) of the walkthrough is
+[Step 12](/tutorials/step-12#testing-the-roundtrip) of the tutorial is
 installed, the detail of an error group offers **Reproduce…** for the selected
 occurrence. It resumes the draft the failed request came with and fires the same
 event again through the simulator, so the app runs as it ran for the user. The
@@ -308,8 +310,8 @@ user.
 | `check_start` | the first request of an app start |
 | `timestampl` | when the roundtrip started, UTC |
 | `ms_total`, `ms_load`, `ms_main`, `ms_render` | milliseconds in total and per phase: reading the request and the draft, the app's `main( )`, building the response and saving the draft |
-| `bytes_request`, `bytes_response`, `bytes_model` | the sizes of the JSON strings in characters; the response and the model are 0 on failure |
-| `body_request`, `body_response` | the bodies themselves, as they went over the wire: the request the browser sent and the response JSON abap2UI5 answers with; `body_response` is empty on failure — from the release after 1.152.0 |
+| `bytes_request`, `bytes_response`, `bytes_model` | the sizes of the JSON strings in characters; the response and the model are 0 on failure, the model also when none was sent |
+| `body_request`, `body_response` | the bodies themselves, as they went over the wire: the request the browser sent and the response JSON abap2UI5 answers with; `body_response` is empty on failure — from 1.153.0 on |
 | `ms_client_prev` | how long the **previous** roundtrip took as the browser measured it, sent along with this request; 0 when unknown |
 | `check_error`, `error_text`, `error_class` | whether it failed, the full exception chain as the error response renders it — with the same error id the user sees — and the class of the root cause |
 

@@ -123,7 +123,7 @@ ENDCLASS.
 
 ## Write Output
 
-Build the HTML with `cl_demo_output=>get( )` and render it with the UI5 `html` control. Useful for prototypes and for porting demo programs.
+Build the HTML with `cl_demo_output=>get( )` and render it with the UI5 `core:HTML` control. Useful for prototypes and for porting demo programs.
 
 The minimal version; [Demo Output](/cookbook/expert_more/demo_output) has the full CSS block:
 

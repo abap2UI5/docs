@@ -72,7 +72,8 @@ input:
 
 The operator sets the following, all in the [user exit](/advanced/extensibility/user_exits):
 
-- `check_hide_error_details`: the exception chain off the 500 body
+- `check_hide_error_details`: the exception chain off the 500 body, and from
+  1.153.0 on the developer tools closed
 - `check_trust_forwarded_host`
 - `check_csrf_active`
 - the bootstrap source `cs_config-src`: a public CDN serves the whole JavaScript
@@ -247,9 +248,9 @@ They live in `cs_config-t_security_header` and are set in the same
 [user exit](/advanced/extensibility/user_exits) as the CSP, so an installation
 behind a proxy that already sets one of them can drop or change it. Caching is
 not among them, because the handler decides it per verb. The page is checked
-against its `ETag` and answered with a `304`, and every other response is
-`no-store`. An exit entry named `cache-control` still wins over that. To
-override one entry:
+against its `ETag` and answered with a `304`, a frontend bundle asked for by
+its version is kept by the browser, and every other response is `no-store`. An
+exit entry named `cache-control` still wins over that. To override one entry:
 
 ```abap
 METHOD z2ui5_if_ui5_exit~set_config_http_get.
@@ -301,7 +302,8 @@ against the `Host` header. By default it compares against the first
 `X-Forwarded-Host` instead when a proxy sent one
 (`cs_config-check_trust_forwarded_host`). An installation without a proxy makes
 the check stricter by switching that field to `abap_false`. A cross-origin POST
-is rejected with a 403 before any app logic runs.
+is rejected with a 403 before any app logic runs. A request that carries neither
+`Origin` nor `Referer` passes: only an explicit mismatch is rejected.
 
 **CSRF protection is active by default**: a fresh install rejects cross-origin
 POSTs without configuration. If your endpoint must accept cross-origin POSTs

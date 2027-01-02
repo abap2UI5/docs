@@ -7,14 +7,14 @@ description: Eight ways to keep two users from overwriting each other in a state
 ---
 # Lock
 
-In SAP GUI, a transaction like `VA02` calls `ENQUEUE_EVVBAK` and the lock lives as long as the dialog session. In abap2UI5 each roundtrip is a fresh ABAP session by default, so a lock set in one roundtrip is gone by the next. A locking strategy answers two questions:
+In SAP GUI, a transaction like `VA02` calls `ENQUEUE_EVVBAKE` and the lock lives as long as the dialog session. In abap2UI5 each roundtrip is a fresh ABAP session by default, so a lock set in one roundtrip is gone by the next. A locking strategy answers two questions:
 
 | Phase | Question |
 |---|---|
 | **Edit** | What happens while the user is thinking and typing? |
 | **Save** | What happens the moment they hit save? |
 
-The examples use the sales order header table `VBAK` and its standard enqueue object `EVVBAK`; the patterns apply to any table. Sections 1 to 6 end with a link to the full class on [Lock: Full Source](/cookbook/expert_more/lock_sources). Patterns 7 and 8 link the RAP draft chapter and the add-on that implement them.
+The examples use the sales order header table `VBAK` and its standard enqueue object `EVVBAKE`; the patterns apply to any table. Sections 1 to 6 end with a link to the full class on [Lock: Full Source](/cookbook/expert_more/lock_sources). Patterns 7 and 8 link the RAP draft chapter and the add-on that implement them.
 
 ![Two users open the same record and read timestamp T1; user A saves and the record is at T2; user B saves still holding T1 - without a check B overwrites A, with the optimistic check the save is refused](/cookbook/expert_more/lock-timeline.svg)
 
@@ -51,7 +51,7 @@ Hold no lock while the user edits. On save: acquire it, write, commit, and relea
 ```abap
 METHOD on_event_save.
 
-  CALL FUNCTION `ENQUEUE_EVVBAK`
+  CALL FUNCTION `ENQUEUE_EVVBAKE`
     EXPORTING
       mode_vbak      = `E`
       mandt          = sy-mandt
@@ -69,7 +69,7 @@ METHOD on_event_save.
   UPDATE vbak SET auart = @auart WHERE vbeln = @vbeln.
   COMMIT WORK.
 
-  CALL FUNCTION `DEQUEUE_EVVBAK`
+  CALL FUNCTION `DEQUEUE_EVVBAKE`
     EXPORTING
       mode_vbak = `E`
       mandt     = sy-mandt
@@ -119,7 +119,7 @@ Pick a column that *always* updates on writes. If anyone writes the table bypass
 METHOD on_event_save.
 
   " 1. lock, so that no second save runs at the same time
-  CALL FUNCTION 'ENQUEUE_EVVBAK'
+  CALL FUNCTION 'ENQUEUE_EVVBAKE'
     EXPORTING
       vbeln        = vbeln
     EXCEPTIONS
@@ -136,14 +136,14 @@ METHOD on_event_save.
     INTO ( @DATA(now_aedat), @DATA(now_tmstmp) ).
 
   IF now_aedat <> token_aedat OR now_tmstmp <> token_tmstmp.
-    CALL FUNCTION 'DEQUEUE_EVVBAK' EXPORTING vbeln = vbeln.
+    CALL FUNCTION 'DEQUEUE_EVVBAKE' EXPORTING vbeln = vbeln.
     client->message_box_display( `Record changed — please reload.` ).
     RETURN.
   ENDIF.
 
   " 3. write, then release the lock
   " ...write through...
-  CALL FUNCTION 'DEQUEUE_EVVBAK' EXPORTING vbeln = vbeln.
+  CALL FUNCTION 'DEQUEUE_EVVBAKE' EXPORTING vbeln = vbeln.
 
 ENDMETHOD.
 ```
@@ -151,11 +151,11 @@ ENDMETHOD.
 → Full source: [`ZCL_SAMPLE_LOCK_4`](/cookbook/expert_more/lock_sources#lock-4)
 
 ## 5. Stateful Session
-For SAP GUI-like behavior, call the lock function module on init and switch the session to stateful. The lock survives the following roundtrips as long as the session stays alive:
+For SAP GUI-like behavior, call the lock function module when the app opens and switch the session to stateful. The lock survives the following roundtrips as long as the session stays alive:
 ```abap
 IF client->check_on_navigated( ).
 
-  CALL FUNCTION `ENQUEUE_EVVBAK`
+  CALL FUNCTION `ENQUEUE_EVVBAKE`
     EXPORTING
       mode_vbak      = `E`
       mandt          = sy-mandt
@@ -176,9 +176,9 @@ IF client->check_on_navigated( ).
 ENDIF.
 ```
 
-While the app is open, SM12 shows an entry for `EVVBAK` / `0000004711`. On exit, release it explicitly:
+While the app is open, `SM12` shows a lock entry for order `0000004711`. On exit, release it explicitly:
 ```abap
-CALL FUNCTION `DEQUEUE_EVVBAK`
+CALL FUNCTION `DEQUEUE_EVVBAKE`
   EXPORTING
     mode_vbak = `E`
     mandt     = sy-mandt
@@ -208,7 +208,7 @@ A user closing the browser without pressing *Release* leaves the row behind, so 
 RAP draft-enabled business objects manage locking themselves: the draft holds an exclusive lock for its owner while the user keeps editing — no stateful session, no `ENQUEUE_*` call. If a released SAP BO covers your object, this is usually the simplest path. See [Draft Handling](/cookbook/eml_cds_sql/draft_handling).
 
 ## 8. Lock-Manager Add-on
-The community add-on [**lock-manager**](https://github.com/abap2UI5-addons/lock-manager) wraps the lock logic in a reusable class — including stale-lock cleanup and a "locked by X since…" message for the user. Install it like any other [add-on](/resources/addons).
+The community add-on [**lock-manager**](https://github.com/abap2UI5-addons/lock-manager) holds a real SAP lock across the roundtrips of a stateless app: a background job takes the enqueue on behalf of the web users, and a registry table records who holds what. A collision answers with *Locked by X* and names the web user, a lock can be released automatically after a set time, and shared and optimistic locks are supported next to the exclusive one. Install it like any other [add-on](/resources/addons), then set up its background job once, as its README describes. It needs Standard ABAP.
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

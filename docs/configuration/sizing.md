@@ -51,7 +51,8 @@ roundtrip of the app, or let the cockpit show the size per app.
 
 ## Draft Table Growth
 
-Every roundtrip of a stateless app that changed something inserts a row. Two
+Every roundtrip of a stateless app inserts a row; only a timer tick that left
+the app unchanged answers with the draft it continued and writes none. Two
 rules then take rows away again:
 
 - **Pruning, on every save.** The roundtrips of one app in one browser tab form
@@ -116,9 +117,10 @@ for a while), pruning is switched off, or an app writes much larger rows than
 assumed. The cockpit's *Drafts & Housekeeping* tab shows the count and the
 sizes ([Basis Runbook](/configuration/runbook#the-draft-table-z2ui5-t-01)).
 
-The estimate ignores two things. A stateful app writes rows only on the paths
-that keep a bookmarkable draft. And the cleanup is a `DELETE` across the table
-at every app start, which on a busy system is many deletes of few rows each.
+The estimate ignores two things. A stateful app writes rows only where the URL
+carries the draft (routing, app state) and on every navigation to another app.
+And the cleanup is a `DELETE` across the table at every app start, which on a
+busy system is many deletes of few rows each.
 
 ## Stateful Sessions
 
@@ -148,10 +150,10 @@ limits apply to it:
 
 - **The binding size limit.** A UI5 JSON model exposes 100 items per list
   binding by default; a bound table with more rows shows the first 100 until
-  the app raises the limit with `cs_event-set_size_limit` -
-  [Size Limit](/cookbook/model/size_limit). Raising it to ten thousand means
-  ten thousand rows rendered, so pair a large limit with a control that pages
-  or grows.
+  the app raises the limit with `cs_event-set_size_limit`, unless it is a
+  table or list with `growing` - [Size Limit](/cookbook/model/size_limit).
+  Raising it to ten thousand means ten thousand rows rendered, so pair a large
+  limit with a control that pages or grows.
 - **The cockpit's hints.** The Performance tab flags a model over 1 MB, a
   large response, a slow p95 and app state that grows from roundtrip to
   roundtrip.

@@ -40,7 +40,7 @@ only: a `SELECT` on a released CDS view, not on a classic table.
 The framework is one code base for both. Where the two differ it asks
 `z2ui5_cl_ui5_util_context=>check_abap_cloud( )`, which answers `abap_true`
 when the classic table `T100` cannot be described by RTTI - which is the case
-under ABAP for Cloud Development. Three things depend on the answer:
+under ABAP for Cloud Development. Four things depend on the answer:
 
 - **The default bootstrap** of the user exit: `ui5.sap.com` instead of
   `sdk.openui5.org` ([below](#the-ui5-bootstrap)).
@@ -48,7 +48,10 @@ under ABAP for Cloud Development. Three things depend on the answer:
   [roundtrip monitor](/configuration/monitoring#the-roundtrip-monitor) are
   found as implementations of an interface, through the XCO library
   (`XCO_CP_ABAP`) instead of the classic class repository.
-- **The start page** shows the answer in its *ABAP for Cloud* checkbox.
+- **Stateful sessions**: `set_session_stateful( )` returns without switching
+  the session ([below](#what-is-not-available)).
+- **The start page** shows the answer: the settings icon in its title row
+  opens *System Information*, with the checkbox *ABAP for Cloud*.
 
 Every class the framework needs on one platform and that is missing on the
 other is named dynamically, so the framework activates on both.
@@ -69,9 +72,10 @@ Environment as well:
 2. **Mass-activate.** ADT abapGit pulls every object inactive. Activate them
    all, and repeat until nothing is left inactive.
 3. **Open the HTTP service** `Z2UI5` the branch brings
-   (`/sap/bc/http/sap/z2ui5`): the start page of abap2UI5 appears, with
-   *ABAP for Cloud* ticked. A service of your own takes a handler class of
-   your own ([below](#the-handler)).
+   (`/sap/bc/http/sap/z2ui5`): the start page of abap2UI5 appears. Its
+   settings icon opens *System Information*, where *ABAP for Cloud* is
+   ticked. A service of your own takes a handler class of your own
+   ([below](#the-handler)).
 4. **For business users:** deploy the app and put a tile in front
    of it ([Launchpad and Work Zone](#launchpad-and-work-zone)).
 

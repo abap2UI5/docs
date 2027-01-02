@@ -191,9 +191,9 @@ XML escaping is separate and always applied on render, for all three.
 ### Ids
 
 An `id` is an attribute like any other: ``)->a( n = `id` v = `tab` )``.
-Four things address a control by its id: a control call
-(`cs_event-control_by_id`), a popover's `by_id`, the anchor of a nested view,
-and `set_focus`.
+The backend addresses a control by its id in a control call
+(`cs_event-control_by_id`), a `binding_call`, a popover's `by_id`, the anchor
+of a nested view, and in `set_focus`, `scroll_to` and `scroll_into_view`.
 
 UI5 prefixes the id with the view's own id when the view is built, so the DOM
 and an event parameter carry `mainView--tab`. That is why
@@ -215,7 +215,7 @@ Tips for working with views:
 - The [abap2UI5 linter](/advanced/linter) rebuilds the view
   from your chain and reports unknown controls, properties, enum values and
   `@since` violations — no SAP system involved.
-- See the [samples repository](https://abap2ui5.github.io/samples-site/) for ready-made
+- See the [sample catalog](https://abap2ui5.github.io/samples-site/) for ready-made
   examples to copy and adapt.
 
 ::: warning Respect the UI5 Control Aggregation Rules

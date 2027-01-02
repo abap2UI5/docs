@@ -61,8 +61,11 @@ IF client->check_on_event( `SAVE` ).
 ENDIF.
 ```
 
-Every action in the list below works in both positions. Choose the position
-by *when* the action has to happen, not by what it does.
+Every action in the list below works in both positions, with five
+exceptions: `hash_routing`, `hash_set`, `hash_replace`, `hash_attach_changed`
+and `app_state_set_active` are options of the backend's response and work
+only as a statement. Choose the position by *when* the action has to happen,
+not by what it does.
 
 
 ## The Frontend Actions {#the-frontend-events}

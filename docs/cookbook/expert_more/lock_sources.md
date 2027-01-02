@@ -7,7 +7,7 @@ description: The full source of the six lock strategies of the Lock page, one cl
 The [Lock](/cookbook/expert_more/lock) page explains eight ways to keep two
 users from overwriting each other, each with a short snippet. This page holds
 the complete class for the first six. Every class works on the sales order
-header table `VBAK` and its enqueue object `EVVBAK`.
+header table `VBAK` and its enqueue object `EVVBAKE`.
 
 ## 1. No Locking {#lock-1}
 
@@ -143,7 +143,7 @@ ENDCLASS.
 
 The class `ZCL_SAMPLE_LOCK_2`, explained under [2. Lock at Save](/cookbook/expert_more/lock#_2-lock-at-save).
 
-<!-- playground: no Run button — calls the ENQUEUE_EVVBAK function module, and there is no application server -->
+<!-- playground: no Run button — calls the ENQUEUE_EVVBAKE function module, and there is no application server -->
 ```abap
 * Scenario 2 — Edit + Enqueue at save
 *
@@ -209,7 +209,7 @@ CLASS zcl_sample_lock_2 IMPLEMENTATION.
 
   METHOD on_event_save.
 
-    CALL FUNCTION 'ENQUEUE_EVVBAK'
+    CALL FUNCTION 'ENQUEUE_EVVBAKE'
       EXPORTING
         mode_vbak      = `E`
         mandt          = sy-mandt
@@ -228,7 +228,7 @@ CLASS zcl_sample_lock_2 IMPLEMENTATION.
     "UPDATE vbak SET auart = @auart WHERE vbeln = @vbeln.
     "COMMIT WORK.
 
-    CALL FUNCTION 'DEQUEUE_EVVBAK'
+    CALL FUNCTION 'DEQUEUE_EVVBAKE'
       EXPORTING
         mode_vbak = `E`
         mandt     = sy-mandt
@@ -424,7 +424,7 @@ ENDCLASS.
 
 The class `ZCL_SAMPLE_LOCK_4`, explained under [4. Combined](/cookbook/expert_more/lock#_4-combined-recommended-default).
 
-<!-- playground: no Run button — calls the ENQUEUE_EVVBAK function module, and there is no application server -->
+<!-- playground: no Run button — calls the ENQUEUE_EVVBAKE function module, and there is no application server -->
 ```abap
 * Scenario 4 — Combined (the recommended default)
 *
@@ -494,7 +494,7 @@ CLASS zcl_sample_lock_4 IMPLEMENTATION.
 
   METHOD on_event_save.
 
-    CALL FUNCTION 'ENQUEUE_EVVBAK'
+    CALL FUNCTION 'ENQUEUE_EVVBAKE'
       EXPORTING
         mode_vbak      = `E`
         mandt          = sy-mandt
@@ -519,7 +519,7 @@ CLASS zcl_sample_lock_4 IMPLEMENTATION.
 
     IF current_aedat <> token_aedat OR current_tmstmp <> token_tmstmp.
 
-      CALL FUNCTION 'DEQUEUE_EVVBAK'
+      CALL FUNCTION 'DEQUEUE_EVVBAKE'
         EXPORTING
           mode_vbak = `E`
           mandt     = sy-mandt
@@ -540,7 +540,7 @@ CLASS zcl_sample_lock_4 IMPLEMENTATION.
     "  WHERE vbeln = @vbeln.
     "COMMIT WORK.
 
-    CALL FUNCTION 'DEQUEUE_EVVBAK'
+    CALL FUNCTION 'DEQUEUE_EVVBAKE'
       EXPORTING
         mode_vbak = `E`
         mandt     = sy-mandt
@@ -595,14 +595,14 @@ ENDCLASS.
 
 The class `ZCL_SAMPLE_LOCK_5`, explained under [5. Stateful Session](/cookbook/expert_more/lock#_5-stateful-session).
 
-<!-- playground: no Run button — calls the ENQUEUE_EVVBAK function module, and there is no application server -->
+<!-- playground: no Run button — calls the ENQUEUE_EVVBAKE function module, and there is no application server -->
 ```abap
 * Scenario 5 — Stateful session with a persistent enqueue
 *
 * Classic SAP GUI behaviour: the moment the user opens the screen the
 * lock is held until they save or leave. With set_session_stateful( ),
 * abap2UI5 keeps the session alive between roundtrips so a real
-* ENQUEUE_EVVBAK survives.
+* ENQUEUE_EVVBAKE survives.
 *
 * When to use this:
 *   - Internal back-office apps with few concurrent users
@@ -659,7 +659,7 @@ CLASS zcl_sample_lock_5 IMPLEMENTATION.
 
   METHOD lock_acquire.
 
-    CALL FUNCTION 'ENQUEUE_EVVBAK'
+    CALL FUNCTION 'ENQUEUE_EVVBAKE'
       EXPORTING
         mode_vbak      = `E`
         mandt          = sy-mandt
@@ -673,6 +673,7 @@ CLASS zcl_sample_lock_5 IMPLEMENTATION.
 
       client->set_session_stateful( abap_false ).
       client->message_box_display( |Sales order { vbeln } is locked by another user.| ).
+      client->nav_app_leave( keep_messages = abap_true ).
       RETURN.
 
     ENDIF.
@@ -686,7 +687,7 @@ CLASS zcl_sample_lock_5 IMPLEMENTATION.
 
   METHOD lock_release.
 
-    CALL FUNCTION 'DEQUEUE_EVVBAK'
+    CALL FUNCTION 'DEQUEUE_EVVBAKE'
       EXPORTING
         mode_vbak = `E`
         mandt     = sy-mandt
@@ -779,7 +780,7 @@ ENDCLASS.
 
 The class `ZCL_SAMPLE_LOCK_6`, explained under [6. Soft Lock](/cookbook/expert_more/lock#_6-soft-lock).
 
-<!-- playground: no Run button — calls the ENQUEUE_EVVBAK function module, and there is no application server -->
+<!-- playground: no Run button — calls the ENQUEUE_EVVBAKE function module, and there is no application server -->
 ```abap
 * Scenario 6 — Soft lock (advisory only)
 *
@@ -904,7 +905,7 @@ CLASS zcl_sample_lock_6 IMPLEMENTATION.
 
   METHOD on_event_save.
 
-    CALL FUNCTION 'ENQUEUE_EVVBAK'
+    CALL FUNCTION 'ENQUEUE_EVVBAKE'
       EXPORTING
         mode_vbak      = `E`
         mandt          = sy-mandt
@@ -929,7 +930,7 @@ CLASS zcl_sample_lock_6 IMPLEMENTATION.
 
     IF current_aedat <> token_aedat OR current_tmstmp <> token_tmstmp.
 
-      CALL FUNCTION 'DEQUEUE_EVVBAK'
+      CALL FUNCTION 'DEQUEUE_EVVBAKE'
         EXPORTING
           mode_vbak = `E`
           mandt     = sy-mandt
@@ -949,7 +950,7 @@ CLASS zcl_sample_lock_6 IMPLEMENTATION.
     "  WHERE vbeln = @vbeln.
     "COMMIT WORK.
 
-    CALL FUNCTION 'DEQUEUE_EVVBAK'
+    CALL FUNCTION 'DEQUEUE_EVVBAKE'
       EXPORTING
         mode_vbak = `E`
         mandt     = sy-mandt
@@ -983,7 +984,7 @@ CLASS zcl_sample_lock_6 IMPLEMENTATION.
             )->ele( `Shell`
                 )->ele( `Page`
                     )->a( n = `title`          v = `Edit Sales Order — Soft Lock + Save Guard`
-                    )->a( n = `navButtonPress` v = client->_event_nav_app_leave( )
+                    )->a( n = `navButtonPress` v = client->_event( `RELEASE` )
                     )->a( n = `showNavButton`  b = client->check_app_prev_stack( )
 
                     )->ele( n = `SimpleForm` ns = `form`
@@ -1000,6 +1001,7 @@ CLASS zcl_sample_lock_6 IMPLEMENTATION.
                                 )->a( n = `text` v = `Type`
                             )->tag( `Input`
                                 )->a( n = `value`   v = client->_bind( auart )
+                                )->a( n = `enabled` b = editable
                             )->tag( `Label`
                                 )->a( n = `text` v = `Status`
                             )->tag( `Input`

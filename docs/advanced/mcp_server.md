@@ -14,9 +14,8 @@ picture of it**, deploy the class into a local sandbox, transpile it to Node
 beside the framework, boot the app in a headless browser and read the errors.
 All of that runs on your machine, with **no SAP system involved**.
 
-It is published as `@abap2ui5/mcp-server` on npm. 1.3.0 is the current
-release, and the four `app_*` tools, `add_agent_setup`, `migrate_report` and
-`addons` are part of it.
+It is published as `@abap2ui5/mcp-server` on npm. A tool newer than 1.0.0
+names its release in [the table](#the-tools) below.
 
 ```
 examples -> app_guide -> validate_view + screenshot_view -> deploy_app -> build_backend -> run_app -> pitfalls
@@ -55,11 +54,12 @@ The setup has **levels**: stop at the level whose tools you want.
 | Level | You install | Size, time | Tools you get |
 |---|---|---|---|
 | 0 | nothing but the server | none | the knowledge tools: guide, API reference, samples, docs search |
-| 1 | the linter | about 3 MB, a minute | `validate_view`, `screenshot_view` |
-| 2 | clones of the framework and the sample repositories | about 110 MB | the same tools offline, plus `scope_of` and `deploy_app` |
-| 3 | a browser, and one build | a browser download, about a minute | `build_backend`, `run_app`, `interact_app`, `run_unit_tests`, `verify_app` and the `app_*` tools |
+| 1 | the linter, which npm installs with the server; its render runtime for `screenshot_view` | about 3 MB, a minute; the render runtime 150 to 200 MB | `validate_view`, `fix_view`, `screenshot_view` |
+| 2 | clones of the framework and the sample repositories | about 110 MB | the same tools offline, plus `scope_of` |
+| 3 | a browser, and one build | a browser download, about a minute | `deploy_app`, `build_backend`, `run_app`, `interact_app`, `run_unit_tests`, `verify_app` and the `app_*` tools |
 
-Each level includes the ones below it. A tool whose prerequisites are missing
+Level 3 does not need Level 2: without clones the server runs on the npm
+package `@abap2ui5/node-runtime`. A tool whose prerequisites are missing
 answers with a message that names what it needs; the server starts either way.
 `setup_status` says what resolves, what is built and what is still missing.
 
@@ -80,6 +80,12 @@ that.
 check it against the UI5 API and photograph it: seconds per answer, no backend,
 no transpile. Most work happens at this level.
 
+The linter is a peer dependency of the server, so npm installs it with the
+`npx` command under
+[Registering it with your client](#registering-it-with-your-client), and
+`validate_view` and `fix_view` work without a checkout. To run the linter from
+a checkout instead:
+
 ```sh
 git clone https://github.com/abap2UI5/linter        # AI_VIEW_CHECK_HOME
 cd linter && npm ci
@@ -92,10 +98,11 @@ The server needs no checkout: the `npx` command below fetches and runs
 git clone https://github.com/abap2UI5/mcp-server && cd mcp-server && npm ci
 ```
 
-That install is about 45 MB; 19 MB of it is a Playwright driver only
-`run_app` uses, downloaded on the first start and cached afterwards.
+The `npx` install is about 47 MB; 19 MB of it is a Playwright driver only
+`run_app` uses. It is downloaded on the first start and cached afterwards.
 
-`screenshot_view` additionally needs the linter's render runtime and a browser:
+`screenshot_view` additionally needs the linter's render runtime (150 to
+200 MB, a few minutes) and a browser:
 `npm i -D @abap2ui5/linter-render && npx playwright install chromium` in the
 linter checkout. `validate_view`'s property gate needs neither.
 
@@ -110,10 +117,9 @@ claude mcp add abap2ui5 -- npx --yes -p @abap2ui5/mcp-server -p @abap2ui5/linter
 ### Level 2 — the sample catalogs and deploying (about 110 MB)
 
 The Level 0 tools read local clones instead of the GitHub mirror: they work
-offline and are as current as your last pull. This level also adds `scope_of`
-and `deploy_app`. `scope_of` reads the OpenUI5 sources and needs an OpenUI5
-checkout as well: `OPENUI5_SRC`, else `../fork-openui5` beside the
-samples-controls clone.
+offline and are as current as your last pull. This level also adds
+`scope_of`, which reads the OpenUI5 sources and needs an OpenUI5 checkout as
+well: `OPENUI5_SRC`, else `../fork-openui5` beside the samples-controls clone.
 
 ```sh
 git clone https://github.com/abap2UI5/abap2UI5          # A2UI5_HOME
@@ -142,9 +148,10 @@ npm.
 
 ### Level 3 — see the running app (a browser, and a build)
 
-Adds `build_backend`, `run_app`, `interact_app`, `run_unit_tests` and
-`verify_app`. The four `app_*` tools that operate an app without a browser need
-the same build.
+Adds the run loop: `deploy_app`, `build_backend`, `run_app`, `interact_app`,
+`run_unit_tests` and `verify_app`. The browser is for `run_app`,
+`interact_app` and the boot stage of `verify_app`. `run_unit_tests` and the
+four `app_*` tools need the build alone, `deploy_app` neither.
 
 ```sh
 npx playwright install chromium
@@ -233,23 +240,34 @@ without JSON, and adds a second one of its own for your real systems.
 | `pitfalls` | The catalogs of defects **a green run does not catch**: `{ area: "abap" }` for abapGit import, activation, extended check, downport and runtime; `{ area: "view" }` for the oldest UI5 release. Every entry is a defect that actually shipped |
 | `scope_of` | In/out-of-scope verdict for a UI5 control (since ≤ 1.71, not deprecated) |
 | `validate_view` | **Seconds, not minutes**: the [linter](/advanced/linter)'s checks, from ABAP source or raw XML, judged by your project's own `abap2ui5lint.jsonc`. Findings come with severity, message, line and column, and what each rule that fired *means* |
-| `fix_view` | The linter's **mechanical** fixes applied, and the corrected source handed back — nothing is written anywhere |
+| `fix_view` | The linter's **mechanical** fixes applied, and the corrected source handed back. Nothing is written, unless the call names a `file` and sets `write: true` |
 | `screenshot_view` | **See the view in seconds**, with no build and no backend: reconstructed, rendered and returned as an image. Several viewports in one session, any theme, and preview data for the tables a `SELECT` would fill |
 | `deploy_app` | Write the class plus its abapGit metadata file (`.clas.xml`) (and its test classes) into a gitignored sandbox and abaplint it against the full framework context |
+| `lint_abap` | The same abaplint run **without deploying**: the sandbox stays as it was, and a removed abap2UI5 API comes with its replacement. Since 1.4.0 |
+| `deploy_folder` | Every ABAP object of a folder (classes with their includes, interfaces, tables, data elements) into the sandbox in one call, then abaplint — for an app of more than one class. All or nothing. Since 1.4.0 |
 | `read_app` | A deployed app's source, read back as it sits in the sandbox, and whether the built backend already carries it |
 | `build_backend` | Get the transpiled Node backend — the framework's released build, or its npm package, with only the deployed apps transpiled on top |
 | `build_log` | The last build's full output, page by page — the error the result's short tail cut off |
-| `run_app` | Boot any app class headless, return boot status, real page errors (benign UI5 noise filtered) and a full-page **screenshot as an image**. The *running* app, so it needs a `build_backend` first |
+| `run_app` | Boot any app class headless, return boot status, real page errors (benign UI5 noise filtered) and a full-page **screenshot as an image**. The *running* app, so it needs a `build_backend` first. Since 1.6.0, `ui5` boots it on another UI5 release (`"oldest"` is the newest 1.71 patch, `"newest"`, `"both"` for two pictures, or a release number) and `a11y: true` checks accessibility |
 | `interact_app` | Boot the app, then click, fill, press and wait through a short script, and get the screenshot after it: the **event branch** of an app, without a system |
 | `app_list` | The app classes the built backend can start — the deployed apps and the framework's own |
 | `app_start` | Start an app and get its **agent snapshot**: fields with path, label, kind and value, actions with event and arguments, tables, messages — over the abap2UI5 JSON protocol, no browser |
 | `app_describe` | The current snapshot of a session, from memory — no roundtrip |
 | `app_act` | Fill fields and fire an event by name, validated against the snapshot and sent as the real model delta, and get the next snapshot |
+| `call_handler` | One HTTP request to a deployed class implementing `if_http_extension` (a REST endpoint, a callback URL): status, content type and body. Served by the npm backend only. Since 1.4.0 |
 | `run_unit_tests` | The test classes deployed with an app, run in the open-abap runtime: **assertions**, not pictures |
-| `verify_app` | **The whole loop in one call** — validate, deploy, build, unit tests, boot — stopping at the first stage that fails and reporting every stage before it |
+| `flow_record` | Keep a walk through an app as a test: the steps, as `app_act` takes them, are run three times and written to a `*.flow.json` with what each screen showed; what differs between the runs is left out. Since 1.6.0 |
+| `flow_run` | Replay recorded flows: per step whether the screen still shows what was recorded, and the differences. Since 1.6.0 |
+| `verify_app` | **The whole loop in one call** — validate, deploy, build, unit tests, recorded flows, boot — stopping at the first stage that fails and reporting every stage before it |
+| `verify_project` | `verify_app` for a **folder**: `deploy_folder`, abaplint with the project's own `abaplint.jsonc`, build, every test class, the recorded flows, boot. Since 1.5.0 |
+| `test_data` | Rows for the database tables of a project folder, from their `.tabl.xml`, written as `data/<table>.tabu.json` beside the folder. The local backend inserts them at boot, so an app that reads its own tables shows data. Since 1.6.0 |
+| `playground_link` | A link that runs the class in the browser playground, with the source in the URL fragment: nothing is built or uploaded. Since 1.6.0 |
+| `build_static` | A project folder as a **static site** that runs the app with no server: the backend is transpiled into the browser tab. `self_contained: true` ships UI5 inside the site. Since 1.5.0 |
 | `migrate_report` | Convert a **classic ABAP report** into an app class of the abap-cloud-gui add-on, with its converter report2UI5, which converts the user interface and copies the logic as it is: the class files, the migration report (TODOs, what was not carried over) and the refusals with `file:row:col`. `deploy: true` also builds it here and answers the agent snapshot of its selection screen. Needs an abap-cloud-gui checkout (1.0.0 or later) |
 | `backend` | `status` / `start` / `stop` / `restart` of the local express backend |
 | `remove_app` | Delete a dev app from the sandbox, or list what is deployed |
+| `report_issue` | A GitHub issue drafted for a defect in abap2UI5 or its tools, for **you** to file: a link with the text filled in, the markdown and open issues that look the same. Posts nothing. Since 1.4.0 |
+| `tool_help` | The full description of one tool and of each of its arguments. The tool list an agent sees carries short texts only. Since 1.6.0 |
 
 **`screenshot_view` or `run_app`.** `screenshot_view` photographs the **view**
 (seconds, no backend, mock data), `run_app` photographs the **running app** (a
@@ -338,7 +356,8 @@ type. Use abapGit to bring a whole repository onto a system.
    findings and the picture, both in seconds. **Most iterations should end
    here.**
 5. `deploy_app` — abaplint against the full framework context, with the
-   app's test classes if it has any.
+   app's test classes if it has any. `lint_abap` runs the same lint while
+   writing, without a deploy.
 6. `build_backend` — only the deployed apps are transpiled: seconds on the
    npm package, a minute or two in a checkout.
 7. `run_app` — read the errors, look at the screenshot; `interact_app` to
@@ -364,7 +383,8 @@ type. Use abapGit to bring a whole repository onto a system.
   unstyled but structurally complete. `A2UI5_MCP_OFFLINE=1` forces the
   hermetic behavior.
 - **Deployment to a real system** is done with abapGit. This server covers the
-  local development loop only.
+  local development loop; the one exception is the opt-in
+  [`system_write_class`](#writing-a-class-to-the-system), for a single class.
 
 ## Next Steps
 

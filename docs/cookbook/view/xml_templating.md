@@ -50,6 +50,8 @@ abap2UI5 sets up the templating model: every variable bound with `client->_bind(
 
 The `template>` model is the templating engine's view of the data — distinct from the default model used by runtime bindings like `{MT_DATA}`.
 
+Templating runs in the main view and in nested views. A popup or a popover is a fragment, which the frontend builds without the preprocessor, so `template:` instructions are not expanded there.
+
 ## `template:repeat` — Loops
 
 `template:repeat` clones its children once per row of the bound list. Use it when the **structure** of the view (e.g. which columns a table has) depends on data:
@@ -322,7 +324,7 @@ field->ele( n = `if` ns = `template`
             )->a( n = `value` v = `{= '{' + ${field>NAME} + '}' }` ).
 ```
 
-Move a field to the other group, reorder it or change its type, and the form follows — no view code changes. In the sample the paths are composed from `client->_bind( val = ms_meta path = abap_true )` rather than written as literals; the literals above only keep the snippet short.
+Move a field to the other group, reorder it or change its type, and the form follows — no view code changes. In the sample the paths are composed from `client->_bind_path( ms_meta )` rather than written as literals; the literals above only keep the snippet short.
 
 The full sample is `Z2UI5_CL_SMP_APP_173`.
 

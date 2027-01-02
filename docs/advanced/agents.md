@@ -8,9 +8,10 @@ description: AI agents operating abap2UI5 apps - four tools read an app's screen
 The four tools ship in the [MCP server](/advanced/mcp_server) since
 `@abap2ui5/mcp-server` 1.0.0, in the [VS Code extension](/advanced/vscode)
 since 0.31.0 and in cap2UI5's `@cap2ui5/cds-plugin` since 0.5.0. The agent
-add-on, abap2UI5-addons/mcp-app-endpoint, is on its `main` branch and the
-generated `standard` / `cloud` branches and not in a release yet — its API may
-still change before 1.0, and its CHANGELOG says when it does.
+add-on, abap2UI5-addons/mcp-app-endpoint, is experimental and has no release
+of its own: it is installed from its generated `standard` / `cloud` branches,
+and a Git tag marks the revision checked against each abap2UI5 release. Its
+API may still change before 1.0, and its CHANGELOG says when it does.
 :::
 
 An abap2UI5 app talks to the browser in one JSON request and one JSON response
@@ -222,7 +223,7 @@ connects to a remote server over HTTP calls `/sap/bc/z2ui5_agent`, and the
 endpoint operates the app inside the system as the user who logged on. It needs
 no Node, no browser and no technical user.
 
-Status: not in a release yet (see the note at the top of this page). It was
+Status: experimental (see the note at the top of this page). It was
 pulled into a 7.5x on-premise system and has not yet run in production. Its
 ABAP Cloud setup is written down but marked *to verify on your system*.
 

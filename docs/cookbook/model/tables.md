@@ -379,9 +379,10 @@ with a sticky header:
         )->a( n = `sticky`              v = `ColumnHeaders,HeaderToolbar`
 ```
 
-The binding itself stops at 100 rows regardless of `growing` — that is the
-UI5 model's size limit, raised per view slot with `cs_event-set_size_limit`;
-see [More than 100 Rows](/cookbook/model/size_limit).
+A table without `growing` stops at 100 rows — that is the UI5 model's size
+limit, raised per view slot with `cs_event-set_size_limit`; see
+[More than 100 Rows](/cookbook/model/size_limit). A growing table asks for
+its rows in batches and is not cut there.
 
 ### Paging in the App
 

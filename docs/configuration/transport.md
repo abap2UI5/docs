@@ -25,7 +25,7 @@ the objects by transport.*
 | Your user exit class | class in your package | yes - its settings are code: the same exit runs on every system |
 | BSP `Z2UI5` (launchpad only) | BSP application in the UI5 ABAP repository, part of the framework package (`src/03`) | yes, like any UI5 app deployed to the repository |
 | abap2UI5-ext (only if your code uses the legacy objects) | package of its own: the predecessor view builder, the built-in popups, the utility classes | yes |
-| The Admin Cockpit (optional) | package of its own, tables `Z2UI5_T_CK_*` | yes; its administrators and settings are table rows and are set per system |
+| The Admin Cockpit (optional) | package of its own, tables `Z2UI5_T_20` to `Z2UI5_T_28` and `Z2UI5_T_34` to `Z2UI5_T_38` | yes; its administrators and settings are table rows and are set per system |
 | Your apps | one class per app, plus the texts, tables and other objects it uses | yes |
 
 Pull the framework as a release tag: the one the
