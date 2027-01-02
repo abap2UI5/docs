@@ -6,9 +6,9 @@ description: Read the device position into bound attributes with the invisible G
 ---
 # Geolocation
 
-The custom control `z2ui5:Geolocation` reads the device position — longitude, latitude, altitude, speed, and accuracy values.
+The custom control `z2ui5:Geolocation` reads the device position into bound attributes — longitude, latitude, altitude, speed, and accuracy values — and then fires `finished`.
 
-The control fires `finished` once the browser resolves the position, and the binding writes every value into your ABAP attributes. It reads the position once per instance, and every view display builds a new instance — so display the view in `check_on_navigated( )` only: displayed on every roundtrip, each `finished` would start the next read, without end.
+It reads once per `view_display( )`. Do not display the view again in the `finished` handler: each `finished` would start the next read, without end. To read the position again, display the view again on a user event such as a button press.
 
 ```abap
 CLASS zcl_sample_geolocation DEFINITION PUBLIC.
@@ -104,7 +104,7 @@ ENDCLASS.
 | `finished` | the position was read and the bound properties hold it |
 | `error` | the position could not be read; the parameters `code` and `message` say why — `1` permission denied, `2` position unavailable, `3` timeout, and `0` when the browser has no Geolocation API at all, which is what an insecure origin looks like |
 
-The control draws nothing, so without the `error` event a denied permission is invisible: `finished` never fires, the bound attributes stay empty and the console carries one line. Handle the event and tell the user what to allow.
+Handle `error`: without it a denied permission is invisible to the user. `finished` never fires, the bound attributes stay empty and only the browser console carries a line.
 
 ::: tip **Browser Permissions**
 The user must grant permission in the browser. Serve the app over HTTPS: most browsers block geolocation on non-secure origins.

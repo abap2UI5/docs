@@ -9,7 +9,7 @@ controls, rendered by the UI5 runtime the page bootstraps. So the
 accessibility features of UI5 apply as in any other UI5 app: keyboard
 navigation, screen reader support through ARIA attributes, high-contrast
 themes. SAP documents them in
-[Accessibility](https://sapui5.hana.ondemand.com/#/topic/03b914b46e624b138a6fb1b7cf2049ae)
+[Accessibility](https://ui5.sap.com/#/topic/03b914b46e624b138a6fb1b7cf2049ae)
 of the UI5 documentation.
 
 A control cannot know what the view means: a label belongs to a field only if
@@ -27,9 +27,8 @@ That part is the app's work, as in a hand-written UI5 app.
 
 ## What the Controls Bring
 
-Every control in an abap2UI5 view is a UI5 control, rendered by UI5; nothing
-replaces or wraps it. What a control does for accessibility it does here as
-well:
+Nothing replaces or wraps a UI5 control, so what it does for accessibility it
+does here as well:
 
 - **Keyboard.** The controls can be reached and used with the keyboard: Tab
   between them, the arrow keys inside a list, a table or a segmented button,
@@ -276,6 +275,6 @@ measured with a screen reader.
 An app that has to meet a standard has to be tested as such: with the
 keyboard alone, with a screen reader, in a high-contrast theme, and against
 the checklist your organization uses. SAP's
-[accessibility documentation for UI5](https://sapui5.hana.ondemand.com/#/topic/03b914b46e624b138a6fb1b7cf2049ae)
+[accessibility documentation for UI5](https://ui5.sap.com/#/topic/03b914b46e624b138a6fb1b7cf2049ae)
 has a chapter on testing each aspect: screen reader support, keyboard
 handling, colors and theming, text size.

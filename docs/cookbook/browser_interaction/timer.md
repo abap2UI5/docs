@@ -89,9 +89,7 @@ ELSEIF client->check_on_event( `FIRE_OPEN_TAB` ).
                   t_arg = VALUE #( ( `/sap/bc/z2ui5?app_start=z2ui5_cl_my_report` ) ) ).
 ```
 
-There is one timer per app. Calling `start_timer` again before the previous one fires replaces it - useful for a debounce, e.g. auto-saving an input field 500 ms after the last keystroke. A `start_timer` also takes the timer over from a `timer_set( )` declaration and drops the declaration; call `timer_set( )` again to hand it back.
-
-A tick can come due while another roundtrip is still running, for example a popup's own event or a Back/Forward restore. Such a tick is not dropped and does not abort that request. It waits for the response and fires right after it.
+There is one timer per app, and **every roundtrip cancels a pending one-shot timer**: a user event within the delay ends it, unless its handler calls `start_timer` again. Calling `start_timer` again before the previous one fires replaces it. A `start_timer` also takes the timer over from a `timer_set( )` declaration and drops the declaration; call `timer_set( )` again to hand it back.
 
 ## Repeating Without a Declaration
 

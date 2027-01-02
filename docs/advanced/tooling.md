@@ -13,18 +13,12 @@ needs no tools. The seven tools below add:
 - testing it without a browser
 
 They are listed in the order a developer meets them, from the first sketch to
-the app in production. Each is independent of the rest, is a repository of its
-own under [abap2UI5](https://github.com/abap2UI5) on GitHub and installs with
-one command. A project that wants the checks from the first commit starts from
-the [app-template](/advanced/working_off_stack); which npm package does what,
-and which versions go together, is on [npm Packages](/advanced/npm_packages).
-
-```
-playground -> layout editor -> plugin + MCP server -> VS Code -> linter in CI -> headless frontend -> agent add-on 
-(try it in    (sketch the      (an agent writes,      (write,     (every push,   (test a session   (agents use the
- the browser)  view, get a      checks and runs it,    lint, F9)   annotated)     in ABAP Unit)     app in the system)
-               class)           no system)
-```
+the app in production. Each works without the others, except that the agent
+add-on needs the headless frontend. The first two run in the browser, the next
+three install with one command, and the last two are ABAP, pulled with abapGit.
+A project that wants the checks from the first commit starts from the
+[app-template](/advanced/working_off_stack); which npm package does what, and
+which versions go together, is on [npm Packages](/advanced/npm_packages).
 
 ## 1. Playground: ABAP in the browser
 
@@ -85,7 +79,7 @@ downloads the class with its abapGit files, and *Copy share link* puts the
 whole design in a URL.
 
 ```
-Export → abapGit: New Offline → Import ZIP → pull → ?app_start=zcl_my_app
+Export → Download for abapGit (.zip) → abapGit: New Offline → Import ZIP → pull → ?app_start=zcl_my_app
 ```
 
 Nothing to install: open the link. The source is
@@ -151,11 +145,11 @@ code --install-extension abap2ui5.abap2ui5
 ```
 
 It is on the VS Code Marketplace and on Open VSX, for VSCodium, Theia and SAP
-Business Application Studio; every release also carries the `.vsix`. The
-parts that talk to a system need the
+Business Application Studio; every release also carries the `.vsix`. To edit
+and activate classes directly in the system, install the
 [ABAP remote filesystem](https://marketplace.visualstudio.com/items?itemName=murbani.vscode-abap-remote-fs)
-extension for the connection. [VS Code Extension](/advanced/vscode) has every
-command and setting.
+extension as well. [VS Code Extension](/advanced/vscode) goes from the install
+to the first F9 and has the settings.
 
 For an agent working in your editor, the extension registers the MCP server
 above. It adds a second server of its own for your configured systems: the
@@ -242,7 +236,8 @@ That is a full user session: type a name, press a button, read the result.
 
 **Use it** for the tests between the unit test of a method and a browser driven
 by Playwright: it covers the whole roundtrip without the browser. Install it
-with abapGit next to the framework.
+with abapGit next to the framework; on releases 7.02 to 7.40 use the branch
+`702`.
 
 [Step 12](/tutorials/step-12#testing-the-roundtrip) of the walkthrough shows
 such a test in a project. It is the test harness for abap2UI5 apps and
@@ -264,13 +259,14 @@ The add-on is experimental; its status is on
 [Agent-Operable Apps](/advanced/agents#in-production-the-agent-add-on).
 
 **Use it** when the users of an app are AI agents (any MCP client) acting for
-the people who log on. The endpoint is disabled after installation, only apps
-that opt in are reachable, events that need a human are never fired by an
-agent, and every call is audited.
+the people who log on. Only apps that opt in are reachable, events that
+need a human are never fired by an agent, and every call is audited.
 
 Install with abapGit, in this order: the framework, the headless frontend,
 then the add-on from the branch of your platform — `standard` for ABAP
-Standard from 7.50, `cloud` for ABAP Cloud. Then connect a client:
+Standard from 7.50, `cloud` for ABAP Cloud. Then
+[enable the endpoint and opt an app in](/advanced/agents#installing-and-enabling-it);
+until then every call is refused. Last, connect a client:
 
 ```sh
 claude mcp add --transport http abap2ui5-agent https://host:44300/sap/bc/z2ui5_agent \

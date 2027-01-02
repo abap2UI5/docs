@@ -3,7 +3,7 @@ outline: [2, 4]
 description: Debugging an abap2UI5 app - the external breakpoint for an HTTP request, what the 500 body carries, and the error id that links a user's report to the monitor. Also the built-in developer tools, the ICM and ICF traces, and the debugger of the playground.
 ---
 # Debugging
-All logic runs in ABAP, so you debug everything in the ABAP environment. Set an external breakpoint: abap2UI5 apps are called externally via HTTP.
+All logic runs in ABAP, so you debug it in ADT or SAP GUI: set an [external breakpoint](#external-breakpoint), because the app is called via HTTP. For the view, the model and the roundtrips, press `Ctrl+F12` in the app: the [developer tools](#developer-tools) open.
 
 ## Backend
 
@@ -16,9 +16,16 @@ A session breakpoint stops only the SAP GUI session it was set in, and an abap2U
 Then fire the event in the browser: the debugger opens on the next roundtrip that reaches the line. Put the breakpoint in `z2ui5_if_app~main` of your class, or on the event branch you are after; a breakpoint in the framework is rarely needed, since everything an app does runs inside its own `main( )`.
 
 ### The 500 and what it carries
-An exception that leaves `main( )` ends the roundtrip with HTTP 500. The body of that response is the only diagnostic the developer gets: the browser shows it in the fatal-error overlay, and nothing of it is kept anywhere else unless a [monitor](/configuration/monitoring) is on. The body is the **full** exception chain: every previous exception with its class, source position and attributes, not only the outermost message. It also holds a short context block with the system id, the release and the time, and an **error id** (`id : …`). Host name, client and user are deliberately left out of it, because the body reaches the browser.
+An exception that leaves `main( )` ends the roundtrip with HTTP 500. The browser shows the body of that response in the error overlay; it is kept nowhere else unless a [monitor](/configuration/monitoring) is on. The body holds:
 
-With `check_hide_error_details = abap_true` in the user exit's `set_config_http_post` (see [User Exits](/advanced/extensibility/user_exits)), the body is replaced by `Internal Server Error` — the hardening for productive systems on the [Security](/configuration/security) page. From 1.153.0 on the user then sees one plain sentence with Retry or Restart and no id, and the developer tools stay closed. The chain is still on the server when a monitor is on: `error_text` of the monitor's roundtrip structure is the same rendering of the chain, with the id a user sees while the details are visible. With hidden details, find the roundtrip by time, app and user. The Admin Cockpit's Errors tab groups the failed roundtrips by app, event, exception class and first line and shows the chain of every occurrence; a monitor of your own gets it in `is_roundtrip-error_text`.
+- the **full exception chain**: every previous exception with its class, source position and attributes
+- the app, the event and the draft id
+- an **error id** (`id : …`)
+- the system id, the release and the time - but not the host name, the client or the user, because the body reaches the browser
+
+With `check_hide_error_details = abap_true` in the user exit's `set_config_http_post` (see [User Exits](/advanced/extensibility/user_exits)), the body is replaced by `Internal Server Error` — the hardening for productive systems on the [Security](/configuration/security) page. From 1.153.0 on the user then sees one plain sentence with Retry or Restart and no id, and the developer tools stay closed.
+
+The chain is still on the server when a monitor is on: the Admin Cockpit's Errors tab shows it for every occurrence, and a monitor of your own gets it in `is_roundtrip-error_text`. It carries the same error id the user sees. With hidden details the user sees no id, so find the roundtrip by time, app and user.
 
 - On a development system, leave the details visible.
 - On a productive system, switch the monitor on before you hide them. Otherwise the details of an error are lost with the response.
@@ -34,15 +41,16 @@ Press `Ctrl+F12` to open the built-in **Developer Tools** of abap2UI5:
 
 Six tabs cover the whole roundtrip:
 
-- **Overview**
-- **Problems**
-- **Roundtrips**: each request and its response, with the sub-tabs **History**, **Request**, **Response**, **Actions**, **Model Diff**, **View Diff** and **Journey** (a click-through recorded as steps)
+- **Overview**: the app, the draft id, the last event and the UI5 version. **Open on Error** here opens the tools by themselves when an error is logged
+- **Problems**: the last error and the log
+- **Roundtrips**: each request and its response, with the sub-tabs **History**, **Request**, **Response**, **Actions**, **Model Diff**, **View Diff** and **Journey** (a click-through recorded as steps; **Export ABAP Unit** turns it into a local test class for the [headless frontend](/tutorials/step-12#testing-the-roundtrip)). The two diffs stay empty until you switch on **Record Payloads** on this tab
 - **View & Data**: the rendered XML and the model of the view you pick (main, popup, popover, nested)
-- **System**
-- **Search**
+- **System**: the environment and the ABAP source of the app
+- **Search**: one term across all tabs
 
+To catch a problem that happens while the app starts, add `z2ui5-devtools=1` to the URL: the tools then open with the page.
 
-The footer offers **Copy View**, **Report a Bug** and **Export**. Export bundles everything, including the running app's ABAP class source, into one text you can attach to a bug report. **Retry**, **Restart** and **Logout** stand with the error on the Problems tab, **Open in ADT** with the ABAP source on the System tab. Error popups also carry a copy-to-clipboard button for the same purpose.
+The footer offers **Copy View**, **Report a Bug** and **Export**. Export bundles everything, including the running app's ABAP class source, into one text you can attach to a bug report. Values under a name that stands for a credential (`PASSWORD`, `SECRET`, `API_KEY`, …) are shown and exported as `***`. Only the name decides, so read an export before you post it: a secret in `MV_TEXT` is in it. **Retry**, **Restart** and **Logout** stand with the error on the Problems tab, **Open in ADT** with the ABAP source on the System tab. Error popups also carry a copy-to-clipboard button for the same purpose.
 
 ### UI5 Inspector
 Another option: the SAP default debugging tool, the [UI5 Inspector](https://chromewebstore.google.com/detail/ui5-inspector/bebecogbafbighhaildooiibipcnbngo).

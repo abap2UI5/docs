@@ -22,10 +22,10 @@ screenshot by screenshot. Then continue with the
 ## How the framework travels
 
 The framework is developed in an ABAP system and serialized into its GitHub
-repository with abapGit; a system installs it by pulling that repository, and
-updates by pulling again. The folder logic is `PREFIX`, so the `src/00` to
-`src/03` folders become sub-packages of the package you pick (see
-[Namespaces, Renaming](/advanced/renaming#package-layout)).
+repository with abapGit. A system installs it by pulling a release tag, and
+updates by switching to the newer tag and pulling again. The folder logic is
+`PREFIX`, so the `src/00` to `src/03` folders become sub-packages of the package
+you pick (see [Namespaces, Renaming](/advanced/renaming#package-layout)).
 
 ## Apps as abapGit Artifacts
 
@@ -36,5 +36,7 @@ through abapGit for Eclipse, on ABAP Cloud.
 
 ## Contribution
 
-Contributions come in as pull requests on GitHub: commit your changes through
-abapGit and open a pull request.
+Fork the repository on GitHub, pull your fork into a system, commit your
+changes to a branch of it with abapGit (*Stage*) and open a pull request
+against `main`. The checks to run before are on
+[Contribution](/resources/contribution).

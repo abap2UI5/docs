@@ -175,12 +175,17 @@ two filled ones keeps its slot as ``` `` ```.
 framework's **denylist**. The denylist blocks methods that would break
 abap2UI5 itself: destroying views, re-rendering, detaching the framework's
 handlers. Ordinary setters and toggles (`setVisible`, `toggleBy`,
-`enablePostButton`, …) work. A small set of methods also gets typed
-arguments.
+`enablePostButton`, …) work. A blocked method, an unknown id or a method the
+control does not have is logged in the browser console; the user sees nothing.
+
+A control inside a bound aggregation has a generated id. Address it by
+position, as `<control id>/<aggregation>/<index>`, 0-based: `carousel/pages/2`
+is the third page.
 
 `control_global` and `binding_call` are strict allow lists: only the listed
-global objects and the binding methods `filter` / `sort` can be called. Three
-of those objects:
+global objects and the binding methods `filter` / `sort` can be called. Four
+of those objects need a newer UI5 release; on an older one the call is logged
+and does nothing:
 
 - `POPUP-setWithinArea` confines every popup to one control instead of to the
   window (UI5 &ge; 1.89; an empty argument releases it again)
@@ -190,12 +195,13 @@ of those objects:
   codes the standard `sap.ui.model.type.Currency` does not know (UI5 &ge;
   1.120). `set…` REPLACES the whole registration, `add…` MERGES codes into
   it.
+- `THEMING-setTheme` switches the theme (UI5 &ge; 1.118)
 
 ```abap
 " toggle a MessagePopover open, anchored to the pressing button, no roundtrip
-press = client->follow_up_action(
-    val   = client->cs_event-control_by_id
-    t_arg = VALUE #( ( `msgPopover` ) ( `toggleBy` ) ( `${$source>/id}` ) ) )
+)->a( n = `press` v = client->follow_up_action(
+                        val   = client->cs_event-control_by_id
+                        t_arg = VALUE #( ( `msgPopover` ) ( `toggleBy` ) ( `${$source>/id}` ) ) ) )
 ```
 
 A `t_arg` argument that starts with a brace travels as **real JSON** rather than
@@ -218,7 +224,7 @@ The same events work as a **statement** in `main`, with the identical `t_arg`.
 The browser then runs them after the response arrives:
 
 ```abap
-" after backend processing, let the wizard advance: setNextStep is the
+" after backend processing, pick the branch of a wizard: setNextStep is the
 " STEP's method, so the current step is the control addressed
 client->follow_up_action(
     val   = client->cs_event-control_by_id
@@ -235,17 +241,20 @@ then resolve against the selected row, so a detail popup needs no data copied
 into event arguments:
 
 ```abap
-" element-bind the popup slot to row <index> of t_product
+client->popup_display( popup->stringify( ) ).
+
+" element-bind the popup slot to one row of t_product - the index is 0-based
 client->follow_up_action(
     val   = client->cs_event-bind_element
     view  = client->cs_view-popup
-    t_arg = VALUE #( ( index ) ( client->_bind( t_product ) ) ) ).
+    t_arg = VALUE #( ( |{ lv_tabix - 1 }| ) ( client->_bind( t_product ) ) ) ).
 ```
 
 The `view` parameter selects the slot to bind; `t_arg` carries the row index and
-the table's binding path. See `Z2UI5_CL_SMP_APP_470` in the
-[samples repository](https://github.com/abap2UI5/samples) for a complete
-example.
+the table's binding path. The index counts from 0, so an ABAP row number goes in
+minus one. An index that is no such number is logged, and the slot keeps its
+binding. Sample `Z2UI5_CL_SMP_APP_470` is the complete example; it reads the
+0-based index off the pressed row.
 
 ### The `view` parameter
 
@@ -259,11 +268,10 @@ example.
 
 ```abap
 " call a method on a control that lives inside the popup view
-press = client->follow_up_action(
-    val   = client->cs_event-control_by_id
-
-    view  = client->cs_view-popup
-    t_arg = VALUE #( ( `NavCon` ) ( `to` ) ( `${$parameters>/selectedKey}` ) ) )
+)->a( n = `select` v = client->follow_up_action(
+                         val   = client->cs_event-control_by_id
+                         view  = client->cs_view-popup
+                         t_arg = VALUE #( ( `NavCon` ) ( `to` ) ( `${$parameters>/selectedKey}` ) ) ) )
 ```
 
 The slot is only ever the `view` parameter — a `` `MAIN` `` written into `t_arg`
@@ -277,9 +285,8 @@ the slot to element-bind (see above).
 ## Raw JavaScript
 
 The backend cannot send JavaScript to the browser. A `val` that is not one of
-the `cs_event` names is not run: it arrives as an unknown action and nothing
-happens. What a script was typically used for has a `cs_event-*`
-replacement:
+the `cs_event` names is not run, only logged in the browser console. What a
+script was typically used for has a `cs_event-*` replacement:
 `control_global` for the UI5 globals (`MessageToast`, `MessageBox`,
 `BusyIndicator`, …), `control_by_id` for a control method, `hash_back` for
 `history.back( )`. Frontend code of the app's own ships as a

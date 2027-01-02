@@ -83,10 +83,9 @@ TRY.
 ENDTRY.
 ```
 
-Everything that can go wrong arrives as `cx_bcs_mail`: an address that is
-not one, a sender the configuration does not allow, a system without
-outbound mail. Show its text, so the user can pass it on to the person who
-runs the system.
+Errors arrive as `cx_bcs_mail`, for example an address that is not one or a
+system without outbound mail. Show its text, so the user can pass it on to the
+person who runs the system.
 
 On older on-premise releases the API is `cl_bcs` with `cl_document_bcs` -
 [E-Mail](/cookbook/expert_more/email) shows that variant, attachment

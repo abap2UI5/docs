@@ -6,11 +6,18 @@ description: Play a sound from the backend with the play_audio frontend action -
 ---
 # Audio
 
+The browser plays a sound when the backend asks for it: a scan that worked, an error, a finished job.
+
 ## Play Sounds
 
-Fire the `play_audio` frontend action with the URL of a sound file — for example a `.wav` from the SAP MIME repository at `/SAP/PUBLIC/BC/ABAP/mime_demo/bam.wav`.
+Fire the `play_audio` frontend action with the URL of a sound file — for example a `.wav` from the SAP MIME repository at `/SAP/PUBLIC/BC/ABAP/mime_demo/bam.wav`:
 
-The example is an input-validation beep: an empty Company Code plays an alert sound and shows an error message; a filled input is accepted and cleared:
+```abap
+client->follow_up_action( val   = client->cs_event-play_audio
+                          t_arg = VALUE #( ( `/SAP/PUBLIC/BC/ABAP/mime_demo/bam.wav` ) ) ).
+```
+
+A complete input-validation beep: an empty Company Code plays an alert sound and shows an error message; a filled input is accepted and cleared:
 
 ```abap
 CLASS zcl_sample_sound DEFINITION PUBLIC.
@@ -47,13 +54,10 @@ CLASS zcl_sample_sound IMPLEMENTATION.
 
       client->view_display( view->stringify( ) ).
 
-      RETURN.
-    ENDIF.
-
-    IF client->get( )-event = `CHECK_INPUT`.
+    ELSEIF client->check_on_event( `CHECK_INPUT` ).
       IF company_code IS INITIAL.
         client->follow_up_action( val   = client->cs_event-play_audio
-                        t_arg = VALUE #( ( `/SAP/PUBLIC/BC/ABAP/mime_demo/bam.wav` ) ) ).
+                                  t_arg = VALUE #( ( `/SAP/PUBLIC/BC/ABAP/mime_demo/bam.wav` ) ) ).
         client->message_box_display( type = `error` text = `Input is empty!` ).
       ELSE.
         CLEAR company_code.
@@ -64,7 +68,7 @@ CLASS zcl_sample_sound IMPLEMENTATION.
 ENDCLASS.
 ```
 
-- The argument is any `http`, `https`, `data` or `blob` URL; another scheme is refused and logged.
+- The argument is a path on the system or any `http`, `https`, `data` or `blob` URL; another scheme is refused and logged.
 - A sound on another host passes that check, and the browser then blocks it unless the host is in `media-src` of the [Content Security Policy](/configuration/security#default-csp).
 - The browser applies its rules for media that starts without a user gesture: a sound that follows a click, as in the example, is allowed; a sound the app starts on its first display may be blocked.
 - A blocked sound is logged to the browser console and not reported to the backend.

@@ -27,11 +27,9 @@ DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
 
 A property is bound like a property of any control, an event is wired to the
 backend with `client->_event( )`, and the event's parameters arrive as described
-on the [Backend Events](/cookbook/event_navigation/backend) page. What a control
+on [Handling Events in ABAP](/cookbook/event_navigation/backend). What a control
 does and when to use it is on the cookbook page its section links. This page
-is generated from the control's own metadata on the framework's `main` branch
-by `npm run generate:controls`, and `check:controls` holds it fresh. Edit the
-intro, never the block.
+is generated from the control's own metadata on the framework's `main` branch.
 
 Two controls in the list, `ExcelBridge` and `NativeBridgeScan`, are
 deprecated: their successors are in

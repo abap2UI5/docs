@@ -6,7 +6,7 @@ description: Setting up an AI agent for abap2UI5 development, step by step - the
 
 ::: tip Start here
 [AI Setup: The Recommended Path](/advanced/ai_path) is the short version: three
-steps, one command each. This page explains what each step does and why.
+steps with the commands to run. This page explains what each step does.
 :::
 
 [Developing with AI](/get_started/ai) is the quick start and the list of
@@ -16,8 +16,9 @@ own.
 
 ## Put the conventions in the repository
 
-`AGENTS.md` tells an agent what *your project* is. Every session reads it
-automatically.
+`AGENTS.md` tells an agent what *your project* is. Agents read it at the start
+of a session; for Claude Code, which reads `CLAUDE.md`, the template has one
+that points to it.
 
 The [app-template](/advanced/working_off_stack) ships a short one written for
 app-building:
@@ -37,7 +38,8 @@ template also ships a `.claude/settings.json` allowlist so an agent can run
 ## Give it the checks {#give-it-the-gates}
 
 The two checks of the template need no SAP system, so an agent can run them on
-its own:
+its own, once `npm ci` and `npx playwright install chromium` have installed
+them:
 
 ```sh
 npm run check
@@ -58,7 +60,7 @@ Code, Cursor, VS Code); the command for Claude Code:
 claude mcp add abap2ui5 -- npx --yes -p @abap2ui5/mcp-server abap2ui5-mcp
 ```
 
-The tools an agent then has:
+The tools an agent uses most:
 
 | | |
 | --- | --- |
@@ -69,10 +71,9 @@ The tools an agent then has:
 | `build_backend` / `run_app` | get the framework already transpiled to Node, transpile the app on top, boot it headless, and hand back the errors **and a screenshot** |
 | `pitfalls` | the defects a green run still does not catch — abapGit import, activation, the oldest UI5 release |
 
-The setup has levels: the command above already checks views, because npm
-installs the linter with the server; screenshots of the running app need a
-browser and a first build of about a minute. Stop at the level you need. The
-[MCP Server page](/advanced/mcp_server) has the levels, every tool and the
+The command above is enough to check views. Screenshots of the running app
+need a browser and a first build as well. The
+[MCP Server page](/advanced/mcp_server) has these levels, every tool and the
 order to use them in.
 
 ## From the editor
@@ -80,12 +81,13 @@ order to use them in.
 The [VS Code extension](/advanced/vscode) registers the same MCP server for
 every client in the window: Copilot agent mode, Claude Code, anything else
 speaking MCP. An agent in your editor has these tools without separate
-configuration. Point `abap2ui5.mcp.reposRoot` at the folder holding the
-checkouts and the extension passes the paths through.
+configuration. Only when you keep checkouts of the abap2UI5 repositories,
+point `abap2ui5.mcp.reposRoot` at the folder that holds them.
 
 It adds a second server of its own for your configured **systems**. An agent
 can list them, search app classes over ADT and get the app rendered on the real
-system as a screenshot. Every credential prompt stays a VS Code dialog that the
+system as a screenshot. Once you allow it in your settings, it can also push
+and activate a class. Every credential prompt stays a VS Code dialog that the
 agent never sees.
 
 ## Let it operate the app
@@ -104,8 +106,8 @@ JSON protocol. They exist in four places:
 
 ## Next Steps
 
-- [AI Setup: The Recommended Path](/advanced/ai_path) — the three steps, one
-  command each
+- [AI Setup: The Recommended Path](/advanced/ai_path) — the three steps and
+  their commands
 - [Working Off-Stack](/advanced/working_off_stack) — the repository all of this
   assumes
 - [MCP Server](/advanced/mcp_server) — the levels and every tool

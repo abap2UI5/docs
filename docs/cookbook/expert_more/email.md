@@ -84,7 +84,7 @@ ENDCLASS.
 
 ## Attachment
 
-Take the attachment as a base64 data URL from a [file upload](/cookbook/device_capabilities/upload_download), decode its payload, and add it to the document before `set_document( )`:
+Take the attachment from a [file upload](/cookbook/device_capabilities/upload_download), decode its payload, and add it to the document before `set_document( )`. `mv_attachment_base64` and `mv_attachment_name` are public attributes bound to `value` and `path` of the upload control:
 
 ```abap
 SPLIT mv_attachment_base64 AT `,` INTO DATA(lv_header) DATA(lv_payload).
@@ -99,11 +99,10 @@ lo_document->add_attachment(
 `i_attachment_type` is the three-letter document class of the SAP office functions — `PDF`, `XLS`, `BIN` — not the MIME type of the data URL.
 
 ::: tip
-SAPconnect (`SCOT`) must be configured for the mail to leave the system. If `SOST` shows nothing, look there first.
+SAPconnect (`SCOT`) must be configured for the mail to leave the system. `SOST` lists the send requests: a mail that waits there was queued but not sent, a mail that is missing was never committed.
 :::
 
 ## Compatibility
 
-- The example needs Standard ABAP: `cl_bcs`, `cl_document_bcs` and `cl_cam_address_bcs` are not released for ABAP Cloud.
 - `cl_web_http_utility` does not exist on every release — older systems have `cl_http_utility=>if_http_utility~decode_x_base64( )` instead.
 - In ABAP Cloud (BTP ABAP Environment, S/4 Public Cloud) the released mail API is `cl_bcs_mail_message`; the handler keeps its structure, only the API class changes.

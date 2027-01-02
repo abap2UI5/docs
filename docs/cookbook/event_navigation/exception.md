@@ -19,7 +19,9 @@ a wrong app name in the URL.
    stateful (see [Statefulness](/cookbook/expert_more/statefulness)). The
    response body is not an SAP error page. The handler puts the **whole
    exception chain** in it, with each entry's class, message, source position
-   and attributes. That body is the only record of the error.
+   and attributes. Without the
+   [roundtrip monitor](/configuration/monitoring), that body is the only record
+   of the error.
 2. **The browser shows the error dialog.** An *Application Error* dialog
    shows a short preview of the message. It offers **Details** and **Copy** for
    the full text and **Restart** to start over. Escape does not close it. When
@@ -35,17 +37,22 @@ a wrong app name in the URL.
    [app state](/cookbook/event_navigation/navigation/app_state) or with hash
    routing in `keep` mode.
 
+Two failures look different. When the app draft is gone, after four idle hours
+by default, the dialog says *Session expired - restart the app*. When the
+server cannot be reached, the dialog also offers **Retry**, which sends the
+same request again.
+
 A short dump reaches the browser the same way — the application server's own
 500 page comes back instead of the handler's body, and the overlay strips it
 down to the message it carries. So `ASSERT 1 = 2` and
-`RAISE EXCEPTION NEW cx_sy_itab_line_not_found( )` look nearly identical from
+`RAISE EXCEPTION TYPE cx_sy_itab_line_not_found` look nearly identical from
 the front, and differ only in how much detail arrives.
 
 ```abap
 METHOD z2ui5_if_app~main.
 
     " uncaught: the roundtrip ends in a 500 and the overlay
-    RAISE EXCEPTION NEW cx_sy_itab_line_not_found( ).
+    RAISE EXCEPTION TYPE cx_sy_itab_line_not_found.
 
 ENDMETHOD.
 ```
@@ -111,13 +118,13 @@ out of it — see [Message](/cookbook/translation_messages/message#sy-bapiret-cx
 which does the same for `sy` and for a BAPI return table. The app stays on
 screen and the user can carry on.
 
-Catch these two even when you cannot do anything about them:
+Catch these two even when you cannot do anything about them, because uncaught
+each one ends the app:
 
 - **anything inside a loop over user data**, so one bad row does not cost the
   other ninety-nine;
-- **anything you are about to write into the view**, since a failure between
-  building the view and displaying it leaves the user on the previous screen
-  with no explanation.
+- **anything you compute for the view**, so one value that does not convert
+  does not cost the whole screen.
 
 ## When It Is Not an Exception at All
 

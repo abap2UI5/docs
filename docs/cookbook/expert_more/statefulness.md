@@ -21,18 +21,20 @@ For the few cases that need a sticky backend session — GUI-style locking, heav
 | **Process** | A free work process picks it up, reads the app instance back from its app draft, runs the app class |
 | **Response** | View, model and a NEW id are returned; the app state is written to a new app draft under that id and the work process is released |
 
-No work process is pinned, no enqueue is held, no `SET/GET` parameters survive. This is the recommended mode for productive apps.
+No session is kept, no enqueue is held, no `SET/GET` parameters survive. This is the recommended mode for productive apps.
 
 App drafts do not pile up. On every save the framework deletes the older drafts of the same app and keeps the newest two, the user exit field `draft_keep_per_chain` ([User Exits](/advanced/extensibility/user_exits)); the drafts that Back, a popup, an [app state](/cookbook/event_navigation/navigation/app_state) link or a route restore still need are never deleted this way. A [timer](/cookbook/browser_interaction/timer) tick that changes nothing writes no draft.
 
 ## Stateful Sessions
-On private cloud and on-premise systems, a running app can switch to stateful mode. The same work process then handles every following roundtrip of *this* user, and ABAP globals, locks, and open RFC connections survive between events:
+On private cloud and on-premise systems, a running app can switch to stateful mode. Every following roundtrip of *this* user then lands in the same ABAP session, and ABAP globals, locks, and open RFC connections survive between events:
 
 ```abap
 IF client->check_on_navigated( ).
   client->set_session_stateful( ).
 ENDIF.
 ```
+
+In ABAP Cloud the call compiles and does nothing: the app stays stateless.
 
 Release it explicitly on exit:
 
@@ -51,12 +53,13 @@ For everything else — especially anything user-facing on a busy system — sta
 
 ## Trade-offs
 ::: warning
-A stateful session **pins one work process per active user** for the lifetime of the app. On a system with a handful of dialog work processes, a few dozen idle stateful sessions starve everyone else. Use it sparingly, on internal low-traffic apps. Pair every `set_session_stateful( )` with a `set_session_stateful( abap_false )` on every exit path: otherwise a leaked enqueue or a pinned work process blocks other users until the session times out.
+A stateful session **keeps one ABAP session open per active user** for the lifetime of the app: its memory, its locks and its place on one application server, also while the user does nothing. The work process is free between two roundtrips. Use it sparingly, on internal low-traffic apps. Pair every `set_session_stateful( )` with a `set_session_stateful( abap_false )` on every exit path: otherwise a leaked enqueue blocks other users until the session times out.
 :::
 
 Rules:
 
 - **Release on exit.** Call `set_session_stateful( abap_false )` in the back, cancel and save handlers, not only on the happy path.
+- **A timeout loses the state.** A stateful app writes no app draft per roundtrip. When its session has timed out, the next click answers *Session expired*, and everything since the last app draft is gone.
 - **One state per roundtrip.** Two calls in one roundtrip cancel out: the state at the end of the roundtrip is what the server gets.
 - **One session for the app stack.** The session is the user's, not one app's: an app reached with `nav_app_call( )` runs in it as well, until one of them switches it off.
 - **Navigation commits.** The framework still writes the app draft of a stateful app on every `nav_app_call( )` and `nav_app_leave( )`, on a roundtrip that calls `app_state_get_href( )`, and whenever the URL carries the app ([hash routing](/cookbook/event_navigation/navigation/hash), [app state](/cookbook/event_navigation/navigation/app_state)). That write is a `COMMIT WORK`, so a logical unit of work the app keeps open across roundtrips does not survive those paths.

@@ -191,7 +191,7 @@ first three items.
 
 ### popups
 
-[abap2UI5-addons/popups](https://github.com/abap2UI5-addons/popups)
+[abap2UI5-addons/popups](https://github.com/abap2UI5-addons/legacy-popups)
 
 - Every popup implements `z2ui5_if_popup_result`: read the result the same
   way for each popup with `check_confirmed( )`, `value( )` and
@@ -211,7 +211,7 @@ first three items.
 
 ### layout-management
 
-[abap2UI5-addons/layout-management](https://github.com/abap2UI5-addons/layout-management)
+[abap2UI5-addons/layout-management](https://github.com/abap2UI5-addons/legacy-layout-management)
 
 - **Breaking:** `xml_build_table( )` and `xml_build_simple_form( )` of
   `z2ui5_cl_layo_xml_builder` take and write into a node of
@@ -230,7 +230,7 @@ first three items.
 
 ### table-maintenance
 
-[abap2UI5-addons/table-maintenance](https://github.com/abap2UI5-addons/table-maintenance)
+[abap2UI5-addons/table-maintenance](https://github.com/abap2UI5-addons/legacy-table-maintenance)
 
 - A factory, `z2ui5_cl_tm_001=>factory( )`, with a read-only mode and a key
   of its own for the saved column layouts.

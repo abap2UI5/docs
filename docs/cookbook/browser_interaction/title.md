@@ -10,8 +10,9 @@ description: Set the title of the browser tab and of the Fiori Launchpad shell w
 Set the text the browser shows in the tab and window title bar, and the launchpad shell in its own.
 
 The page abap2UI5 generates always carries `<title>abap2UI5</title>`, which
-the tab shows while UI5 boots. From the first roundtrip on it shows what the
-app last set.
+the tab shows until an app sets another. A title stays until the next
+`set_title`, also across a navigation to another app, so set it in the
+`check_on_navigated( )` branch of every app that has one.
 
 ## Standalone
 
@@ -71,9 +72,13 @@ Outside the launchpad it does nothing, silently.
 The icon in the browser tab is set the same way, with `set_favicon` and the URL of the image as the first argument — an ICF path on the system, or a `data:` URL:
 
 ```abap
+DATA(lv_icon) = `data:image/svg+xml,` &&
+                `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>` &&
+                `<circle cx='8' cy='8' r='7' fill='%23f60'/></svg>`.
+
 client->follow_up_action(
     val   = client->cs_event-set_favicon
-    t_arg = VALUE #( ( `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23f60'/></svg>` ) ) ).
+    t_arg = VALUE #( ( lv_icon ) ) ).
 ```
 
 The frontend reuses the `<link rel="icon">` the page already has and appends no second one. A URL with a scheme other than `http`, `https`, `data` or `blob` is refused and logged. An image on another host passes that check, and the browser then blocks it unless the host is in `img-src` of the [Content Security Policy](/configuration/security#default-csp).

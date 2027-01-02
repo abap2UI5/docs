@@ -14,14 +14,15 @@ the selection logic stays the same.
 The worked example is `Z2UI5_CL_SMPS_APP_031` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
 `13`). It reports on the travels of the business object `Z2UI5_R_SMPS_TRV`
-and exports with the XCO XLSX library. To install it, see
+and exports with the XCO XLSX library (ABAP Cloud, or on-premise 2023 and
+later). To install it, see
 [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Shape of the App
 
 | Part | What it is |
 |---|---|
-| **Selection** | A `SimpleForm`: agency, customer, a window for the begin date, a row limit. Enter in a field searches |
+| **Selection** | A `SimpleForm`: agency, customer, a window for the begin date, a row limit. Enter in agency or customer searches, as the Search button does |
 | **Result** | A table, with the number of rows and the total per currency in its toolbar |
 | **Export** | A button that writes the rows on the screen into an `.xlsx` file and downloads it |
 
@@ -36,6 +37,7 @@ and an empty range selects everything - the behavior of a selection screen,
 without one `IF` per field in the `WHERE`:
 
 ```abap
+TYPES ty_r_agency TYPE RANGE OF z2ui5_t_smps_trv-agency_id.
 DATA(t_agency) = VALUE ty_r_agency( ).
 IF s_selection-agency_id IS NOT INITIAL.
   t_agency = VALUE #( ( sign = `I` option = `EQ` low = s_selection-agency_id ) ).
@@ -69,7 +71,8 @@ SELECT FROM z2ui5_r_smps_trv
 
 The row limit is part of the selection, as on a selection screen. When the
 result reaches it, say so in the toolbar ("the first 200 - narrow the
-selection").
+selection"). `UP TO 0 ROWS` means no limit at all, so replace an empty or
+negative value with a default before the `SELECT`.
 
 ## Step 3: Show the Result
 
@@ -78,6 +81,13 @@ The table's row type holds strings formatted for the screen: keys with
 typed result of the `SELECT`, not from those strings, and once per currency:
 
 ```abap
+TYPES:
+  BEGIN OF ty_s_total,
+    currency TYPE z2ui5_t_smps_trv-currency_code,
+    amount   TYPE z2ui5_t_smps_trv-total_price,
+  END OF ty_s_total.
+DATA t_total TYPE SORTED TABLE OF ty_s_total WITH UNIQUE KEY currency.
+
 LOOP AT t_result INTO DATA(result).
   DATA(total) = VALUE ty_s_total( currency = result-currencycode amount = result-totalprice ).
   COLLECT total INTO t_total.
@@ -91,6 +101,8 @@ The export writes the rows that are on the screen, not the result of a second
 changed the data in between:
 
 ```abap
+" the first row carries the column headers
+DATA(t_cells) = VALUE z2ui5_cl_smps_xlsx=>ty_t_row( ( a = `Travel` b = `Customer` ... f = `Status` ) ).
 LOOP AT t_travels INTO DATA(travel).
   APPEND VALUE #( a = travel-travel_id
                   b = travel-customer_id
@@ -106,11 +118,9 @@ client->follow_up_action(
                      ( |travels_{ cl_abap_context_info=>get_system_date( ) }.xlsx| ) ) ).
 ```
 
-The first row carries the column headers. The date in the file name tells
-two exports of the same report apart.
-
 `z2ui5_cl_smps_xlsx` is a small helper of the samples around the XCO XLSX
-library; [Spreadsheet](/cookbook/device_capabilities/spreadsheet) shows the
+library, for six string columns, A to F; copy it and extend the row type for
+more. [Spreadsheet](/cookbook/device_capabilities/spreadsheet) shows the
 same export with the on-premise APIs and with abap2xlsx.
 
 ## Variants
@@ -129,7 +139,7 @@ same export with the on-premise APIs and with abap2xlsx.
   the classic FilterBar, `Z2UI5_CL_SMPS_APP_493`.
 - **Large results.** For tens of thousands of rows, use paging or an
   aggregation in the `SELECT`, not a longer table - see
-  [Size Limit](/cookbook/model/size_limit).
+  [More than 100 Rows](/cookbook/model/size_limit).
 
 ## Related
 

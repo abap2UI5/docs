@@ -4,11 +4,10 @@ description: How to contribute to abap2UI5 - code, samples and documentation, tu
 ---
 # Contribution
 
-abap2UI5 is an open-source project built by the ABAP community, often in free
-time or alongside other projects. All kinds of contributions are welcome.
+abap2UI5 is built by the ABAP community. All kinds of contributions are
+welcome.
 
 ## How You Can Contribute
-Ways to contribute:
 - Improve the framework itself — a fix, a frontend action, a test. A UI5
   control or property needs no addition: the view builder writes any of them
   as it is, and the legacy builder with a method per control is frozen
@@ -42,9 +41,6 @@ answer permanent, in one of three places:
 - a paragraph on the page that should have answered it
 - a check that makes the mistake impossible to merge, when a script can
   decide it
-
-The project works the same way: every defect found by hand becomes a rule, a
-reference example or a check, so nobody has to discover it twice.
 
 ## Need Help?
 For problems or questions, open an [issue](https://github.com/abap2UI5/abap2UI5/issues).

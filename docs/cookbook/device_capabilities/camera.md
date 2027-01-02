@@ -6,7 +6,7 @@ description: Take a photo with the device camera through the CameraPicture contr
 ---
 # Camera
 
-The custom control `z2ui5:CameraPicture` takes a photo with the device camera and returns it as a base64-encoded string.
+The custom control `z2ui5:CameraPicture` takes a photo with the device camera and writes it into a bound attribute as a base64 data URL.
 
 ```abap
 CLASS zcl_sample_camera DEFINITION PUBLIC.
@@ -52,7 +52,9 @@ CLASS zcl_sample_camera IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The control renders a button; pressing it opens a dialog with the live camera stream and a *Capture* button. The capture writes the full-resolution JPEG into `value` as a `data:image/jpeg;base64,…` URL and a 300 px wide preview into `thumbnail`, then fires `OnPhoto`. Bind `thumbnail` to an `Image` and leave the full picture out of the view: it travels in the model either way, and a phone photo is a few megabytes of base64.
+The control renders a button; pressing it opens a dialog with the live camera stream and a *Capture* button. The capture writes the JPEG into `value` as a `data:image/jpeg;base64,…` URL and a 300 px wide preview into `thumbnail`, then fires `OnPhoto`. Show the `thumbnail`, not the full picture.
+
+To get the binary picture, decode `value` as described for an [uploaded file](/cookbook/device_capabilities/upload_download#upload).
 
 ## Properties and Events
 
@@ -61,9 +63,9 @@ The control renders a button; pressing it opens a dialog with the live camera st
 | `value` | the captured photo, a base64 JPEG data URL (quality 0.85) |
 | `thumbnail` | a 300 px wide JPEG of the same picture for previews |
 | `width`, `height` | the size of the trigger button; a bare number is read as pixels, empty leaves it auto-sized |
-| `autoplay` | start the camera stream as soon as the dialog opens; default `true` |
-| `facingMode` | which camera a phone opens: `user` for the front, `environment` for the back camera. Set, it is requested as an exact constraint, so a device without that camera fails to open |
-| `deviceId` | one specific camera, by the id the browser assigns it — what the `CameraSelector` below hands over |
+| `autoplay` | play the live picture in the dialog; default `true`. The camera is opened either way |
+| `facingMode` | which camera a phone opens: `user` for the front, `environment` for the back camera. A device without that camera, such as most laptops for `environment`, shows an error instead of another camera |
+| `deviceId` | the preferred camera, by the id the browser assigns it — what the `CameraSelector` below hands over. When it is not there, the browser picks another one |
 
 | Event | |
 |---|---|
@@ -85,7 +87,7 @@ A failure — no HTTPS, a denied permission, a camera another app holds — is s
     )->a( n = `OnPhoto`     v = client->_event( `CAPTURE` ) )
 ```
 
-Before the page has the camera permission, a browser lists the cameras without ids or labels. The list is read again every time the dropdown opens and whenever the browser reports a device change; after the first photo the names are there.
+The list stays empty until the user has granted the camera permission, which the first opening of the `CameraPicture` dialog asks for. It is read again every time the dropdown opens and whenever the browser reports a device change.
 
 ::: tip **Browser Restrictions**
 Most browsers need HTTPS for camera access and display a permission prompt.

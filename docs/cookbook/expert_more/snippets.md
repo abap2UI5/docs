@@ -53,7 +53,7 @@ ENDCLASS.
 
 ## Selection Screen
 
-An input form: fields bound with `_bind` and a button that triggers backend logic.
+An input form: fields bound with `_bind` and a button that triggers backend logic. `valueFormat` makes the `DatePicker` hand over `20260131` instead of a text in the user's locale.
 
 ```abap
 CLASS zcl_sample_selection DEFINITION PUBLIC.
@@ -97,7 +97,8 @@ CLASS zcl_sample_selection IMPLEMENTATION.
                           )->tag( `Label`
                               )->a( n = `text` v = `Flight Date`
                           )->tag( `DatePicker`
-                              )->a( n = `value` v = client->_bind( fldate )
+                              )->a( n = `value`       v = client->_bind( fldate )
+                              )->a( n = `valueFormat` v = `yyyyMMdd`
 
                       )->end(
                   )->end(

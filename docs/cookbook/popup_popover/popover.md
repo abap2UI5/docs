@@ -11,8 +11,9 @@ description: Popovers in abap2UI5 - client->popover_display( ) anchors a sap.m.P
 ---
 # Popover
 
-To show a popover, call `client->popover_display` and pass the ID of the control
-the popover should attach to:
+To show a popover, call `client->popover_display( )` and pass the id of the
+control it opens next to:
+
 ```abap
 CLASS zcl_sample_popover DEFINITION PUBLIC.
 
@@ -70,18 +71,20 @@ CLASS zcl_sample_popover IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Like popups, a popover picks up changed ABAP values on its own: the framework
-compares the model before and after `main( )` and pushes the difference into the
-open popover, without re-rendering its XML. A handler that only changes data has
-nothing else to call.
-
-`by_id` is the id of the control the popover opens next to (`openBy` of
-`sap.m.Popover`). It is usually the button whose press this roundtrip handles.
-The close button needs no roundtrip: `client->follow_up_action( )` with
-`cs_event-popover_close` closes the popover in the browser. A handler that has
-backend work to do first closes it with `popover_destroy( )`. Only one popover
-is open at a time, and a new `view_display( )` closes it with the screen, as for
-a popup.
+- **Anchor.** `by_id` is usually the button whose press this roundtrip handles.
+  If no control has that id, the popover does not open, and only the browser
+  console says so.
+- **Anchor in a table row.** UI5 generates the id per row, so send it with the
+  event: ``client->_event( val = `POPOVER_OPEN` arg = `${$source>/id}` )``. The
+  handler then passes `by_id = client->get_event_arg( )`.
+- **Closing.** `cs_event-popover_close` closes the popover in the browser,
+  without a roundtrip. A handler that has backend work to do first closes it
+  with `popover_destroy( )`. A click outside closes it too, and `main` does
+  not run.
+- **One at a time.** A second `popover_display( )` replaces the first, and a new
+  `view_display( )` closes it with the screen.
+- **Changed data.** A changed bound attribute appears in the open popover by
+  itself, as in a [popup](/cookbook/popup_popover/popup).
 
 ## Placement
 
@@ -100,6 +103,24 @@ value of `sap.m.PlacementType`:
 The default is `Right`. Sample `Z2UI5_CL_SMP_APP_026` lets the user pick one:
 the choice is bound to a `SegmentedButton`, and each `popover_display( )`
 builds the popover with it.
+
+## A Menu on a Button
+
+A `MenuButton` opens its menu by itself. It needs no `popover_display( )`, and
+each entry raises its own event:
+
+```abap
+)->ele( `MenuButton`
+    )->a( n = `text` v = `Actions`
+    )->ele( `menu`
+        )->ele( `Menu`
+            )->tag( `MenuItem`
+                )->a( n = `text`  v = `Copy`
+                )->a( n = `press` v = client->_event( `COPY` )
+            )->tag( `MenuItem`
+                )->a( n = `text`  v = `Delete`
+                )->a( n = `press` v = client->_event( `DELETE` ) )
+```
 
 ## Without a Roundtrip: `toggleBy`
 

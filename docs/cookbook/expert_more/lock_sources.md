@@ -9,6 +9,14 @@ users from overwriting each other, each with a short snippet. This page holds
 the complete class for the first six. Every class works on the sales order
 header table `VBAK` and its enqueue object `EVVBAKE`.
 
+- **Order number.** `vbeln` is a fixed value, `0000004711`. Set it to an order
+  of your system.
+- **Write.** The `UPDATE vbak` is commented out, so *Save* changes nothing. Put
+  your own write there.
+- **Caller.** Classes 5 and 6 end with `nav_app_leave( )` and expect an app that
+  opened them with `nav_app_call( )`. Started directly with `?app_start=`, they
+  keep the screen after *Save*, without the lock.
+
 ## 1. No Locking {#lock-1}
 
 The class `ZCL_SAMPLE_LOCK_1`, explained under [1. No Locking](/cookbook/expert_more/lock#_1-no-locking).
@@ -608,7 +616,7 @@ The class `ZCL_SAMPLE_LOCK_5`, explained under [5. Stateful Session](/cookbook/e
 *   - Internal back-office apps with few concurrent users
 *   - You want users to immediately see "locked by X" when opening
 *
-* Cost: each active user pins a work process. Do NOT use this for
+* Cost: each active user keeps an ABAP session open. Do NOT use this for
 * high-traffic apps.
 
 CLASS zcl_sample_lock_5 DEFINITION PUBLIC.

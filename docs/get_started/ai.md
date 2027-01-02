@@ -26,7 +26,9 @@ the request to the model.
 ### In Your Assistant
 
 One install gives the assistant the current API, the samples and a way to
-check its own work:
+check its own work. Its tools need Node.js 22 or later on your machine. Type
+the Claude Code lines into the Claude Code chat, the other commands into a
+terminal:
 
 ::: code-group
 
@@ -56,8 +58,12 @@ Build an abap2UI5 app: a table of flights with a search field.
 ```
 
 To see that the install worked, ask *"which abap2UI5 tools do you have?"*. The
-assistant lists tools such as `examples`, `app_guide` and `validate_view`. The
-last command installs the skills alone, without those tools.
+assistant lists tools such as `examples`, `app_guide` and `validate_view`.
+
+The last command installs the skills alone. For the tools,
+[register the MCP server](/advanced/mcp_server#registering-it-with-your-client)
+as well.
+
 [AI Setup: The Recommended Path](/advanced/ai_path) has the next steps: the
 checks on every change, and a screenshot of the running app.
 
@@ -103,13 +109,14 @@ Complete prompts for whole apps are on
 
 Each way yields one class. Paste it into the
 [playground](https://abap2ui5.github.io/browser-playground/) to see it run in
-the browser, or create it in your system like any other class and start it
-with `?app_start=<class>`.
+the browser. Or create it in a system that has
+[abap2UI5 installed](/configuration/installation), activate it and open
+`https://<host>:<port>/sap/bc/z2ui5?app_start=<class>`.
 
 ## The Tools
 
 Every tool is optional and works without the others. Only the last two need
-an SAP system, and the VS Code extension needs one for its preview.
+an SAP system.
 
 | Tool | What it does | Take it when |
 | --- | --- | --- |
@@ -121,7 +128,7 @@ an SAP system, and the VS Code extension needs one for its preview.
 | [MCP server](/advanced/mcp_server) | tools the assistant calls by itself: search the samples, check a view, run the app and look at a screenshot | an assistant writes the code; the plugins and the VS Code extension bring it along |
 | [Linter](/advanced/linter) | reads the view your ABAP builds and reports what UI5 does not have | on every change: you, the assistant and CI |
 | [App template](/advanced/working_off_stack) | a repository with the checks, an `AGENTS.md` and the skills already in place | you start a project |
-| [VS Code extension](/advanced/vscode) | lints while you type, starts an app on your system with one key and registers the MCP server for every assistant in the window | you work in VS Code |
+| [VS Code extension](/advanced/vscode) | lints while you type, starts an app with one key, on your system or locally without one, and registers the MCP server for every assistant in the window | you work in VS Code |
 | [Headless frontend](/advanced/tooling#_6-headless-frontend-a-user-session-as-an-abap-unit-test) | runs a whole user session as an ABAP Unit test | you test an app without a browser |
 | [Agent add-on](/advanced/agents#in-production-the-agent-add-on) | an MCP endpoint in the SAP system | agents should operate finished apps for your users |
 

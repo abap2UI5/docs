@@ -20,15 +20,15 @@ The `sap-language` URL parameter overrides it per start.
 
 The **UI5 frontend** keeps a locale of its own for date and number
 formatting, the calendar and the built-in control texts (*Search*, *Cancel*,
-the month names). It is derived from the browser and fixed with
-`sap-ui-language` or the bootstrap attribute `data-sap-ui-language`.
+the month names). Without a setting it follows `sap-language` in the URL, else
+the browser. Fix it with the URL parameter `sap-ui-language` or the bootstrap
+attribute `data-sap-ui-language`.
 
-The two agree in practice. When they must not be left to the browser,
-[Logon Language](/configuration/setup/logon_language) is where both are set.
+[Logon Language](/configuration/setup/logon_language) shows how to set both.
 
 ## Text Element
-ABAP text elements translate a text without code changes. Like every message,
-the box is shown from an event branch of `main`:
+Write the text as a literal with the id of a text symbol of the class, and
+translate the symbol with the standard tools:
 ```abap
 DATA(lv_msg_translated) = 'this is a translatable message in english'(001).
 client->message_box_display( lv_msg_translated ).
@@ -64,9 +64,8 @@ is, the class does not compile on a system (*not type-compatible with formal
 parameter*), although the checks without a system pass. Inside a string
 template, or assigned to a `string` variable first, it converts.
 
-The view is built per roundtrip, so a user who logs on in another language
-gets the view in that language without a second artifact anywhere.
-`Z2UI5_CL_SMP_APP_519` is a whole page written this way.
+The texts are read when the view is built, so each user gets the view in their
+logon language. `Z2UI5_CL_SMP_APP_519` is a whole page written this way.
 
 ## Numbers and Dates
 

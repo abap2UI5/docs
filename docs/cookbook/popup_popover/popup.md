@@ -74,18 +74,20 @@ a piece of XML that is not a whole view, and it is shown with
   ENDMETHOD.
 ```
 
-`client->popup_display( xml )` opens the popup and `client->popup_destroy( )`
-closes it. A button that only closes the popup needs no roundtrip: with
-`client->follow_up_action( val = client->cs_event-popup_close )` as its
-`press`, the browser closes it. Changed data needs neither: when a bound
-attribute changes while the popup is open, the framework sends the new value
-into the open popup with the response.
+`client->popup_display( )` opens the popup and `client->popup_destroy( )`
+closes it. The view behind it stays as it is.
 
-The view behind the popup stays as it is: opening and closing a popup sends
-no new main view.
-
-A popup binds data like a view: `_bind( )` works inside it, and what the user
-typed is in the attribute on the next roundtrip.
+- **Closing without a roundtrip.** With
+  `client->follow_up_action( val = client->cs_event-popup_close )` as the
+  `press` of a button, the browser closes the popup by itself.
+- **Escape** closes the popup in the browser as well, and `main` does not run.
+  An app that has to know binds the dialog's `afterClose` to an event. It
+  fires when the user closes the dialog, not when the app does.
+- **Input.** `_bind( )` works as in a view. What the user typed reaches the
+  attribute with the next event fired **inside the popup**. A popup closed
+  with `popup_close` or Escape drops it.
+- **Changed data.** When a handler changes a bound attribute while the popup
+  is open, the new value appears in it. No call is needed.
 
 ## Just a Question? Use a Message Box
 
@@ -98,16 +100,13 @@ fields or a table.
 
 ## A Reusable Popup as Its Own Class {#separated-app}
 
-A plain confirmation is no reason for a class: that is the message box above.
-The example here asks a question only because it is the shortest popup that
-hands an answer back.
-
 A popup that several apps need goes into a class of its own, an ordinary
 `z2ui5_if_app`. The caller starts it with
 [navigation](/cookbook/event_navigation/navigation/inner_app), like any other
 app. It differs from a normal app in two points: it calls `popup_display( )`
-instead of `view_display( )`, and it ends with `nav_app_leave( )`, which hands
-control back to the caller:
+instead of `view_display( )`, and it ends with `nav_app_leave( )`, which
+closes the popup and hands control back to the caller. (The example asks a
+plain question only to be short. For that, use the message box above.)
 
 ![The caller sets the question and calls the popup class, the popup displays and leaves, the caller runs again and reads the answer from the popup instance](/cookbook/popup_popover/popup-return.svg)
 
@@ -139,7 +138,8 @@ CLASS zcl_sample_confirm IMPLEMENTATION.
               )->a( n = `xmlns:core` v = `sap.ui.core`
 
               )->ele( `Dialog`
-                  )->a( n = `title` v = `Please confirm`
+                  )->a( n = `title`      v = `Please confirm`
+                  )->a( n = `afterClose` v = client->_event( `CANCEL` )
 
                   )->tag( `Text`
                       )->a( n = `text` v = client->_bind( mv_question )
@@ -171,6 +171,10 @@ CLASS zcl_sample_confirm IMPLEMENTATION.
 ENDCLASS.
 ```
 
+`afterClose` covers Escape. Without it, Escape closes the dialog in the browser
+only: the popup app stays the running app, and the buttons of the caller
+behind it do nothing.
+
 The caller sets the question, hands the instance to `nav_app_call( )`, and
 reads the answer back off the same instance when control returns:
 
@@ -191,13 +195,13 @@ ELSEIF client->check_on_navigated( ).
 ENDIF.
 ```
 
-Three things carry the pattern. The popup keeps its answer in an
-**attribute** of its own instance. `check_on_nav_back( )` is true on the one
-roundtrip on which the caller gets the screen back from an app it called, and
-on no other: not on the first start, and not on a restore. And on that
-roundtrip `get_app_prev( )` is the popup instance. No view binds the answer,
-so the attribute stays protected and the caller reads it through
-`confirmed( )`.
+- The popup keeps its answer in an **attribute** of its own instance. No view
+  binds it, so it stays protected and the caller reads it through
+  `confirmed( )`.
+- `check_on_nav_back( )` (from 1.151.0 on) is true only on the roundtrip on
+  which the caller gets the screen back from an app it called, not on the
+  first start and not on a restore.
+- On that roundtrip `get_app_prev( )` is the popup instance.
 
 A caller that opens the same popup for several purposes, or several popups,
 names the purpose in the call and reads it back on the return, so no cast
@@ -240,9 +244,6 @@ view and would otherwise float over a page they no longer belong to. A
 handler that sends a new main view and wants the popup to stay calls
 `popup_display( )` again in the same roundtrip. The frontend then builds the
 main view first and the popup after it.
-
-Most popups need none of this. A handler inside a popup changes data and
-returns, and the popup stays open with the new values in it.
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

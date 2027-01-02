@@ -11,7 +11,7 @@ Value help (the ABAP **F4** input help) lets users pick a value from a list inst
 
 ## Suggestions on the Input
 
-Type-ahead from a bound list: no popup, no roundtrip after the initial render. Bind the `suggestionItems` aggregation to an internal table and pick the columns in its item template:
+Type-ahead from a bound list, without a popup and without a roundtrip per keystroke. Bind the `suggestionItems` aggregation to an internal table and pick the columns in its item template:
 
 ```abap
 " PUBLIC SECTION of the app class - _bind( ) reaches public attributes only
@@ -19,7 +19,7 @@ TYPES: BEGIN OF ty_country,
          code TYPE c LENGTH 3,
          name TYPE string,
        END OF ty_country.
-DATA mt_countries TYPE STANDARD TABLE OF ty_country.
+DATA mt_countries TYPE STANDARD TABLE OF ty_country WITH EMPTY KEY.
 DATA mv_country   TYPE string.
 
 " in main( )
@@ -116,7 +116,14 @@ CLASS zcl_sample_f4 IMPLEMENTATION.
                               )->a( n = `title`       v = `{CARRNAME}`
                               )->a( n = `description` v = `{CARRID}`
                               )->a( n = `type`        v = `Active`
-                              )->a( n = `press`       v = client->_event( val = `PICK` arg = `${CARRID}` ) ).
+                              )->a( n = `press`       v = client->_event( val = `PICK` arg = `${CARRID}` )
+                      )->end(
+                  )->end(
+
+                  )->ele( `endButton`
+                      )->tag( `Button`
+                          )->a( n = `text`  v = `Cancel`
+                          )->a( n = `press` v = client->follow_up_action( client->cs_event-popup_close ) ).
 
       client->popup_display( popup->stringify( ) ).
     ELSEIF client->check_on_event( `PICK` ).
@@ -130,7 +137,8 @@ ENDCLASS.
 
 The chosen key travels in the event argument, so nothing is looked up again on
 the way back. `type="Active"` makes a `StandardListItem` pressable — without it
-the `press` event never fires.
+the `press` event never fires. The *Cancel* button closes the popup in the
+browser, without a roundtrip.
 
 ## Several Values: `MultiInput`
 
@@ -177,7 +185,7 @@ ELSEIF client->check_on_event( `F4` ).
 ENDIF.
 ```
 
-`factory( )` takes a table and a field name instead and opens the search help of that field. The popup is for Standard ABAP: DDIC search helps are not released in ABAP Cloud. Install the toolkit like any other [add-on](/resources/addons). The [generic search help builder](https://github.com/axelmohnen/a2UI5-generic_search_hlp) is a community project for the same task.
+`factory( )` takes a table and a field name instead and opens the search help of that field; its mandatory `i_value` is not used, pass it empty. The popup reads at most 50 rows: set its attribute `mv_rows` before the `nav_app_call( )` to change that (`0` reads all). The popup is for Standard ABAP: DDIC search helps are not released in ABAP Cloud. Install the toolkit like any other [add-on](/resources/addons). The [generic search help builder](https://github.com/axelmohnen/a2UI5-generic_search_hlp) is a community project for the same task.
 
 ## Custom Dialog
 

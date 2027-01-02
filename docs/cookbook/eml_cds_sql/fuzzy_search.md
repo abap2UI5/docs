@@ -80,7 +80,7 @@ CLASS zcl_sample_fuzzy DEFINITION PUBLIC.
         ort01 TYPE kna1-ort01,
       END OF ty_customer.
     DATA mt_customers TYPE STANDARD TABLE OF ty_customer WITH EMPTY KEY.
-    DATA mv_search    TYPE string.
+    DATA mv_search    TYPE c LENGTH 100.   " like P_SEARCH
 
   PROTECTED SECTION.
     DATA client TYPE REF TO z2ui5_if_client.
@@ -203,5 +203,5 @@ ENDCLASS.
 The threshold is fixed in the table function above; to let the app choose it, add a second parameter and pass it to `fuzzy( )`.
 
 ::: tip
-For the full set of options — `textsearch`, `similarcalculationmode`, `spellcheck` — see the [SAP HANA fuzzy search guide](https://help.sap.com/docs/SAP_HANA_PLATFORM/691cb949c1034198800afde3e5be6570/ee08fb15621c4cb98ce8acaef8b3a48d.html).
+For the full set of options — `textsearch`, `similarcalculationmode`, `spellcheck` — see the [SAP HANA fuzzy search guide](https://help.sap.com/docs/SAP_HANA_PLATFORM/691cb949c1034198800afde3e5be6570/ce619608bb5710148a42ebb92208b5cd.html).
 :::

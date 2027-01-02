@@ -1,6 +1,6 @@
 ---
 outline: [2, 4]
-description: The Z2UI5_ prefix and the naming scheme of every object abap2UI5 and its add-ons install, and the package layout. How the build-rename workflow installs the framework a second time under a prefix or registered namespace of your own. The 7.02 and ABAP Cloud variants the same run builds, the /Z2UI5/ branches built on every push, and two installations in one launchpad.
+description: The Z2UI5_ prefix and the package layout of abap2UI5, and how the build-rename workflow installs the framework a second time under your own prefix or namespace.
 ---
 # Namespaces, Renaming
 
@@ -84,8 +84,8 @@ only as a failed module request in the browser console: when a custom control
 does not render, check that letter first.
 :::
 
-Only the public API is a contract. Every other segment may be restructured in
-any release.
+Only the public API - the objects of `src/02` below - is a contract.
+Everything else may be restructured in any release.
 
 ::: tip Enforced, not just documented
 The framework's CI check `.github/scripts/object-naming-gate.mjs`
@@ -149,6 +149,10 @@ of one renamed installation and an app of another one, of a different
 version, each run on its own frontend there. The generated frontend is tested
 for that; two installations in one launchpad session on a system are not yet.
 
+An installation renamed before 1.153.0 still has the component and the
+semantic object `z2ui5`. The upgrade gives it the new ones, so change the
+[target mappings](/configuration/launchpad) of its tiles with it.
+
 ### Your Own Objects
 The framework's naming does not apply to your apps. An app is a class in your
 own namespace that implements `z2ui5_if_app`:
@@ -164,9 +168,9 @@ ENDCLASS.
 ```
 
 The names of the released API — `z2ui5_if_app`, `z2ui5_if_client`,
-`z2ui5_cl_ui5_view_builder` — are the only places the framework's namespace
-reaches into your code, and the part that changes when you rename the
-installation your app runs on.
+`z2ui5_cl_ui5_view_builder` — are the only places the framework's ABAP
+namespace reaches into your code, and the part that changes when you rename
+the installation your app runs on.
 
 ## Renaming
 
@@ -175,8 +179,7 @@ Reasons to install abap2UI5 under a different prefix:
 - Release-specific naming, e.g., `z2411`, `z2502`
 - One installation per app, e.g., `z2ui5app1`, `z2ui5app2`
 
-The rename uses the abaplint renaming feature and supports namespaces up to
-10 characters, e.g., `zabap2ui5`.
+The name has at most 10 characters, e.g., `zabap2ui5`.
 
 ### Why Rename?
 Objects are global, so a system holds only **one** version of abap2UI5 and
@@ -200,17 +203,16 @@ output folder:
 "rename": {
   "output": "output",
   "patterns": [
-    { "type": "CLAS|INTF", "oldName": "z2ui5(.*)", "newName": "zmyns$1" }
+    { "type": "CLAS|INTF|TABL", "oldName": "z2ui5(.*)", "newName": "zmyns$1" }
   ]
 }
 ```
 
-The renamed copy is a complete, installable abapGit project under your own
-namespace: install it side by side with the original, pin it to a release, or
-ship it inside your product. The abap2UI5 CI runs this transformation on every
-pull request (`npm run rename`, in the workflow `abaplint.yaml`), so the
-codebase stays renameable. The workflow `build-rename.yaml` below is the one
-you start yourself.
+The ICF node and the BSP are object types this rename does not cover. The
+workflow `build-rename` below renames them as well, so its result is a complete
+installation: install it side by side with the original, or ship it inside your
+product. The abap2UI5 CI runs the same rename on every pull request, so the
+codebase stays renameable.
 
 ### Step-by-Step Guide
 The on-demand GitHub Action `build-rename` of the main repository renames all
@@ -220,23 +222,31 @@ ready-to-install branch:
 1. **Fork** the [abap2UI5 repository](https://github.com/abap2UI5/abap2UI5)
 2. **Run the Action** — in your fork, open the *Actions* tab (enable workflows
    when asked) and select the **build-rename** workflow. Start it with your new
-   namespace, e.g., `ZMYUI5`: a letter followed by letters, digits or
-   underscores, max. 10 characters. The inputs `with_702` and `with_cloud`
-   are on by default and also build the 7.02 and the ABAP Cloud variant;
-   switch off what you do not need
+   name, e.g., `ZMYUI5`: a letter followed by letters, digits or underscores,
+   max. 10 characters, without an underscore at the end (the workflow adds it).
+   A [registered namespace](#what-renaming-does-not-cover) such as `/CA2UI5/`
+   works too. The inputs `with_702` and `with_cloud` are on by default and also
+   build the 7.02 and the ABAP Cloud variant; switch off what you do not need
+3. **Pull** the branch that fits your system (table below) with abapGit, into a
+   package of its own. For ABAP Cloud see [below](#abap-cloud-and-7-02)
+4. **Activate** the ICF node in `SICF` (not on ABAP Cloud): `/sap/bc/zmyui5`
+   for `ZMYUI5`, `/sap/bc/ca2ui5/ui5` for `/CA2UI5/`. It serves the renamed
+   installation; `/sap/bc/z2ui5` stays with the original
+5. **Rename the references in your apps** that run on it: `z2ui5_if_app` becomes
+   `zmyui5_if_app`, and so on for every `z2ui5_` name. Leave `z2ui5.cc` and
+   `z2ui5/model/…` in the views as they are. In a project made from the
+   [app-template](/advanced/working_off_stack),
+   `node .github/scripts/rename.mjs --name ZMYUI5 --out build/renamed` writes
+   the renamed copy of `src/`; it moves your own `zcl_` objects under the new
+   name as well (`zmyui5_cl_my_app`)
 
-The workflow runs `abaplint --rename` with the checked-in configuration
-`.github/abaplint/rename.jsonc` and pushes up to three branches:
+The workflow pushes up to three branches:
 
 | Branch | For | Contents |
 |---|---|---|
 | `rename_<name>` (e.g., `rename_zmyui5`) | Standard ABAP from 7.50 | the complete renamed `src` tree with a matching `.abapgit.xml`. The ICF node, its handler and the BSP of `src/03` are renamed with the rest, so the branch is a whole installation |
 | `rename_<name>_702` | NetWeaver 7.02 to 7.4x | the same renamed tree, run through the downport that builds the branch `702` and linted with the 7.02 rules before it is pushed. No BSP, as on `702` ([Downporting](/advanced/downporting)) |
 | `rename_<name>_cloud` | ABAP Cloud | the tree of the branch `cloud`, renamed: the HTTP service, its inbound service and IAM app follow the name ([ABAP Cloud](#abap-cloud-and-7-02) below) |
-
-**Pull the one that fits your system with abapGit** for a parallel installation
-next to the original. For ABAP Cloud see [ABAP Cloud](#abap-cloud-and-7-02)
-below.
 
 **The namespace `/Z2UI5/` is built already.** abap2UI5 and its add-ons run
 the same rename with the registered namespace `/Z2UI5/` on every push to
@@ -264,15 +274,9 @@ repositories - [samples](https://github.com/abap2UI5/samples),
 `build-rename` workflow: start it in your fork of each with the name you gave
 abap2UI5, and its branch `rename_<name>` runs on that renamed installation.
 Their `/Z2UI5/` branches are built on every push, like the framework's.
-samples and samples-controls are renamed whole. That includes the sample that
-starts its sub-apps by class name: samples switches on the abaplint option
-that rewrites the names in string literals as well. samples-stack leaves its
-RAP, AMC/APC and MIME packages out, and each run lists them with the reason:
-the database tables of the RAP packages have 16 characters already, the most
-a table name may have, so a renamed name would not fit; the renamed app of
-the AMC/APC package does not find its renamed WebSocket handler; and abaplint
-cannot rename a MIME object into a registered namespace yet. The rest of
-samples-stack is in the branch, renamed.
+samples and samples-controls are renamed whole. samples-stack leaves out its
+RAP, AMC/APC and MIME packages, which cannot be renamed yet; the log of the run
+lists them with the reason.
 
 To upgrade an installation later, sync your fork with upstream and re-run the
 workflow with the same name. The branches are updated to the current state;
@@ -294,38 +298,43 @@ name), its inbound service `<NAME>_HTTP` (SCO2) and that one's IAM app
 | the SUSH of `Z2UI5` | Authorization default values of the HTTP service | its name is a hash the system derives from the service - it creates the SUSH with the renamed service |
 | `Z2UI5_IAM_EXT`, `Z2UI5_BC`, `Z2UI5_BC_0001` (`src/03/02`) | IAM app (SIA6), business catalog (SIA1) and its app assignment (SIA7) for the launchpad | they name that hash and the deployed Fiori app of the original, neither of which exists renamed |
 
-The renamed installation runs as an HTTP service without them. If business users
-reach it through a tile, deploy the folder `app` under a name of your own, with
-its data source pointing at the renamed HTTP service, create the IAM app and
-business catalog for it, and read
-[The Frontend Namespace](#the-frontend-namespace) about two installations in
-one launchpad first.
+The renamed installation runs as an HTTP service without them. For a tile,
+deploy the folder `app` of the branch `cloud`
+([S/4 Public Cloud](/configuration/s4_public_cloud#_4-deploy-the-ui5-app-optional))
+under a name of your own, and create the IAM app and business catalog for it.
+Two things in the folder `app` have to change first, because no branch carries
+it renamed:
+
+- the data source in `manifest.json`, which has to point at the renamed HTTP
+  service
+- the UI5 names `z2ui5`, `z2ui5.…`, `z2ui5/…` and `z2ui5-display` in the
+  quotes of its files, which become the
+  [UI5 namespace](#the-frontend-namespace) of the installation: the app waits
+  for the module `z2ui5/embed`, and the renamed service defines
+  `zmyui5/embed`
 
 ### What Renaming Does Not Cover
-abaplint rewrites object names and every reference the compiler can see: a
-`TYPE REF TO`, a static call, an `INTERFACES`. By default it leaves a string
-literal as it is. No production code of the framework names one of its own
-objects in a literal; a dynamic lookup takes the name from a typed reference
-instead. The check `.github/scripts/rename-literal-gate.mjs`
-(`npm run check:rename`) keeps it that way. It fails a pull request that adds
-such a literal, and the `build-rename` workflow runs it once more over the
-renamed tree. Two things stay outside the rename.
+**Names in string literals.** abaplint rewrites object names and every
+reference the compiler can see: a `TYPE REF TO`, a static call, an
+`INTERFACES`. By default it leaves a string literal as it is. The framework has
+no literal that names one of its own objects, and the check
+`npm run check:rename` keeps it that way. A dynamic call by class name in your
+own code is yours to adapt.
 
 **The names in an app's view.** The `z2ui5.cc` XML namespace and the modules
 `z2ui5/model/formatter` and `z2ui5/model/clipboard` stay `z2ui5` in a renamed
 installation, and the two sibling roots keep their names — see
 [The Frontend Namespace](#the-frontend-namespace) above.
 
-**Real SAP namespaces.** The `build-rename` workflow takes a plain name
-(`ZMYUI5`) or a registered SAP namespace with both slashes (`/CA2UI5/`), at
-most 10 characters either way: `z2ui5_cl_ui5_client` becomes
-`/ca2ui5/cl_ui5_client`, abapGit stores it as `#ca2ui5#cl_ui5_client`, and the
-branch is `rename_ca2ui5`. The namespace has to be set up in the target system
-(transaction SE03) and a package of that namespace has to exist before abapGit
-can pull into it.
+**Real SAP namespaces.** The `build-rename` workflow takes a registered SAP
+namespace with both slashes (`/CA2UI5/`), at most 10 characters including them.
+`z2ui5_cl_ui5_client` becomes `/ca2ui5/cl_ui5_client`, abapGit stores it as
+`#ca2ui5#cl_ui5_client`, and the branch is `rename_ca2ui5`. The workflow does
+not create the namespace in your system: set it up there (transaction SE03) and
+create a package of that namespace before you pull.
 
 ### Renaming in Practice: ajson
-abap2UI5 uses this feature itself. Its JSON handling comes from the
+abap2UI5 uses the abaplint rename itself. Its JSON handling comes from the
 open-source project [ajson](https://github.com/sbcgua/ajson), integrated under
 the `z2ui5` namespace via renaming, so abap2UI5 and ajson can be pulled
 separately into the same system without collisions. The

@@ -8,8 +8,8 @@ description: Read a start parameter, the query string and the launchpad startup 
 ---
 # URL Handling
 
-Read parameters from the current URL, open links in new tabs, and manage the
-browser history.
+Read parameters from the current URL, open links, start a mail or a call, and
+manage the browser history.
 
 ## Read URL Parameters
 

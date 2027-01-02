@@ -14,9 +14,8 @@ Every roundtrip carries the current frontend state. Read it from
 ## Reading Two of Them
 
 The class reads `s_ui5` and `s_device` in its display branch and shows the
-fields in two lists. Nothing is requested: the values arrive with the
-roundtrip that starts the app, so `client->get( )` holds them when `main`
-runs. Press **Run** to see what your browser reports:
+fields in two lists. The values are there from the roundtrip that starts the
+app. Press **Run** to see what your browser reports:
 
 ```abap
 CLASS zcl_sample_info DEFINITION PUBLIC.
@@ -114,9 +113,9 @@ ENDCLASS.
 - `s_device`: what UI5's device API reports — browser, operating system,
   viewport, touch support.
 
-Both are a snapshot of the roundtrip that built the view. The
-[Device Model](/cookbook/model/device_model) is the frontend half of the same
-information and follows a resize without a roundtrip.
+The lists show the values of the roundtrip that built the view. To follow a
+resize without a roundtrip, bind to the
+[Device Model](/cookbook/model/device_model) instead.
 
 ## Device
 

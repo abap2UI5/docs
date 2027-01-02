@@ -4,7 +4,7 @@ description: The user exit z2ui5_if_ui5_exit that shapes the start page abap2UI5
 ---
 # Setup
 
-abap2UI5 generates the `index.html` of a UI5 application — UI5 bootstrap, theme, UI5 version — on every page load. To change what ends up in it, implement the `z2ui5_if_ui5_exit` interface in your own ABAP class:
+abap2UI5 generates the `index.html` of a UI5 application — UI5 bootstrap, theme, UI5 version — on every page load. To change what ends up in it, implement the `z2ui5_if_ui5_exit` interface in an ABAP class of your own. Activate it and reload the page, there is nothing to register:
 
 ```abap
 CLASS zcl_a2ui5_user_exit DEFINITION PUBLIC.
@@ -17,7 +17,7 @@ ENDCLASS.
 CLASS zcl_a2ui5_user_exit IMPLEMENTATION.
 
   METHOD z2ui5_if_ui5_exit~set_config_http_get.
-    " your configuration goes here
+    cs_config-theme = `sap_horizon_dark`.
   ENDMETHOD.
 
   METHOD z2ui5_if_ui5_exit~set_config_http_post.
@@ -27,9 +27,12 @@ CLASS zcl_a2ui5_user_exit IMPLEMENTATION.
 ENDCLASS.
 ```
 
-- `set_config_http_get` is called for the page request — when the browser asks for the HTML shell — and once more per response for its `t_security_header`, which every response of the handler carries. Keep it cheap and deterministic.
-- The changing parameter `cs_config` holds every value that ends up in the generated `index.html`.
-- The interface has no default for either method, so the class implements `set_config_http_post` too, even empty. It is called for every roundtrip, see [User Exits](/advanced/extensibility/user_exits).
+- `cs_config` arrives filled with the defaults: set only what you want to change.
+- `set_config_http_get` runs for the page and, for the response headers, on every other request too. Keep it cheap.
+- Implement `set_config_http_post` too, even empty. What it configures is on [User Exits](/advanced/extensibility/user_exits).
+- Keep it to one exit class per system: of several, only the first by name runs.
+
+These settings shape the page the HTTP endpoint generates. In the launchpad, in the BSP `Z2UI5` and on a page that embeds abap2UI5, UI5, its theme and the CSS come from that page, and the fields below have no effect.
 
 ## What You Can Configure
 
@@ -47,5 +50,5 @@ The tab title is **not** on this list. The generated page always carries `<title
 
 ## See Also
 
-- Official SAP documentation on [UI5 bootstrapping](https://sapui5.hana.ondemand.com/#/topic/91f2cebe7c8e4d289fd80a4f0c0bd2ca) and [configuration options](https://sapui5.hana.ondemand.com/#/topic/91f2d03b6f4d1014b6dd926db0e91070).
-- The [User Exit](/advanced/extensibility/user_exits) page documents every hook on `z2ui5_if_ui5_exit`.
+- Official SAP documentation on [UI5 bootstrapping](https://ui5.sap.com/#/topic/a04b0d10fb494d1cb722b9e341b584ba) and [configuration options](https://ui5.sap.com/#/topic/91f2d03b6f4d1014b6dd926db0e91070).
+- The [User Exit](/advanced/extensibility/user_exits) page documents both methods and every field of `z2ui5_if_ui5_exit`.

@@ -4,7 +4,7 @@ description: Sponsor abap2UI5 and the open-source projects it is built on; the f
 ---
 # Sponsor
 
-abap2UI5 is built and maintained by developers in their free time. Sponsoring supports their work.
+abap2UI5 and the projects it is built on are maintained by developers in their free time. Sponsoring supports their work.
 
 ## Support the Contributors
 Consider sponsoring the developers who contribute to abap2UI5: see the [full list of contributors](https://github.com/abap2UI5/abap2UI5/graphs/contributors) on GitHub.

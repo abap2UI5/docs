@@ -28,12 +28,13 @@ Two things differ from EML inside a RAP handler:
   comes back in `FAILED` and `REPORTED`, and the app hands it to
   `client->message_box_display( )`. See [Failure Handling](#failure-handling).
 
-EML needs a recent ABAP release.
+The [working samples](#working-samples) need ABAP Platform 1909 or newer and bring their
+own business object, so they run on a system without `I_SalesOrderTP`.
 
 ## Read and Modify {#eml-1}
 
 ### Read
-`READ ENTITIES` fetches a sales order and the view shows it in a UI5 table:
+`READ ENTITIES` fetches a sales order by its key and the view shows it in a UI5 table. A key that does not exist leaves the result empty and comes back in `FAILED`; it raises no exception:
 <!-- playground: no Run button — EML needs a CDS entity and a behavior definition, which only a system has -->
 ```abap
 CLASS zcl_sample_eml_read DEFINITION PUBLIC.
@@ -101,7 +102,7 @@ ENDCLASS.
 ```
 
 ### Modify
-`MODIFY ENTITIES` creates a sales order. The call belongs in an event branch: in `main( )` without a condition it would run on every roundtrip.
+`MODIFY ENTITIES` creates a sales order. The `%cid` is a temporary ID of your choice; `MAPPED` returns the new instance under it. The call belongs in an event branch: in `main( )` without a condition it would run on every roundtrip.
 
 ```abap
 ELSEIF client->check_on_event( `CREATE` ).
@@ -123,30 +124,41 @@ ELSEIF client->check_on_event( `CREATE` ).
               SoldToParty          = `0033500056` ) ) )
          MAPPED   DATA(ls_mapped)
          FAILED   DATA(ls_failed)
-         REPORTED DATA(ls_reported_modify).
+         REPORTED DATA(ls_reported).
 
-  COMMIT ENTITIES BEGIN
-         RESPONSE OF i_salesordertp
+  IF ls_failed IS NOT INITIAL.
+    ROLLBACK ENTITIES.
+    client->message_box_display( text = ls_reported
+                                 type = `error` ).
+    RETURN.
+  ENDIF.
+
+  COMMIT ENTITIES RESPONSE OF i_salesordertp
          FAILED   DATA(ls_save_failed)
          REPORTED DATA(ls_save_reported).
-  COMMIT ENTITIES END.
+
+  IF ls_save_failed IS NOT INITIAL.
+    ROLLBACK ENTITIES.
+    client->message_box_display( text = ls_save_reported
+                                 type = `error` ).
+    RETURN.
+  ENDIF.
+
+  client->message_toast_display( `Sales order created` ).
 ```
 Why the app commits itself, and which RAP restrictions do not apply to it, is on [RAP](/cookbook/eml_cds_sql/rap#using-rap-functionality-from-outside).
 
 ## Failure Handling
 
-EML statements (`MODIFY ENTITIES`, `READ ENTITIES`, `COMMIT ENTITIES`) report problems through the `FAILED` and `REPORTED` structures, not by raising exceptions. Infrastructure-level failures can still raise ABAP exceptions.
+EML statements (`MODIFY ENTITIES`, `READ ENTITIES`, `COMMIT ENTITIES`) report problems in the structures `FAILED` (which entities failed) and `REPORTED` (the messages explaining why), not by raising exceptions: an unchecked `FAILED` looks like success while the data was never written.
 
 What to handle:
-- **Business / validation failures** — inspect `FAILED` (which entities failed) and `REPORTED` (the messages explaining why) after each EML call. These are *not* exceptions: an unchecked `FAILED` looks like success while the data was never written.
-- **Transactional behavior** — EML modifications stay in the transactional buffer until `COMMIT ENTITIES`; without the commit, nothing is persisted. If `COMMIT ENTITIES` itself reports failures, decide whether to retry, roll back, or show the error to the user.
-- **Infrastructure exceptions** — wrap EML calls in `TRY … CATCH` for the cases that *do* raise:
-  - `cx_root` / `cx_dynamic_check` — catch-all safety net.
-  - `cx_abap_invalid_value`, `cx_sy_conversion_no_number` — data conversion problems before the EML statement runs.
-  - `cx_abap_behv` and its subclasses — RAP behavior framework errors (e.g. unknown action, locking issues).
-  - `cx_abap_lock_failure` — when `COMMIT ENTITIES` cannot acquire locks.
+- **Each `MODIFY`**: check `FAILED` before the commit.
+- **The commit**: most validations run only at `COMMIT ENTITIES`, so a clean `MODIFY` can still be refused here. Check its `FAILED` too.
+- **The buffer**: after any failure, call `ROLLBACK ENTITIES`. Otherwise the changes stay in the transactional buffer, and the next EML statement of the handler runs into them.
+- **Exceptions**: they come from the ABAP around the statement, such as `cx_sy_conversion_no_number` when typed text goes into an amount field. A `TRY … CATCH` covers these. A locked instance is no exception; it comes back in `FAILED`.
 
-The `REPORTED` structure goes to the user as it is, and the commit is skipped when anything failed:
+The full pattern; `REPORTED` goes to the user as it is:
 
 ```abap
 TRY.
@@ -157,10 +169,9 @@ TRY.
       REPORTED DATA(reported).
 
     IF failed IS NOT INITIAL.
-      " the messages explaining why, shown as one box typed by the most severe
+      ROLLBACK ENTITIES.
       client->message_box_display( text = reported
                                    type = `error` ).
-      ROLLBACK ENTITIES.
       RETURN.
     ENDIF.
 
@@ -169,12 +180,14 @@ TRY.
       REPORTED DATA(commit_reported).
 
     IF commit_failed IS NOT INITIAL.
+      ROLLBACK ENTITIES.
       client->message_box_display( text = commit_reported
                                    type = `error` ).
       RETURN.
     ENDIF.
 
   CATCH cx_root INTO DATA(lx).
+    ROLLBACK ENTITIES.
     client->message_box_display( lx ).
 ENDTRY.
 ```

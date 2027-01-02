@@ -32,6 +32,7 @@ The filter belongs in the `SELECT`. A worklist that reads everything and hides
 the decided rows on the screen grows with every decision ever made:
 
 ```abap
+TYPES ty_r_status TYPE RANGE OF z2ui5_t_smps_trv-overall_status.
 DATA(t_status) = VALUE ty_r_status( ( sign   = `I`
                                       option = COND #( WHEN filter = `OPEN` THEN `EQ` ELSE `NE` )
                                       low    = z2ui5_cl_smps_context=>cs_status-open ) ).
@@ -57,8 +58,17 @@ DATA(table) = page->ele( `Table`
     )->a( n = `mode`  v = COND #( WHEN filter = `OPEN` THEN `MultiSelect` ELSE `None` ) ).
 ```
 
-The button types `Accept` and `Reject` give the two buttons their green and
-red.
+`COND` runs when the view is built, so call `view_display( )` again after
+the user switched the filter; the changed data alone does not change the
+mode. The button types `Accept` and `Reject` give the two buttons their green
+and red.
+
+Each row has a flag, bound with `` )->a( n = `selected` v = `{SELKZ}` `` on the
+`ColumnListItem`. After the roundtrip it says which rows the user selected:
+
+```abap
+DATA(t_keys) = VALUE string_table( FOR t IN t_travels WHERE ( selkz = abap_true ) ( t-travel_id ) ).
+```
 
 ## Step 3: Call the Action
 
@@ -89,6 +99,11 @@ Then `COMMIT ENTITIES RESPONSE OF`, and on any `FAILED` a
 `ROLLBACK ENTITIES` with the messages of `REPORTED` in a message box. One
 decision for twenty travels is one transaction: if the business object
 refuses one of them, none of them is decided, and the user sees why.
+
+The actions of the sample do not look at the current status: accepting a
+travel that someone else rejected a minute ago overwrites that decision. In a
+business object of your own, let the action refuse an instance that is no
+longer open.
 
 ## Step 4: Read Again
 

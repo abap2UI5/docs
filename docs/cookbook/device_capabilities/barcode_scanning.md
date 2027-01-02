@@ -6,15 +6,16 @@ description: Scan barcodes with the SAPUI5 barcode scanner button, with a keyboa
 ---
 # Barcode Scanning
 
-This page covers:
-- Scanning barcodes
-- Handling focus transitions
-- Playing sounds for user feedback
-- Rendering barcodes
+| You scan with | Use |
+|---|---|
+| the device camera, on SAPUI5 | the [`BarcodeScannerButton`](#scanning) |
+| a hand scanner that types like a keyboard | an input and [focus handling](#focus-handling) |
+| a phone running the native mobile shell | [`NativeBridgeScan`](#native-mobile-shell) |
+| the device camera, several codes in one picture | the `BarcodeScanner` of the [custom-controls add-on](https://github.com/abap2UI5-addons/custom-controls) (builder class `z2ui5_cl_cci_barcode_scan`) |
 
 ## Scanning
 
-`sap.ndc.BarcodeScannerButton` of the SAPUI5 library `sap.ndc` scans with the device camera in a plain browser from UI5 1.92 on. On an older release it scans only inside a native container such as the SAP Fiori Client; elsewhere it opens a dialog for typing the code in. The `scanSuccess` event carries the code and its format as event arguments:
+`sap.ndc.BarcodeScannerButton` of the SAPUI5 library `sap.ndc` scans with the device camera in a plain browser from UI5 1.92 on. On an older release it scans only inside a native container such as the SAP Fiori Client; elsewhere it opens a dialog for typing the code in. The `scanSuccess` event carries the code and its format. It also fires when the user cancels the scan, with the parameter `cancelled` set:
 
 ```abap
   " PUBLIC SECTION:    DATA mv_code TYPE string.
@@ -37,8 +38,9 @@ This page covers:
                       )->a( n = `scanSuccess` v = client->_event(
                                                      val   = `SCAN_SUCCESS`
                                                      t_arg = VALUE #(
-                                                         ( `${$parameters>/text}`   )
-                                                         ( `${$parameters>/format}` ) ) )
+                                                         ( `${$parameters>/text}` )
+                                                         ( `${$parameters>/format}` )
+                                                         ( `${$parameters>/cancelled}` ) ) )
                   )->tag( `Text`
                       )->a( n = `text` v = client->_bind( mv_code ) ).
 
@@ -46,6 +48,9 @@ This page covers:
 
     ELSEIF client->check_on_event( `SCAN_SUCCESS` ).
 
+      IF client->get_event_arg( 3 ) = abap_true.
+        RETURN. " the user cancelled
+      ENDIF.
       mv_code   = client->get_event_arg( ).
       mv_format = client->get_event_arg( 2 ).
       "custom processing...
@@ -62,10 +67,10 @@ Needs SAPUI5 - OpenUI5 does not ship the barcode scanner.
 
 ## Native Mobile Shell
 
-Inside the [native mobile shell](/integration/mobile_shell), the `NativeBridgeScan` control of [custom-controls](https://github.com/abap2UI5-addons/custom-controls) (`z2ui5_cci.cc.NativeBridgeScan`) calls the phone's scanner through the shell's bridge and hands the code back in `OnScan`. In a plain browser it renders nothing, so the same view runs in both places. Details are on that page.
+Inside the [native mobile shell](/integration/mobile_shell), the `NativeBridgeScan` control of [custom-controls](https://github.com/abap2UI5-addons/custom-controls) (`z2ui5_cci.cc.NativeBridgeScan`) calls the phone's scanner through the shell's bridge and hands the code back in `OnScan`. In a plain browser it renders nothing, so the same view runs in both places.
 
 ## Focus Handling
-Most scanner devices emulate a keyboard: the scanned data flows into the focused input as if typed. Move the focus from the backend — after each Enter, the handler fires the `set_focus` frontend action for the next field:
+Most scanner devices emulate a keyboard: the code is typed into the focused input. Bind the input's `submit` event, which Enter fires, and move the focus to the next field with the `set_focus` frontend action:
 
 ```abap
 ELSEIF client->check_on_event( `ONE_ENTER` ).
@@ -77,7 +82,7 @@ The complete form with two inputs chained this way is on [Focus](/cookbook/brows
 
 ## Play Sounds
 
-For audio feedback, fire the `play_audio` frontend action with the URL of a sound file — for example a `.wav` from the SAP MIME repository:
+For audio feedback, fire the `play_audio` frontend action with the URL of a sound file:
 
 ```abap
 client->follow_up_action( val   = client->cs_event-play_audio
@@ -87,7 +92,7 @@ client->follow_up_action( val   = client->cs_event-play_audio
 A complete input-validation beep is on [Audio](/cookbook/device_capabilities/audio).
 
 ## Render Barcodes
-To render a barcode or a QR code, use the `Barcode` control of the [custom-controls add-on](https://github.com/abap2UI5-addons/custom-controls). It wraps bwip-js in a builder class, `z2ui5_cl_cci_barcode`. The same add-on has a `BarcodeScanner` that reads every barcode in the camera picture at once into an ABAP table.
+To render a barcode or a QR code, use the `Barcode` control of the [custom-controls add-on](https://github.com/abap2UI5-addons/custom-controls). Its builder class is `z2ui5_cl_cci_barcode`.
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

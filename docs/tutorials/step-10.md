@@ -235,9 +235,9 @@ CLASS zcl_app_walkthrough IMPLEMENTATION.
     "   FROM zinvoice
     "   WHERE supplier      LIKE @( |%{ s_search-supplier }%| )
     "     AND delivery_date >= @s_search-date_from
-    "     AND delivery_date <= @( COND #( WHEN s_search-date_to IS INITIAL
-    "                                     THEN `9999-12-31`
-    "                                     ELSE s_search-date_to ) )
+    "     AND delivery_date <= @( COND string( WHEN s_search-date_to IS INITIAL
+    "                                          THEN `9999-12-31`
+    "                                          ELSE s_search-date_to ) )
     "   INTO TABLE @t_invoices.
     " (an empty field filters nothing, as with the DELETEs below)
     t_invoices = VALUE #(
@@ -265,9 +265,11 @@ CLASS zcl_app_walkthrough IMPLEMENTATION.
 
   METHOD data_update.
 
-    " in your system, persist the change with an UPDATE, e.g.:
+    " in your system, persist the change first, e.g.:
     " UPDATE zinvoice SET delivery_date = @s_edit-delivery_date
     "   WHERE product = @s_edit-product.
+    " COMMIT WORK.
+    " and keep the line below: it updates the table on the screen
     t_invoices[ product = s_edit-product ]-delivery_date = s_edit-delivery_date.
 
   ENDMETHOD.
@@ -278,7 +280,7 @@ ENDCLASS.
 ::: tip You should see
 The selection form of Step 8 above the table of Step 9. **Read Invoices**
 fills the table, the pencil opens the dialog, **Save** writes the new date
-into the row.
+into the row. There is no back button: no other app called this one.
 :::
 
 ## The Structure
@@ -288,7 +290,7 @@ into the row.
   not public, because nothing binds it. Then it routes each roundtrip to the
   method for its phase; the `CASE` in `on_event` decides which event.
   Both dispatch shapes are fine, and
-  [Life Cycle](/cookbook/event_navigation/life_cycle) compares them: dispatch
+  [App Structure](/cookbook/event_navigation/life_cycle) compares them: dispatch
   by event name in the `IF` chain for a small app, this second level once there
   are handler methods.
 - **State stays public, everything else protected.** Public attributes are the
@@ -309,11 +311,7 @@ into the row.
   is the whole app
 - The view is rebuilt only when the structure changes. Reading data, saving, and
   opening or closing a popup do not need a fresh `view_display( )`
-- Popups use the same builder as the view — a `core:FragmentDefinition` root
-  instead of `mvc:View` — shown with `popup_display` / `popup_destroy` while the
-  main view stays in place
-- Reading and writing the database is plain ABAP; abap2UI5 does not abstract
-  that layer, so it plugs into existing code
+- Database access is plain ABAP in two methods, `data_read` and `data_update`
 
 ## Where to Go From Here
 

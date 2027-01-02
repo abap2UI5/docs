@@ -12,7 +12,7 @@ description: Nested views in abap2UI5 - nest_view_display( ) renders a second vi
 
 A **nested view** is a separate XML view rendered into a *placeholder* control of another view. The main view stays on screen; only the nested view is rendered and re-rendered. Use it for master-detail screens, side panels, tab content and any part of the UI that updates without rebuilding the page.
 
-The goal is the same as with SAPUI5's [nested views](https://sapui5.hana.ondemand.com/sdk/#/topic/df8c9c3d6f2a4d728ba7d6f4cb6c6d35) (`<mvc:XMLView viewName="..."/>`), but the wiring is done from ABAP at runtime: no static view file is referenced. The app builds the nested view's XML and names the control of the main view it goes into.
+The goal is the same as with SAPUI5's [nested views](https://ui5.sap.com/#/api/sap.ui.core.mvc.XMLView) (`<mvc:XMLView viewName="..."/>`), but the wiring is done from ABAP at runtime: no static view file is referenced. The app builds the nested view's XML and names the control of the main view it goes into.
 
 ## The Basic Pattern
 
@@ -47,12 +47,12 @@ CLASS zcl_sample_nest IMPLEMENTATION.
               )->ele( `Shell`
                   )->ele( `Page`
                       )->a( n = `title` v = `Main View`
-                      )->a( n = `id`    v = `test`        " <-- the anchor id
 
-                      )->ele( `content`
-                          )->tag( `Button`
-                              )->a( n = `text`  v = `Re-render only the nested view`
-                              )->a( n = `press` v = client->_event( `NEST` ) ).
+                      )->tag( `Button`
+                          )->a( n = `text`  v = `Re-render only the nested view`
+                          )->a( n = `press` v = client->_event( `NEST` )
+                      )->tag( `VBox`
+                          )->a( n = `id` v = `test` ).        " <-- the anchor id
 
       client->view_display( view->stringify( ) ).
 
@@ -64,8 +64,8 @@ CLASS zcl_sample_nest IMPLEMENTATION.
               )->a( n = `xmlns`     v = `sap.m`
               )->a( n = `xmlns:mvc` v = `sap.ui.core.mvc`
 
-              )->ele( `Page`
-                  )->a( n = `title` v = `Nested View`
+              )->ele( `Panel`
+                  )->a( n = `headerText` v = `Nested View`
 
                   )->tag( `Input`
                       )->a( n = `value` v = client->_bind( mv_input_nest )
@@ -75,9 +75,9 @@ CLASS zcl_sample_nest IMPLEMENTATION.
 
       client->nest_view_display(
           val            = nested->stringify( )
-          id             = `test`                " target the anchor
-          method_insert  = `addContent`          " UI5 mutator on that control
-          method_destroy = `removeAllContent` ). " and the one that clears it first
+          id             = `test`              " target the anchor
+          method_insert  = `addItem`           " UI5 mutator on that control
+          method_destroy = `removeAllItems` ). " and the one that clears it first
 
     ELSEIF client->check_on_event( `TEST` ).
       client->message_toast_display( |nested input: { mv_input_nest }| ).
@@ -88,11 +88,14 @@ CLASS zcl_sample_nest IMPLEMENTATION.
 ENDCLASS.
 ```
 
-`view_display` renders the main view with the page `id="test"`. On the button press, `nest_view_display` sends the nested XML to the client, which calls `removeAllContent( )` and then `addContent( ... )` on the control with that id. The nested view appears inside the page; the page itself is not re-rendered.
+On the button press, `nest_view_display` sends the nested XML to the client, which calls `removeAllItems( )` and then `addItem( ... )` on the control with the id `test`. The nested view appears inside the `VBox`; the main view is not re-rendered.
+
+Two things to copy from this example:
+
+- **The anchor is an empty container of its own.** `method_destroy` empties the whole aggregation: with the `Page` as the anchor and `removeAllContent`, the button would disappear on the first click.
+- **The nested view starts with a `Panel`, not a `Page`.** A `Page` fills the height of its parent, and a `VBox` has none to give: only the title bar would show. Use a `Page` where the anchor has a height, as a column of a `FlexibleColumnLayout` does.
 
 The *event* button shows the nested input's value in a toast: both views share one model.
-
-The full pattern (re-render everything vs. main only vs. nested only) is in `Z2UI5_CL_SMP_APP_065`.
 
 ## `nest_view_display` Parameters
 
@@ -113,11 +116,13 @@ The full pattern (re-render everything vs. main only vs. nested only) is in `Z2U
 | `FlexibleColumnLayout`  | `addEndColumnPage`          | `removeAllEndColumnPages`       |
 | `FlexibleColumnLayout`  | `addBeginColumnPage`        | `removeAllBeginColumnPages`     |
 
+If no control has the `id`, or it has no method `method_insert`, the nested view is discarded: nothing appears on the screen, and the error is in the browser console only.
+
 The previous nested view is destroyed on every `nest_view_display( )`, with or without `method_destroy`, so consecutive calls never stack. What `method_destroy` decides is the anchor's *other* content: with it, the aggregation is emptied first; without it, whatever else the anchor holds stays in place next to the new nested view.
 
 ## Independent Re-rendering
 
-Nested views re-render only what changed. Three calls, by what they replace:
+Three calls, by what they replace:
 
 | Call                              | What it does                                                                                  |
 | --------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -176,6 +181,9 @@ CLASS zcl_sample_nest_fcl IMPLEMENTATION.
       view_display_master( ).
     ELSEIF client->check_on_navigated( ).
       view_display_master( ).
+      IF mv_layout <> `OneColumn`.
+        view_display_detail( ).
+      ENDIF.
     ELSEIF client->check_on_event( `SELCHANGE` ).
       DATA(ls_row) = VALUE #( t_tab[ selected = abap_true ] OPTIONAL ).
       t_tab2 = VALUE #( ( title = |{ ls_row-title } - item 10| )
@@ -247,20 +255,21 @@ ENDCLASS.
 Selecting a row keeps the master list in place, slides the FCL's middle column
 in, and builds and sends only the detail view. The `id="test"` on the
 `FlexibleColumnLayout` is the anchor; the only difference from the pattern
-above is the mutator, `addMidColumnPage` instead of `addContent`.
+above is the mutator, `addMidColumnPage` instead of `addItem`.
 
-The demo depends on two details:
+The example depends on two details:
 
 - **`mode="SingleSelectMaster"` on the list.** A `sap.m.List` defaults to
   `mode="None"`, where nothing is selectable and `selectionChange` never
   fires: the click does nothing and no error appears.
-- **`view_display_master( )` under `check_on_navigated( )` as well.** `check_on_init( )`
+- **Both views under `check_on_navigated( )` as well.** `check_on_init( )`
   is true once per app instance; a value help or a sub-app returning raises
   `check_on_navigated( )` alone, and without that branch the screen keeps
-  showing whatever the other app left there. See
+  showing whatever the other app left there. The detail has to follow the
+  master, because the new master comes up with an empty middle column. See
   [App Structure](/cookbook/event_navigation/life_cycle#returning-from-a-sub-app-hits-check-on-navigated-not-check-on-init).
 
-The layout is bound editable (`mv_layout`), so events like *full-screen mode* or *close detail* only update `mv_layout`; the changed model reaches the client with the response. The FCL transitions itself; no view is rebuilt.
+The layout is bound, so an event like *full-screen mode* or *close detail* only sets `mv_layout` (`MidColumnFullScreen`, `OneColumn`); no view is rebuilt.
 
 End-to-end samples:
 
@@ -269,18 +278,15 @@ End-to-end samples:
 
 ## Refreshing After Data Changes
 
-All bound data lives in a **single client-side model**, whichever view a binding was built in: `client->_bind( ... )` always writes to that one root model. When the ABAP data changes, the framework sends the new values to every rendered view — main, nested, second nested — with the response of the roundtrip that changed them.
+The main view and the nested views share one client-side model. When the ABAP data changes, the response of that roundtrip brings the new values to all of them. Deleting a row of the nested table, with its title sent as the event argument, takes one line in the handler and no display call:
 
 ```abap
-DELETE t_tab2 WHERE title = ls_arg-title.
+DELETE t_tab2 WHERE title = client->get_event_arg( ).
 ```
-
-That is the whole handler: the row is gone from the nested table on the next
-response.
 
 ## Two Levels of Nesting
 
-A second nested view covers master / detail / detail-of-detail flows. It has its own method:
+A second nested view covers master / detail / detail-of-detail flows. It has its own method. Added to the class above, with a public attribute `mv_title`:
 
 ```abap
 METHOD view_display_detail_detail.
@@ -297,14 +303,15 @@ METHOD view_display_detail_detail.
 
   client->nest2_view_display(
     val            = nested->stringify( )
-
     id             = `test`
     method_insert  = `addEndColumnPage`
     method_destroy = `removeAllEndColumnPages` ).
 ENDMETHOD.
 ```
 
-`nest2_view_display` works like `nest_view_display` but targets the second level — typically the FCL's *end* column. Its anchor is a control of the main view or of the first nested view. `Z2UI5_CL_SMP_APP_098` walks through all three columns: a list selects a row, a row-action navigates to the end column, the layout switches to `ThreeColumnsEndExpanded`.
+The event handler sets `mv_title` and `mv_layout = ThreeColumnsEndExpanded` and calls this method; without the layout the end column stays hidden.
+
+`nest2_view_display` works like `nest_view_display`. Its anchor is a control of the main view or of the first nested view; inside the first one, it goes away when that one is displayed again. `Z2UI5_CL_SMP_APP_098` walks through all three columns.
 
 ## When to Use Nested Views (and When Not To)
 
@@ -320,13 +327,9 @@ Start with plain composition: helper methods that take a parent node and add chi
 
 ## Tips
 
-- The anchor id must be unique in the main view. The framework calls `byId` on the rendered view to find it; duplicate ids break the lookup.
-- The previous nested view is destroyed on every call. Pass `method_destroy` when the anchor should be emptied of everything else as well, and give the nested view a container of its own, so that emptying it takes nothing else along.
 - Build the nested view in its own method (e.g. `view_display_detail`) and call it both from the initial render and from event handlers.
 - If a nested view does not pick up a data change, the value did not change on the ABAP side of the roundtrip — the push itself is automatic. If a control is missing, call `nest_view_display( )` again.
 - For large apps, `Z2UI5_CL_SMP_APP_104` loads each detail screen from a separate `z2ui5_if_app` class and renders it into the nested slot — an advanced pattern.
-
-`Z2UI5_CL_SMP_APP_065`, `Z2UI5_CL_SMP_APP_097`, `Z2UI5_CL_SMP_APP_098`, `Z2UI5_CL_SMP_APP_104` and `Z2UI5_CL_SMP_APP_176` cover every variation above.
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

@@ -52,13 +52,16 @@ Steps, with abapGit:
 2. Install the connector repository, branch `standard`, on **both** systems.
    (The `cloud` branch is an unmaintained prototype from 2025-11, consumer
    side only, without CI.)
-3. On the consumer system, replace the destination `NONE` in the handler class
-   `Z2UI5_CL_HTTP_CON_HANDLER` with your destination, or maintain the URL
-   constant instead.
+3. On the consumer system, set the constant `c_destination` of the handler class
+   `Z2UI5_CL_HTTP_CON_HANDLER` to your destination; it is delivered as `NONE`.
+   The constant `c_url` is an alternative that is read only while
+   `c_destination` is `NONE`. The handler adds no logon to a call by URL, so
+   the calling user does not reach the source system this way.
 4. Activate the ICF nodes in transaction SICF: `/sap/bc/z2ui5_http` on the
    **consumer** system, `/sap/bc/z2ui5_http_srv` on the **source** system.
 
-Then open `.../sap/bc/z2ui5_http` of the **consumer system** in the browser.
+Then open `.../sap/bc/z2ui5_http?app_start=<class>` of the **consumer system** in
+the browser, with the name of an app class of the source system.
 
 ## Who authenticates whom
 
@@ -95,7 +98,8 @@ one on the consumer system, see [Security](/configuration/security).
   node.
 - **Response headers are the consumer's own.** Security headers a user exit
   adds on the source system do not reach the browser; change them in
-  `Z2UI5_CL_HTTP_CON_HANDLER` (`get_security_headers`) as well.
+  `Z2UI5_CL_HTTP_CON_HANDLER` (`get_security_headers`) as well. The page and
+  the bundles carry no ETag, so a reload fetches them again.
 
 ## Troubleshooting
 
@@ -104,7 +108,7 @@ one on the consumer system, see [Security](/configuration/security).
 | `HTTP_CONNECTOR_ERROR - the source system could not be reached`, status 502 | The call failed before the source system answered: destination missing or not authorized, host unreachable. Run the connection test in `SM59` and read the ICM trace (`SMICM`) of the consumer system. |
 | `HTTP_CONNECTOR_ERROR - the source system did not answer in time …`, status 504 | The call reached the source system and timed out. The app's event may have run and committed there: check the data before the user repeats a posting. The wait is the ICM default (`PROCTIMEOUT` of `icm/server_port_<n>`) or the timeout of the destination. |
 | `HTTP_CONNECTOR_ERROR - the source system answered without a status code`, status 502 | A response came back without a status line. Check what answers on the URL or path prefix of the destination, and the ICM trace of the consumer system. |
-| `CSRF validation failed - cross-origin POST rejected`, status 403 | The abap2UI5 CSRF check runs on the consumer node: the `Origin` or `Referer` of the POST does not match its host, typically behind a reverse proxy or web dispatcher that rewrites the host. See `c_check_csrf` in `Z2UI5_CL_HTTP_CON_HANDLER`. |
+| `CSRF validation failed - cross-origin POST rejected`, status 403 | The abap2UI5 CSRF check runs on the consumer node: the `Origin` or `Referer` of the POST does not match its host, typically behind a reverse proxy or web dispatcher that rewrites the host. Let the proxy pass the original `Host` on; the connector does not read `X-Forwarded-Host`. The constant `c_check_csrf` in `Z2UI5_CL_HTTP_CON_HANDLER` switches the check off. |
 
 ## Next Steps
 

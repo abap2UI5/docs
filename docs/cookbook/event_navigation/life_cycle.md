@@ -82,11 +82,11 @@ ENDCLASS.
 The cookbook, the [Tutorial](/tutorials/) and the samples use this `IF` / `ELSEIF` chain. An app with no one-time setup leaves the init branch out and starts with `check_on_navigated( )`. Four rules:
 
 1. **Store `client` on `me->client`** so handler methods can use it.
-2. **Dispatch by event name** with `` check_on_event( `POST` ) ``, one `ELSEIF` per event. Init, navigation and events are then one chain, and one branch runs per roundtrip. A second `IF` block, or a `CASE client->get( )-event` after the chain, can run two branches in one roundtrip. Only an app with many events moves them into one handler method with a `CASE` inside, as the walkthrough's [last step](/tutorials/step-10) does.
+2. **Dispatch by event name** with `` check_on_event( `POST` ) ``, one `ELSEIF` per event. Init, navigation and events are then one chain, and one branch runs per roundtrip. A second `IF` block, or a `CASE client->get( )-event` after the chain, can run two branches in one roundtrip. Only an app with many events moves them into one handler method with a `CASE` inside, as the walkthrough's [Step 10](/tutorials/step-10) does.
 3. **One display method per view** — `view_display( )` above, called from every branch that rebuilds the screen. Two must: `check_on_init`, and `check_on_navigated`, the branch a return from a sub-app or a value help comes back through. Event handlers that only change state and reuse the view (a button press inside a popup, a toast) skip it — see [The View Is Only Sent When You Call `view_display`](#the-view-is-only-sent-when-you-call-view-display).
 4. **`check_on_init` first, `check_on_navigated` after it.** `check_on_init( )` means *this app instance has never run*. On that first call `check_on_navigated( )` is true **as well**. The first matching branch wins, so a navigated branch that stands first takes the first roundtrip, and the one-time setup in the init branch never runs.
 
-A tiny app with one or two events writes the view and the handlers inline in the branches, as [Hello World](/get_started/hello_world) does. The walkthrough's [last step](/tutorials/step-10) is the full version with multiple handler methods, a popup, and persistence.
+A tiny app with one or two events writes the view and the handlers inline in the branches, as [Hello World](/get_started/hello_world) does. The walkthrough's [Step 10](/tutorials/step-10) is the full version with multiple handler methods, a popup, and persistence.
 
 ## Lifecycle Pitfalls
 
@@ -116,7 +116,7 @@ ENDIF.
 
 When the sub-app is left, `main` runs again, but neither `check_on_init` nor any event matches, so `view_display( )` is not called. Nothing reports it: the response carries no view, and the browser keeps showing a stale or empty screen.
 
-Display from the navigation-return branch as well. `check_on_navigated( )` is true whenever `check_on_init( )` is true, and in three more cases: when an app it called returns with `nav_app_leave( )`, when a value help closes, and when a bookmarked [app draft](/get_started/glossary) is restored. An app with no one-time setup can react to it alone and drop the init branch:
+Display from the navigation-return branch as well. `check_on_navigated( )` is true whenever `check_on_init( )` is true, and in three more cases: when an app it called returns with `nav_app_leave( )`, when a value help closes, and when an [app draft](/get_started/glossary) is restored, from a bookmark or with the browser's Back button. An app with no one-time setup can react to it alone and drop the init branch:
 
 ```abap
 " CORRECT — the view is rebuilt on first display and on every return
@@ -134,9 +134,10 @@ Reserve `check_on_init` for one-time setup that must *not* repeat on return, suc
 Rule of thumb: anything needed to **show the screen** belongs in a branch that also fires on navigation return.
 
 ### `check_on_event` Fires Once Per Roundtrip
-Every HTTP request carries at most one event, and `check_on_event( )` returns `abap_true` once per call to `main`, for that event. Only one roundtrip is in flight at a time: a click before the first response has landed is dropped, not queued — the busy indicator comes up instead. An event registered with `s_ctrl-check_queue_last` keeps its last occurrence and sends it once the response is in, as its own `main` call. Two events are never batched into one request.
+Every HTTP request carries at most one event, and `check_on_event( )` returns `abap_true` once per call to `main`, for that event. Only one roundtrip is in flight at a time: a click before the first response has landed is dropped, not queued — the busy indicator comes up instead. A click during a [timer](/cookbook/browser_interaction/timer) tick is kept and sent after the tick's response (from 1.151.0 on). An event registered with `s_ctrl-check_queue_last` keeps its last occurrence and sends it once the response is in, as its own `main` call. Two events are never batched into one request.
 
 Consequences:
+- **Commit your own database changes.** When `main` returns, the framework rolls back whatever the app has not committed. A handler that saves calls `COMMIT WORK` (or `COMMIT ENTITIES`) itself. Only a [stateful](/cookbook/expert_more/statefulness) app keeps its transaction open.
 - **Do not assume event ordering inside one `main`.** A handler cannot see the previous event: it ran in a separate request, and the work process has been released since.
 - **State across events lives in class attributes.** Between two events abap2UI5 serializes the whole app instance and stores it **on the server**: the app draft, a row in `z2ui5_t_01` that expires after four hours by default. Older drafts of the same app go earlier: each save keeps the newest two (`draft_keep_per_chain` in the [User Exits](/advanced/extensibility/user_exits)). The browser carries the id of the app draft, never the state.
 

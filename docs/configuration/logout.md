@@ -7,12 +7,14 @@ description: Logging a user off from an abap2UI5 app with the client event syste
 Depending on how an abap2UI5 app was started, the user has one, two or three SAP sessions open at the same time. The built-in client event `system_logout` terminates whichever sessions exist for the current app. The sample [`Z2UI5_CL_SMP_APP_361`](https://github.com/abap2UI5/samples/blob/main/src/z2ui5_cl_smp_app_361.clas.abap) in abap2UI5/samples is a working example.
 
 ## The Logout Event
-Fire the event to log the user off:
+Fire the event in an event handler to log the user off, for example after saving:
 ```abap
 client->follow_up_action( client->cs_event-system_logout ).
 ```
 
-Optionally pass a same-origin URL as the first argument. It **replaces** the logoff endpoint the event navigates to, which is `/sap/public/bc/icf/logoff` by default. So the URL has to end the ICF session itself, as the BSP logoff page below does. Inside the launchpad it is taken instead of the shell's `Container.logout()`:
+To log off without a roundtrip to the backend, pass the same call to the button instead: `` )->a( n = `press` v = client->follow_up_action( client->cs_event-system_logout ) ``.
+
+Optionally pass a same-origin URL as the first argument. The browser then navigates there instead of to `/sap/public/bc/icf/logoff`, so the URL has to end the session itself - see [Custom Post-Logoff URL](#custom-post-logoff-url):
 ```abap
 client->follow_up_action(
   val   = client->cs_event-system_logout
@@ -51,11 +53,10 @@ The event terminates whichever layers the current startup context owns:
 Three ways to influence what happens on logout:
 
 ### Custom Post-Logoff URL
-Pass a same-origin URL as `t_arg`. The browser navigates there *instead of* `/sap/public/bc/icf/logoff` (on a BSP URL, after the BSP context is ended). So only a URL that logs off itself ends the ICF / SSO session. One such URL is the standard BSP logoff confirmation page; see the second example in [The Logout Event](#the-logout-event). A plain landing page leaves the user logged on. To land somewhere else after the standard logoff, configure it in `SICF` (below).
-
+The URL in `t_arg` is opened *instead of* `/sap/public/bc/icf/logoff` (on a BSP URL, after the BSP context is ended) and, inside the launchpad, instead of the shell's `Container.logout()`. So only a URL that logs off itself ends the ICF / SSO session, such as the standard BSP logoff page in [The Logout Event](#the-logout-event). A plain landing page leaves the user logged on. To land somewhere else after the standard logoff, configure it in `SICF` (below).
 
 ::: warning
-The URL must be same-origin. Cross-origin redirects are rejected.
+The URL must be same-origin. Any other URL is rejected with an error box, and the user stays logged on.
 :::
 
 ### SICF Configuration

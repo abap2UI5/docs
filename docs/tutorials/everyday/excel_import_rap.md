@@ -55,9 +55,9 @@ DATA(xlsx) = cl_web_http_utility=>decode_x_base64( substring_after( val = file s
 CLEAR file.
 ```
 
+The view has to declare the namespace, `xmlns:z2ui5="z2ui5.cc"`;
 [Upload, Download](/cookbook/device_capabilities/upload_download) has every
-property of the control and the `xmlns:z2ui5` declaration the view needs for
-it.
+property of the control.
 
 ## Step 2: Read the Worksheet
 
@@ -97,7 +97,8 @@ the type of its field and collects what does not fit:
   `NUMC` field add the zeros.
 - **Dates** - a date cell is stored as the number of days since 1899-12-30, a
   cell formatted as text arrives as it was typed. Accept both, and turn the
-  first into a date with `CONV d( '18991230' ) + days`. A date such as
+  first into a date with `CONV d( '18991230' ) + days`, assigned to a field of
+  type `d` - declared inline, the result is a number. A date such as
   2026-02-30 has the right shape and is still invalid; it converts to the day
   number 0, which is the test for it.
 - **Amounts** - assign the text to the amount field inside `TRY` and catch
@@ -186,8 +187,7 @@ the save; map by the preliminary `%pid` there, which `MAPPED` carries next to
 the `%cid`.
 
 After a refused save, call `ROLLBACK ENTITIES`. The instances stay in the
-transactional buffer otherwise, and the next EML statement - or the
-`COMMIT WORK` abap2UI5 runs at the end of the roundtrip - runs into them.
+transactional buffer otherwise, and the next EML statement runs into them.
 
 ## All or Nothing, or Row by Row
 

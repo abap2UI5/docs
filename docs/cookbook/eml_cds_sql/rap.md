@@ -30,7 +30,7 @@ Inside the RAP framework (e.g., in a Behavior Implementation), EML is subject to
 
 abap2UI5 runs **outside** the RAP framework, so these restrictions do not apply. [EML](/cookbook/eml_cds_sql/eml) shows `READ ENTITIES`, `MODIFY ENTITIES` and `COMMIT ENTITIES` in an app.
 
-The explicit `COMMIT ENTITIES` is required — and permitted — because you are not inside a RAP handler. The same applies to reading CDS views, calling RAP actions, or accessing draft tables directly.
+The explicit `COMMIT ENTITIES` is required after every change, RAP actions included — and permitted, because you are not inside a RAP handler.
 
 ::: tip
 Outside the RAP framework you decide when to commit, how to handle errors, and how to combine several business object operations in one user interaction.

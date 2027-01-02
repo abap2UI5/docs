@@ -22,16 +22,18 @@ The examples use the sales order header table `VBAK` and its standard enqueue ob
 
 Pick from the table, then read that strategy below.
 
-| # | Strategy | "Locked by X" while editing | Catches external writes | Stateless | Best fit |
+| # | Strategy | "Locked by X" while editing | Protects against writes of other programs | Stateless | Best fit |
 |---|---|---|---|---|---|
 | 1 | No Locking | no | no | yes | Demos, sandboxes |
-| 2 | Lock at Save | no | partial (race window) | yes | Single-app writers, low contention |
-| 3 | Optimistic Check | no | yes (timestamp) | yes | Many concurrent users |
-| 4 | Combined | no | yes | yes | **Production default** |
-| 5 | Stateful Session | yes (enqueue) | yes | no (pins work process) | GUI-like feel, few users |
-| 6 | Soft Lock | yes (Z table) | only via underlying guard | yes | "Locked by Alice" UX |
-| 7 | RAP Drafts | yes (RAP-managed) | yes | yes | A released draft-enabled BO exists |
-| 8 | Lock-Manager Add-on | yes | yes | yes | Skip the boilerplate |
+| 2 | Lock at Save | no | no (only refuses a save at the same moment) | yes | Single-app writers, low contention |
+| 3 | Optimistic Check | no | yes, by timestamp | yes | Many concurrent users |
+| 4 | Combined | no | yes, by timestamp | yes | **Production default** |
+| 5 | Stateful Session | yes (enqueue) | lock-aware programs only | no (open session per user) | GUI-like feel, few users |
+| 6 | Soft Lock | yes (Z table) | only through the save guard under it | yes | "Locked by Alice" UX |
+| 7 | RAP Drafts | yes (RAP-managed) | lock-aware programs only | yes | A released draft-enabled BO exists |
+| 8 | Lock-Manager Add-on | yes | lock-aware programs only | yes | Skip the boilerplate |
+
+An SAP lock keeps out only programs that request the same lock, as `VA02` does. A program that writes the table without it is noticed by the timestamp check alone, so keep that check at save time next to (5) and (8).
 
 Start with **(4) Combined** unless one of these tips the balance:
 - The app is read-only → no lock needed
@@ -78,12 +80,14 @@ METHOD on_event_save.
 ENDMETHOD.
 ```
 
-The lock exists for milliseconds, so this scales. But it protects only the write, not the edit: the enqueue is taken after the user read the record. A second user may have read the same record, saved first and released the lock again. The first user's save then overwrites that change with values based on the old read. Pattern 3 catches this lost update.
+The `UPDATE vbak` stands for your own write. Write your own tables that way; change SAP standard tables such as `VBAK` only through the API SAP provides for them.
+
+The lock exists for milliseconds, so this scales. But it protects only the write, not the edit: if a second user read the same record, saved first and released the lock, the first user's save overwrites that change. Pattern 3 catches this lost update.
 
 → Full source: [`ZCL_SAMPLE_LOCK_2`](/cookbook/expert_more/lock_sources#lock-2)
 
 ## 3. Optimistic Check
-On read, remember the record's change timestamp. On save, re-read it and reject the save if it changed — the same idea as an HTTP ETag:
+On read, remember the record's change timestamp in two attributes of the class, `token_aedat` and `token_tmstmp`. On save, re-read it and reject the save if it changed — the same idea as an HTTP ETag:
 ```abap
 METHOD data_read.
   SELECT SINGLE aedat, UPD_TMSTMP FROM vbak
@@ -102,19 +106,20 @@ METHOD on_event_save.
     RETURN.
   ENDIF.
 
-  " ...write through...
+  " ...write and COMMIT WORK...
+  data_read( ).   " the new timestamp, or the next save is rejected
 
 ENDMETHOD.
 ```
 
 No lock is held while the user edits, so this scales to many concurrent users. It also catches conflicts from outside your app (SE16, batch jobs, RFC).
 
-Pick a column that *always* updates on writes. If anyone writes the table bypassing `AEDAT` / `UPD_TMSTMP`, the check silently misses conflicts.
+Pick a column that *always* updates on writes. If anyone writes the table bypassing `AEDAT` / `UPD_TMSTMP`, the check silently misses conflicts. Two saves at the same moment can also both pass the check before either writes; pattern 4 closes that gap.
 
 → Full source: [`ZCL_SAMPLE_LOCK_3`](/cookbook/expert_more/lock_sources#lock-3)
 
 ## 4. Combined (recommended default)
-**Lock at Save** plus the **Optimistic Check** is the safest stateless pattern and the production default. The enqueue makes parallel saves of *this* app wait for each other, and the timestamp check catches everyone else. The save handler does both, in this order:
+**Lock at Save** plus the **Optimistic Check** is the safest stateless pattern and the production default. The enqueue refuses a second save while one is running, and the timestamp check catches every change made since the read. The save handler does both, in this order:
 ```abap
 METHOD on_event_save.
 
@@ -141,9 +146,10 @@ METHOD on_event_save.
     RETURN.
   ENDIF.
 
-  " 3. write, then release the lock
-  " ...write through...
+  " 3. write, commit, then release the lock
+  " ...write and COMMIT WORK...
   CALL FUNCTION 'DEQUEUE_EVVBAKE' EXPORTING vbeln = vbeln.
+  data_read( ).   " the new timestamp, or the next save is rejected
 
 ENDMETHOD.
 ```
@@ -167,6 +173,7 @@ IF client->check_on_navigated( ).
 
   IF sy-subrc = 0.
     client->set_session_stateful( ).
+    " ...read the record and display the view, now that the lock is held...
   ELSE.
     client->message_box_display( `Locked by another user.` ).
     client->nav_app_leave( keep_messages = abap_true ).
@@ -186,7 +193,9 @@ CALL FUNCTION `DEQUEUE_EVVBAKE`
 client->set_session_stateful( abap_false ).
 ```
 
-Each active user pins a work process, and a leaked enqueue blocks the record until the session times out. A navigation to another app writes the app draft with a `COMMIT WORK`, which ends an open logical unit of work. See [Statefulness → Trade-offs](/cookbook/expert_more/statefulness#trade-offs).
+The snippet expects an app that was opened with `nav_app_call( )`. In an app started directly, `nav_app_leave( )` has nothing to return to and the app keeps the screen: after the lock is refused or released, display a read-only view there.
+
+ABAP Cloud has no stateful session, so this pattern needs Standard ABAP. Each active user keeps an ABAP session open, and a leaked enqueue blocks the record until the session times out. A navigation to another app writes the app draft with a `COMMIT WORK`, which ends an open logical unit of work. See [Statefulness → Trade-offs](/cookbook/expert_more/statefulness#trade-offs).
 
 → Full source: [`ZCL_SAMPLE_LOCK_5`](/cookbook/expert_more/lock_sources#lock-5)
 
@@ -208,7 +217,7 @@ A user closing the browser without pressing *Release* leaves the row behind, so 
 RAP draft-enabled business objects manage locking themselves: the draft holds an exclusive lock for its owner while the user keeps editing — no stateful session, no `ENQUEUE_*` call. If a released SAP BO covers your object, this is usually the simplest path. See [Draft Handling](/cookbook/eml_cds_sql/draft_handling).
 
 ## 8. Lock-Manager Add-on
-The community add-on [**lock-manager**](https://github.com/abap2UI5-addons/lock-manager) holds a real SAP lock across the roundtrips of a stateless app: a background job takes the enqueue on behalf of the web users, and a registry table records who holds what. A collision answers with *Locked by X* and names the web user, a lock can be released automatically after a set time, and shared and optimistic locks are supported next to the exclusive one. Install it like any other [add-on](/resources/addons), then set up its background job once, as its README describes. It needs Standard ABAP.
+The community add-on [**lock-manager**](https://github.com/abap2UI5-addons/lock-manager) holds a real SAP lock across the roundtrips of a stateless app: a background job takes the enqueue on behalf of the web users, and a registry table records who holds what. A collision answers with *Locked by X* and names the web user, a lock can be released automatically after a set time, and shared and optimistic locks are supported next to the exclusive one. Install it like any other [add-on](/resources/addons), then set up its background job once, as its README describes. It needs Standard ABAP and occupies one background work process while a lock is held.
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

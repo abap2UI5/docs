@@ -65,10 +65,9 @@ construct on one page, from binding syntax to the popup calls.
 
 ## After the Tutorial
 
-The [Everyday Work](/tutorials/everyday/) guides apply the steps to whole
-jobs, the [Cookbook](/cookbook/) covers each topic again as a reference
-chapter, and the sample catalog continues from there with complete, tested
-apps from three repositories:
+The [Cookbook](/cookbook/) covers each topic again as a reference chapter, and
+the sample catalog continues from there with complete, tested apps from three
+repositories:
 
 - [Learn](https://abap2ui5.github.io/samples-site/#learn) — one app per pattern, along a guided learning path
 - the rest of the [sample catalog](https://abap2ui5.github.io/samples-site/) —

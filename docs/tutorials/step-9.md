@@ -162,15 +162,12 @@ Step 8 is not there in this step.
   each with its header control; `items` holds the row template, whose `cells`
   hold one control per column. The two have to line up — the third cell lands
   under the third column, whatever it contains.
-- **`end( )` ascends.** After a `Column` has been given its header `Text`, the
-  chain is standing inside that column. `end( )` — alone, in the column of the
-  `ele( )` it closes — steps back out so the next `Column` becomes a sibling
+- **One `end( )` per `Column`.** After its header `Text` the chain still stands
+  inside the column; `end( )` steps out, so the next `Column` becomes a sibling
   rather than a child.
 - **`tab` holds the table.** The chain is split again: the `Table` goes into a
-  variable, and `columns` and `items` are filled from it in two statements. A
-  single chain would work too, but it would need two bare `end( )` calls after
-  the last column before `items` could open: one out of the `Column`, one out of
-  `columns`. That count is easy to get wrong.
+  variable, and `columns` and `items` are filled from it in two statements. In
+  a single chain you would have to count the `end( )` calls between them.
 - **The fifth column has no header text and a fixed `10%` width.** It only
   carries the edit button defined in the row cells — this is how a row action
   gets a column of its own.
@@ -178,9 +175,10 @@ Step 8 is not there in this step.
   ships. The tooltip is what a reader of the screen — and a screen reader —
   gets instead of a label.
 
-Everything else is [Step 7](/tutorials/step-7) unchanged: the row
-event carries `${PRODUCT}`, the dialog binds `s_edit`, and `SAVE` writes back
-into the internal table without rebuilding the view.
+Everything else works as in [Step 7](/tutorials/step-7), with the delivery date
+in place of the quantity: the row event carries `${PRODUCT}`, the dialog binds
+`s_edit`, and `SAVE` writes back into the internal table without rebuilding the
+view.
 
 One step remains: putting all of it into the shape a real app has.
 

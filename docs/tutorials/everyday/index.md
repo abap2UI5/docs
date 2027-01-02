@@ -23,8 +23,8 @@ here if you come from classic reports.
 
 | Guide | The job | Needs |
 |---|---|---|
-| [Report and Export](/tutorials/everyday/report_export) | A selection as range tables, one `SELECT`, a total, and the rows on the screen as an `.xlsx` download | XCO XLSX for the export |
-| [Send by Mail](/tutorials/everyday/send_by_mail) | A mail form next to the data, the attachment written when sending, a clear answer whether the mail left | `cl_bcs_mail_message` and outbound mail configured |
+| [Report and Export](/tutorials/everyday/report_export) | A selection as range tables, one `SELECT`, a total, and the rows on the screen as an `.xlsx` download | XCO XLSX for the export (ABAP Cloud, or on-premise 2023 and later) |
+| [Send by Mail](/tutorials/everyday/send_by_mail) | A mail form next to the data, the attachment written when sending, a clear answer whether the mail left | `cl_bcs_mail_message` (ABAP Cloud, or on-premise 2023 and later) and outbound mail configured |
 | [Print Forms as PDF](/tutorials/everyday/print_forms) | Render an existing Adobe Form into a PDF instead of a printer, one file or a ZIP of several | Adobe Document Services (on-premise) |
 
 ### With a RAP Business Object
@@ -46,12 +46,17 @@ Every guide names the package of its sample in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack), for
 example package `03`. Each package has a branch of its own, named after the
 package number (`03-rap`, `05-business-events`, …), so the whole repository
-is not needed:
+is not needed. abap2UI5 has to be [installed](/get_started/quickstart)
+first:
 
 1. In abapGit, create a *New Online* repository with the URL
    `https://github.com/abap2UI5/samples-stack`.
 2. Choose the branch of the package the guide names, then pull and activate.
-3. Start the sample class with `?app_start=<class>`, as on the
+3. For a sample on travels (branches `03-rap` and `13-excel-email`), create
+   the demo data: start the overview app `?app_start=z2ui5_cl_smps_app_000` and
+   press *Regenerate Demo Data*. Until then the travel list is empty. The
+   button deletes every travel first, yours included.
+4. Start the sample class with `?app_start=<class>`, as on the
    [Hello World](/get_started/hello_world#starting-an-app-by-url) page.
 
 The README of the repository lists every branch and the release each one needs.

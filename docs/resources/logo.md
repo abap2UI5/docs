@@ -131,17 +131,9 @@ Each animal comes in three files: a transparent PNG to use, a copy on white
 for the places that cannot handle transparency, and the artwork as it was
 drawn.
 
-The drawings came on three reds of their own: `#C12E2B`, `#A62219` and, under
-the JPEG noise, roughly `#F5011D`. The brand copies move that red onto
-`#D03C4A`, the red of the mark: the flat fill of each drawing lands on it
-exactly, shading and highlights become darker and lighter shades of it. Only
-the red ink moved; the outlines and the sloth's cream fur are untouched.
-
-The transparent copies are cut out along the drawing, not along its white:
-only the white reachable from the border is removed. White inside the animal
-stays: the wool, the monitor, the keyboard. The soft gray edge these drawings
-carry is dropped rather than kept half-transparent, which would show as a gray
-halo on every background that is not white.
+The red of every copy to use is `#D03C4A`, the red of the mark; the tables
+below name the red the artwork was drawn in. White inside an animal stays
+white in the transparent copies: the wool, the monitor, the keyboard.
 
 ### Sloth
 
@@ -187,9 +179,6 @@ works.
 | On white | [`sheep_brand_white_back.png`](/mascots/sheep_brand_white_back.png) |
 | As drawn | [`sheep.png`](/mascots/sheep.png) |
 | Red | `#A62219` → `#D03C4A` |
-
-On a dark background the white inside an animal — the wool, the screen, the
-keys — stays white: it is part of the drawing, not the surface behind it.
 
 ## Colors
 

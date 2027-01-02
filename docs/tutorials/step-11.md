@@ -18,9 +18,30 @@ verify step at its end.
 
 Step 10 gave every job its own method: `data_read` and `data_update` are the
 **only** two methods that touch data. Each carries the real statement as a
-comment — replace the `VALUE #( … )` demo table with the `SELECT` printed
-above it, and the in-memory update with the `UPDATE`. No other method
-changes: view, events and popup do not depend on where the data comes from.
+comment, here for a table `zinvoice` — put in your own table and fields:
+
+- **`data_read`** — replace the `VALUE #( … )` demo table and the three
+  `DELETE`s with the `SELECT`. `LIKE` is case-sensitive, the `NS` of the demo
+  is not.
+- **`data_update`** — add the `UPDATE` and its `COMMIT WORK`, and keep the line
+  that changes `t_invoices`: it is what the table on the screen shows. Without
+  the `COMMIT WORK` nothing is saved: the framework runs a `ROLLBACK WORK`
+  after `main`.
+
+Check three things against your table:
+
+- **Dates.** If the column has the type `DATS`, type `delivery_date`,
+  `date_from` and `date_to` as `d` and write the upper bound of the `SELECT` as
+  `COND d( … THEN '99991231' … )`. The view stays as it is: a `d` travels in
+  the same `yyyy-MM-dd` shape
+  ([Formatter → Date](/cookbook/model/formatter#date)).
+- **The key.** `product` identifies a row only in the demo data. Add the key
+  fields of your table to `ty_s_invoice`, send them with the `EDIT` event
+  (`t_arg` for more than one) and use them wherever the class finds a row by
+  `product`: in `on_event`, in `data_update` and in the `UPDATE`.
+- **The number of rows.** UI5 shows only the first 100 rows of a bound table.
+  Set `growing` on the `Table` or raise the
+  [size limit](/cookbook/model/size_limit) to show more.
 
 Only `SELECT` from tables that exist on every system the app will reach. A
 dependency on an SD table, for example, compiles on your system and is a
@@ -51,8 +72,9 @@ process you already have — with one ordering rule, spelled out on the
    [UI5 bootstrap source](/configuration/setup/ui5_bootstrapping) if
    production should load UI5 from somewhere else — a system without internet
    access serves UI5 itself.
-3. Confirm the installation with a Hello World class before your app arrives —
-   the same check as the Quickstart's verify step, on the production system.
+3. Confirm the installation before your app arrives: start
+   `z2ui5_cl_ui5_app_hi_world`, the test app that comes with the framework, as
+   in the Quickstart's [first launch](/get_started/quickstart#_3-first-launch).
 4. Then transport the invoice app.
 
 With that order a failure names its layer: a broken step 3 is installation,
@@ -101,8 +123,8 @@ phone the app can be a tile in [SAP Mobile Start](/configuration/mobile_start).
 
 ## What to Take Away
 
-- The split of Step 10 holds in production: making the data real touched two
-  methods and nothing else
+- The split of Step 10 holds in production: the database statements go into two
+  methods, and a write needs its own `COMMIT WORK`
 - Pin a release, and read the changelog when you move it
 - Transport bottom-up — framework, service, Hello World, then the app — so a
   failure names its layer

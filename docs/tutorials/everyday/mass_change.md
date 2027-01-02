@@ -55,6 +55,10 @@ and a number of days to move each date by. Convert it **before** looping over
 the rows. A fee that is no number is then one message, not fifty:
 
 ```abap
+DATA fee         TYPE z2ui5_t_smps_trv-booking_fee.
+DATA begin_shift TYPE i.
+DATA end_shift   TYPE i.
+
 TRY.
     IF s_change-booking_fee IS NOT INITIAL.
       fee = s_change-booking_fee.
@@ -67,8 +71,7 @@ TRY.
 ENDTRY.
 ```
 
-An empty field means "keep the value". Say so in the form's placeholder
-text.
+An empty fee means "keep the value". Say so in the form's placeholder text.
 
 ## Step 3: Preview
 
@@ -87,8 +90,10 @@ remembers that a preview exists and only enables Apply after one.
 
 ## Step 4: Save All Rows at Once
 
-One statement with every row. An UPDATE names its instances by key, so there
-is no `%cid` to invent; the key is what every answer carries back:
+One statement with every row. `t_update` holds the previewed values converted
+back into the types of the business object. An UPDATE names its instances by
+key, so there is no `%cid` to invent; the key is what every answer carries
+back:
 
 ```abap
 MODIFY ENTITIES OF z2ui5_r_smps_trv
@@ -145,6 +150,10 @@ roll back, drop the refused rows, send the rest again.
   whether an update is allowed. The preview can then mark the rows the business
   object would not accept. `Z2UI5_CL_SMPS_APP_017` in package `12` of
   samples-stack shows the statement.
+- **A row someone else changed after the preview.** Apply overwrites it; the
+  sample does not check. To refuse such a row, remember its `LastChangedAt`
+  and compare it as in
+  [Concurrent Editing](/tutorials/everyday/concurrent_editing).
 - **Draft-enabled business objects.** A mass change usually goes to the
   active instances. If a row has an open draft, the business object refuses
   the update of the active one, and the message says so.

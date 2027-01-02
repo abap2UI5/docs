@@ -53,13 +53,14 @@ Five more have no chapter here and answer questions that come up often:
   a job template).
 - [`rap-runtime`](https://github.com/abap2UI5-addons/rap-runtime) — list
   reports, worklists, object pages and value helps built at runtime from a
-  CDS view and its UI annotations. Experimental, Standard ABAP 7.58 or higher.
+  CDS view and its UI annotations. Experimental,
+  Standard ABAP 7.58 or higher, or ABAP Cloud with limits.
 - [`app-basis-tools`](https://github.com/abap2UI5-addons/app-basis-tools) —
   the admin tools of SAP GUI in the browser: tables, application log, jobs,
   change documents, and on Standard ABAP number ranges, locks, the tRFC and
   qRFC monitor, IDocs, short dumps and the approval inbox of the workflow.
 - [`app-pdf-form-editor`](https://abap-documents.github.io/app-pdf-form-editor/)
-  with [`abap-pdf`](https://github.com/abap-util/abap-pdf) — PDF forms
+  with [`abap-pdf`](https://github.com/abap-documents/abap-pdf) — PDF forms
   designed in the browser and printed from plain ABAP.
 - [`technical-api`](https://github.com/abap-util/technical-api) — the utility
   class the add-ons are built on: application log, mail, jobs, locks,

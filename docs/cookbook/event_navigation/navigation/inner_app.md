@@ -14,10 +14,6 @@ the abap2UI5 backend and its own app stack — it never leaves the page, and the
 launchpad, if there is one, does not hear about it. Navigating between *Fiori*
 apps is a different mechanism: [Launchpad Navigation](/cookbook/event_navigation/navigation/cross_app).
 
-Each app is a single ABAP class. Splitting functionality into several
-interacting classes gives reusable apps and popups that work in different
-contexts.
-
 ## Within One Class
 
 Two screens that share their data belong in one class. An attribute remembers
@@ -97,8 +93,8 @@ classes.
 
 To call another app class, create an instance and hand it to `nav_app_call( )`.
 The call belongs **inside an event branch**. A `nav_app_call( )` that runs on
-every call of `main` starts the other app again on every return, which is an
-endless loop:
+every call of `main` starts the other app again on every return, so the caller
+never gets the screen back:
 ```abap
 ELSEIF client->check_on_event( `OPEN_DETAIL` ).
   DATA(lo_app) = NEW zcl_sample_new_app( ).
@@ -111,10 +107,12 @@ event branch:
 ELSEIF client->check_on_event( `BACK` ).
   client->nav_app_leave( ).
 ```
-To read data from the previous app, cast it on the way back.
-`check_on_navigated( )` is true on the first start as well, while
-`check_on_nav_back( )` is true only on the one roundtrip on which the app gets
-the screen back from an app it called - a popup app closing included:
+To read data from the called app, cast it on the way back. `mv_input` is a
+public attribute of that class. `check_on_navigated( )` is true on the first
+start as well, while `check_on_nav_back( )` is true only on the one roundtrip
+on which the app gets the screen back from an app it called - a popup app
+closing included. An app that calls several classes has to
+[tell the returns apart](#telling-returns-apart) before it casts:
 ```abap
   METHOD z2ui5_if_app~main.
 
@@ -136,9 +134,9 @@ restore the previous view automatically. Call `view_display( )` again in the
 serialization, so no data re-read is needed. See
 [App Structure](/cookbook/event_navigation/life_cycle#returning-from-a-sub-app-hits-check-on-navigated-not-check-on-init).
 :::
-Called **with** an app instance, `nav_app_leave` leaves the current app and
-starts the given one *without* pushing the current app onto the call stack, so
-there is nothing to return to:
+Called **with** an app instance, `nav_app_leave` replaces the current app with
+the given one. The new app takes over its place on the call stack: its own
+`nav_app_leave( )` returns to the app that had called the replaced one:
 ```abap
 ELSEIF client->check_on_event( `NEXT` ).
   DATA(lo_app) = NEW zcl_sample_new_app( ).
@@ -151,19 +149,22 @@ This mirrors the classic `call screen` and `leave to screen` behavior.
 `nav_app_call( )` and a `nav_app_leave( )` with an app need a **bound**
 instance — `NEW zcl_sample_new_app( )` with whatever it needs set on it
 before the call. An unbound reference raises `NAV_APP_TARGET_NOT_BOUND` and
-the roundtrip ends in the error dialog. A plain `nav_app_leave( )` with
-nothing to return to — a root app, or a caller whose [app draft](/get_started/glossary) has expired — is
-dropped: the roundtrip ends on this app, which keeps the screen. Guard it
-with `check_app_prev_stack( )`, as the example below does.
+the roundtrip ends in the error dialog.
+
+A plain `nav_app_leave( )` with nothing to return to is dropped: the roundtrip
+ends on this app, which keeps the screen. That is the case in a root app, and
+when the caller's [app draft](/get_started/glossary) has expired (a toast says
+so). Guard it with `check_app_prev_stack( )`, as the example below does.
 
 ### Handing a Result Back
 
 Reading the sub-app's attributes through `get_app_prev( )` is one way
 back. The other is to hand the result over on the way out with
-`nav_app_leave( event = … r_data = … )`. The caller finds that event in
-`check_on_event( )` on arrival, so it can tell a return *with* a result from
-a plain return. The data arrives in `client->get( )-r_event_data`, a
-reference to a copy of it:
+`nav_app_leave( event = … r_data = … )`. The caller finds the name in
+`client->get( )-event` and the data in `client->get( )-r_event_data`, a
+reference to a copy of it. `check_on_navigated( )` is true on that roundtrip
+too, so ask for the event **inside** that branch; an `ELSEIF` with
+`check_on_event( )` below it is never reached:
 
 ```abap
 " in the sub-app
@@ -173,8 +174,7 @@ ELSEIF client->check_on_event( `CONFIRM` ).
 ```
 
 ```abap
-" in the caller: the way back enters through check_on_navigated( ),
-" with the event name and the payload in the same get( )
+" in the caller
 IF client->check_on_navigated( ).
   DATA(ls_get) = client->get( ).
   IF ls_get-event = `DATA_CONFIRMED`.
@@ -185,8 +185,8 @@ IF client->check_on_navigated( ).
 ENDIF.
 ```
 
-An intentionally empty value still arrives. `Z2UI5_CL_SMP_APP_488` is the
-pair of classes written out.
+`ms_result` has the same type in both classes. `Z2UI5_CL_SMP_APP_488` is the
+complete example.
 
 ### Telling Returns Apart
 

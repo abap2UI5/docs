@@ -25,18 +25,18 @@ Inside ABAP string templates (`|...|`), escape the curly braces as `\{` and `\}`
 
 For example, this ABAP code:
 ```abap
-|\{ parts: ['{ client->_bind_path( amount ) }'], type: 'sap.ui.model.type.Currency' \}|
+|\{ parts: ['{ client->_bind_path( amount ) }', '{ client->_bind_path( currency ) }'], type: 'sap.ui.model.type.Currency' \}|
 ```
 produces this UI5 binding string at runtime:
 ```text
-{ parts: ['/AMOUNT'], type: 'sap.ui.model.type.Currency' }
+{ parts: ['/AMOUNT', '/CURRENCY'], type: 'sap.ui.model.type.Currency' }
 ```
 
 Each section below shows the minimal binding string that makes one ABAP type display and parse correctly. For runnable apps with full `formatOptions`, `constraints` and read-only variants, see the [samples repository](https://github.com/abap2UI5/samples).
 
 ## Currency
 
-ABAP `p LENGTH n DECIMALS m` + a `c LENGTH 3` currency code (a plain `string` also works, as in the worked example below) → UI5 `Currency` formatter. Two `parts` entries; the type combines them into a locale-aware amount string:
+ABAP `p LENGTH n DECIMALS m` + a character field or `string` with the currency code → UI5 type `Currency`. Two `parts` entries; the type combines them into a locale-aware amount string:
 
 ```abap
 )->tag( `Input`
@@ -121,10 +121,8 @@ Type the attribute `abap_bool` and the problem disappears; that is the fix, not
 an expression binding.
 :::
 
-An expression binding (`{= ${/MV_FLAG} === 'X' }`) is the wrong tool here for
-two reasons. It compares against a value that is not sent to the browser. And
-an expression binding cannot write back, so the box would not change the
-attribute even if the comparison held.
+An expression binding (`{= ${/MV_FLAG} === 'X' }`) does not work here: the
+browser receives `true`, not `X`, and an expression cannot write back.
 
 ::: tip A boolean written into the view is a different question
 All of the above is about a **bound** value. It is different for an ABAP
@@ -153,9 +151,7 @@ Use the builder's boolean parameter for that:
                        && | formatOptions: \{ pattern: 'yyyy-MM-dd HH:mm:ss',|
                        && | source: \{ pattern: 'yyyyMMddHHmmss' \} \} \}|
 ```
-Conversion happens in ABAP (`ts_string = |{ timestamp }|` yields those 14 digits for a `timestamp`); the framework moves the string verbatim.
-
-A custom JS formatter is the third option when neither fits.
+Conversion happens in ABAP (`ts_string = |{ timestamp }|` yields those 14 digits for a `timestamp`); the framework moves the string verbatim. The digits are UTC, and the picker shows them unconverted. For the user's time zone, build the string from a local date and time.
 
 ## The formatters abap2UI5 ships
 
@@ -187,6 +183,10 @@ that as the calendar day at midnight local time, so the picker shows the same
 day in every time zone. The `DateAbapDate…` helpers read that shape too, and
 in addition a date held as an eight-digit string — a `c LENGTH 8` key or a
 legacy structure field.
+
+A binding with a formatter is **read-only** in UI5: the date the user picks in
+this `DatePicker` does not reach `mv_date`. For an editable date bind `value`
+with a type, as under [Date](#date).
 
 | Helper | Takes | Returns |
 |---|---|---|

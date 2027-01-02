@@ -33,9 +33,8 @@ ENDIF.
 ## Navigating to Another App
 
 Fire `cross_app_nav_to_ext` with the target intent — a semantic object and an
-action, as a Fiori app would — and, optionally, parameters. Do **not**
-route this through a backend roundtrip: the shell has to do the navigating, or
-the launchpad's history and back button lose track of where the user is.
+action — and, optionally, parameters. Here `nav_params` is a public, flat
+structure with one component per parameter:
 
 ```abap
 )->tag( `Button`
@@ -47,11 +46,10 @@ the launchpad's history and back button lose track of where the user is.
                   ( `$` && client->_bind( nav_params ) ) ) )
 ```
 
-The second argument carries the parameters. A bound structure (rather than
-values written into the string) is read from the model at press time, so it
-holds what the user has just entered. A third argument `EXT` opens the intent
-in a new window instead of navigating the shell; without parameters, the second
-row stays in the table, empty.
+The bound structure is read at press time, so it holds what the user has just
+entered. A third argument `EXT` opens the intent in a new window instead of
+navigating the shell; without parameters, the second row stays in the table,
+empty.
 
 To go back to the launchpad app the user came from:
 
@@ -61,15 +59,12 @@ To go back to the launchpad app the user came from:
     )->a( n = `press` v = client->follow_up_action( client->cs_event-cross_app_nav_to_prev_app )
 ```
 
-Both are [frontend actions](/cookbook/event_navigation/frontend) and work in
-both positions: in a view attribute as above, or as a statement in `main` when
-the navigation follows backend work. The arguments differ. In a view
-attribute, UI5 resolves the object literal and the `$` binding when the press
-fires. A statement sends its arguments as data, so there the target has to be
-JSON, `{"semanticObject":"Z2UI5_CL_LP_SAMPLE_04","action":"display"}`. The
-parameters are a JSON object of their values, or the binding of a flat
-structure with one component per parameter,
-`|${ client->_bind( ms_params ) }|`, which works in both positions.
+Both are [frontend actions](/cookbook/event_navigation/frontend): in a view
+attribute as above they need no roundtrip, and as a statement in `main` they
+follow backend work. In a statement the target has to be JSON,
+`{"semanticObject":"Z2UI5_CL_LP_SAMPLE_04","action":"display"}`; the object
+literal above works in a view attribute only. The parameters are the same in
+both positions: the binding, or a JSON object of their values.
 
 ## Which Apps Can I Navigate To?
 
@@ -89,9 +84,9 @@ client->follow_up_action(
                      ( `LINKS` ) ) ).
 ```
 
-The event is raised once the shell has answered. Its first argument is a JSON
-array with one object per intent. Each object carries `intent` (the hash),
-`text` and `subTitle`, and the hash split into `semanticObject`, `action` and
+The event is raised once the shell has answered. `client->get_event_arg( )`
+then holds a JSON array with one object per intent: `intent` (the hash),
+`text`, `subTitle`, and the hash split into `semanticObject`, `action` and
 `params`, ready to be handed to `cross_app_nav_to_ext`. Outside the launchpad
 the call is a logged no-op and the event is not raised, so a handler that waits
 for `LINKS` must not be the only way forward.

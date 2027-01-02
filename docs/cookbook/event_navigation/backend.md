@@ -65,7 +65,7 @@ What `arg` contains decides where the value comes from:
 | You write in `arg` | The handler receives | Example result |
 |---|---|---|
 | `${$source>/text}` | a property of the control that fired the event | `post` |
-| `${$parameters>/id}` | a parameter of the UI5 event | `mainView--button_id` |
+| `${$parameters>/id}` | a parameter of the UI5 event | `__component0---mainView--button_id` |
 | `$event>sId` | an attribute of the UI5 event object | `press` |
 | `${PRODUCT}` | a field of the table row the control stands in | the `PRODUCT` of that row |
 | `` `$` && client->_bind( name ) `` | the current value of a bound attribute — see [Model Properties](#model-properties) | what the user typed |
@@ -74,8 +74,10 @@ What `arg` contains decides where the value comes from:
 
 `${$parameters>/id}` reads the parameter `id` of the event. Every UI5 control
 documents the parameters of its events in the UI5 API reference; a `press`
-has the `id` of the control, which UI5 qualifies with the view, for example
-`mainView--button_id`.
+has the `id` of the control, with a prefix in front, for example
+`__component0---mainView--button_id`. The prefix is not stable: `mainView` and
+`mainView2` alternate when the main view is replaced. Compare only the part
+behind the last `--`.
 
 ### Event
 
@@ -89,8 +91,23 @@ released ones. Others can change with the next UI5 version.
 :::
 
 For details, see the
-[UI5 docs on event handler arguments](https://openui5.hana.ondemand.com/#/topic/b0fb4de7364f4bcbb053a99aa645affe)
+[UI5 docs on event handler arguments](https://sdk.openui5.org/#/topic/b0fb4de7364f4bcbb053a99aa645affe)
 and sample `Z2UI5_CL_SMP_APP_167`.
+
+## Enter in an Input
+
+`submit` is the event an `Input` fires when the user presses Enter. The typed
+value is already in the bound attribute when the handler runs:
+
+```abap
+)->tag( `Input`
+    )->a( n = `value`  v = client->_bind( mv_search )
+    )->a( n = `submit` v = client->_event( `SEARCH` ) )
+```
+
+`change` also fires when the user leaves the field, `liveChange` on every
+keystroke. For Enter or another key anywhere on the page, register a
+[keyboard shortcut](/cookbook/browser_interaction/keyboard_shortcuts).
 
 ## More Than One Argument
 
@@ -149,12 +166,27 @@ A live search needs two of them:
                                                    check_no_busy    = abap_true ) ) )
 ```
 
-Without `check_queue_last` the busy guard drops every keystroke that arrives
-while a roundtrip is running. The list then stays at the value of the last
-*completed* roundtrip until the user pauses and types again. Without
-`check_no_busy` the overlay flashes over the field while they type. Sample
-`Z2UI5_CL_SMP_APP_059` on [Tables](/cookbook/model/tables) is the complete
-live search.
+Sample `Z2UI5_CL_SMP_APP_059` on [Tables](/cookbook/model/tables) is the
+complete live search.
+
+### The Busy Indicator
+
+The framework shows it by itself: when a roundtrip takes longer than a second,
+or at once when the user clicks again while one is running. An app needs no
+code for it. `check_no_busy` keeps it down for one event.
+
+For a wait that spans several roundtrips, such as polling a job with a
+[timer](/cookbook/browser_interaction/timer), the app shows and hides it:
+
+```abap
+client->follow_up_action( val   = client->cs_event-control_global
+                          t_arg = VALUE #( ( `BUSY_INDICATOR` ) ( `show` ) ( `0` ) ) ).
+
+client->follow_up_action( val   = client->cs_event-control_global
+                          t_arg = VALUE #( ( `BUSY_INDICATOR` ) ( `hide` ) ) ).
+```
+
+It blocks the whole screen until the app hides it, so the user cannot end it.
 
 ## A Control in Another View Slot
 
@@ -185,16 +217,15 @@ The slot is one of the `cs_view` keys — `MAIN`, `NEST`, `NEST2`, `POPUP`,
 registry, the same resolution `cs_event-control_by_id` uses for
 `cs_view-main`.
 
-The getter takes no arguments: this is a read. To *call* a control, use
-`cs_event-control_by_id`, which has a method denylist in front of it.
+The third argument is a getter without arguments: its name starts with `get`,
+`is` or `has`, and no other method is called. To *call* a control, use
+[`cs_event-control_by_id`](/cookbook/event_navigation/frontend#calling-control-methods-on-the-frontend).
 
 ::: tip It never throws, it logs
-Four things can go wrong in such an argument: the view is closed, the id is
-unknown, the control does not have the method, or a getter raises. Each case
-is written to the browser console and sent as the empty string. An argument
-expression is evaluated while UI5 dispatches the handler, so an expression
-that throws would lose the whole **event**: the user would see a button that
-does nothing, and the app could not tell.
+A closed view, an unknown id, a method that is missing or no getter, a getter
+that throws: each case is written to the browser console and sent as the empty
+string, and the event still reaches the backend. An argument expression that
+throws would lose the whole **event**, and the button would do nothing.
 :::
 
 `$controller.slotById( slot, id )` hands the control itself over, for a

@@ -6,10 +6,11 @@ samples:
 ---
 # Step 7: Popups
 
-Clicking a row now opens a dialog to edit the invoice's quantity. A popup is
-built with the same builder and the same verbs as the view. Only the root
-element changes: `core:FragmentDefinition` instead of `mvc:View`. The popup is
-handed to `popup_display( )`, and the main view stays untouched behind it:
+Clicking a row now opens a dialog to edit the invoice's quantity: the event
+`EDIT` replaces Step 6's `SHOW_INVOICE`. A popup is built with the same builder
+and the same verbs as the view. Only the root element changes:
+`core:FragmentDefinition` instead of `mvc:View`. The popup is handed to
+`popup_display( )`, and the main view stays untouched behind it:
 
 ```abap
 CLASS zcl_app_walkthrough DEFINITION PUBLIC.
@@ -124,6 +125,9 @@ quantity.
   time `SAVE` arrives, the attribute already holds the new value.
 - **`popup_display( )` / `popup_destroy( )`** show and close the dialog. The
   main view is never rebuilt — it waits behind the popup.
+- **`end( )` closes `content`.** A `Dialog` has two aggregations side by side.
+  `end( )` steps from `content` back to the `Dialog`, so that `buttons` lands
+  next to it and not inside.
 - **Cancel needs no roundtrip.** Its button calls `client->follow_up_action( )`
   with `cs_event-popup_close`, which closes the dialog in the browser; only
   `SAVE` has backend work to do.

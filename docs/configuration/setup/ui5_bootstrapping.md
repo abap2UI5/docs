@@ -1,5 +1,6 @@
 ---
 outline: [2, 4]
+description: Where abap2UI5 loads UI5 from - the bootstrap URL in the user exit, the OpenUI5 and SAPUI5 sources, and how to pin a version.
 ---
 # Bootstrapping
 
@@ -15,7 +16,7 @@ METHOD z2ui5_if_ui5_exit~set_config_http_get.
 ENDMETHOD.
 ```
 
-Without an override, abap2UI5 uses the OpenUI5 cache-buster URL: the latest OpenUI5 build. For production, see [Pinning a Version](#pinning-a-version).
+Without an override, abap2UI5 uses the OpenUI5 cache-buster URL: the latest OpenUI5 build. For production, see [Pinning a Version](#pinning-a-version). The default Content Security Policy allows your own system and the hosts in the table below. A source on any other host has to be added to it in the same method, or the page stays blank: see [Customizing the CSP](/configuration/security#customizing-the-csp).
 
 ::: warning ABAP Cloud
 In ABAP Cloud the default is `https://ui5.sap.com/resources/sap-ui-cachebuster/sap-ui-core.js` — SAPUI5 latest: the platform's own Content Security Policy refuses the OpenUI5 CDN. Why, and how to allow another host, is on [ABAP Cloud](/configuration/abap_cloud#the-ui5-bootstrap).
@@ -32,7 +33,7 @@ In ABAP Cloud the default is `https://ui5.sap.com/resources/sap-ui-cachebuster/s
 | `https://ui5.sap.com/1.120.0/resources/sap-ui-core.js`                    | SAPUI5, pinned version |
 | `https://sapui5.hana.ondemand.com/1.120.0/resources/sap-ui-core.js`       | SAPUI5 legacy host name (still works, but `ui5.sap.com` is the preferred alias) |
 | `/sap/public/bc/ui5_ui5/resources/sap-ui-core.js`                         | Locally hosted UI5 on the same SAP system |
-| `https://ui5.sap.com/1.71/resources/sap-ui-core.js`                         | Oldest supported version |
+| `https://ui5.sap.com/1.71/resources/sap-ui-core.js`                       | Oldest supported version |
 
 ::: tip CSP and older releases
 The default Content Security Policy carries no `'unsafe-eval'`; UI5 bootstraps and runs without it from `1.84` on, and `1.71` does too, unless a popup names a module it has not loaded yet. Only then does an old release need it switched on in the user exit — see [Older releases](/configuration/security#older-releases-switching-unsafe-eval-on).
@@ -61,5 +62,5 @@ A gateway with the UI5 ABAP repository (`/sap/public/bc/ui5_ui5/resources/`) ins
 
 ## See Also
 
-- Official SAP documentation on [bootstrapping variants](https://sapui5.hana.ondemand.com/#/topic/2d3eb2f322ea4a82983c1c62a33ec4ae) and [the supported tags](https://sapui5.hana.ondemand.com/#/topic/91f2cebe7c8e4d289fd80a4f0c0bd2ca).
+- Official SAP documentation on [bootstrapping](https://ui5.sap.com/#/topic/a04b0d10fb494d1cb722b9e341b584ba) and on [loading UI5 from the CDN](https://ui5.sap.com/#/topic/2d3eb2f322ea4a82983c1c62a33ec4ae).
 - [Bootstrap Attributes](/configuration/setup/bootstrap_attributes) — how to add extra `data-sap-ui-*` parameters next to `src`.

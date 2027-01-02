@@ -8,13 +8,13 @@ description: How an abap2UI5 view is defined - a standard UI5 XML view sent from
 ---
 # Building a View
 
-abap2UI5 uses [SAP UI5](https://sapui5.hana.ondemand.com) on the frontend
+abap2UI5 uses [SAP UI5](https://ui5.sap.com/) on the frontend
 without modification. The ABAP code sends a **standard UI5 XML view**, the
 same XML as in a UI5 freestyle project.
 
 So **everything in the UI5 SDK works 1:1 when you write the XML directly**:
 any control, property or namespace from the
-[UI5 Demo Kit](https://sapui5.hana.ondemand.com/sdk). XML copied from there
+[UI5 Demo Kit](https://ui5.sap.com/). XML copied from there
 renders as it is.
 
 ## Sending a View
@@ -63,10 +63,9 @@ ENDCLASS.
 
 ### Page Transitions
 
-By default a new main view replaces the old one at once. `view_display( )`
-takes a `transition`, one of the names `sap.m.NavContainer` knows, and the
-old view then stays on screen until the new one is built and leaves with the
-animation:
+By default a new main view replaces the old one without an animation. Pass a
+`transition`, one of the names `sap.m.NavContainer` knows, to animate the
+change. Either way the old view stays on screen until the new one is built:
 
 ```abap
 client->view_display( val        = view->stringify( )
@@ -79,7 +78,7 @@ client->view_display( val        = view->stringify( )
 | `base_slide` | the classic full-width slide; a UI5 release before 1.74 plays `slide` |
 | `fade` | the pages cross-fade |
 | `flip` | the page turns over |
-| `show` | no animation, but the old page stays up until the new one is built |
+| `show` | no animation |
 
 Pass it where the *screen* changes, in the `check_on_navigated( )` branch, and
 not on every re-render. The way back needs nothing: after `nav_app_leave( )`
@@ -128,7 +127,7 @@ CLASS zcl_sample_view_builder IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Both classes produce the same view. Raw strings are fine for a handful of
+Both classes produce the same screen. Raw strings are fine for a handful of
 lines, the builder scales better for real apps. Either way the view is built
 in the `check_on_navigated( )` branch and nowhere else; the reason is on
 [App Structure](/cookbook/event_navigation/life_cycle).
@@ -145,8 +144,7 @@ Four verbs, and no catalog of controls behind them:
 One rule: `a( )` applies to the control the chain is **pointing at**, the
 child just added by `ele( )` or `tag( )`. So an attribute follows its own
 control, and a control receives its attributes *before* its first child.
-`ele( )` descends and is closed by an `end( )`; `tag( )` stays, so a run of
-leaves needs no `end( )`. **The trailing `end( )`s are optional**:
+**The trailing `end( )`s are optional**:
 `stringify( )` always renders from the root, wherever the chain stopped, so
 the examples on this site end on their last attribute.
 
@@ -164,7 +162,8 @@ namespace — `<m:content>` under a Page is
 ### The Three Forms of an Attribute
 
 `a( )` takes the attribute's name and exactly **one** of three value
-parameters — never two, never none:
+parameters; two or none raise `VIEW_BUILDER_ERROR`, and so does a second
+attribute of the same name on one control:
 
 | Parameter | Takes | Written into the XML as | Use it for |
 |---|---|---|---|
@@ -195,12 +194,14 @@ The backend addresses a control by its id in a control call
 (`cs_event-control_by_id`), a `binding_call`, a popover's `by_id`, the anchor
 of a nested view, and in `set_focus`, `scroll_to` and `scroll_into_view`.
 
-UI5 prefixes the id with the view's own id when the view is built, so the DOM
-and an event parameter carry `mainView--tab`. That is why
-`${$parameters>/id}` on
-[Handling Events in ABAP](/cookbook/event_navigation/backend#parameters) comes
-back with the `--` in front. The backend side never writes the prefix: the
-frontend finds the plain id inside the right view.
+In all of them write the plain id; the frontend finds it inside the right view.
+
+In the DOM and in an event parameter (`${$parameters>/id}` on
+[Handling Events in ABAP](/cookbook/event_navigation/backend#parameters)) the
+id carries a prefix, for example `__component0---mainView--tab`. The prefix is
+not stable: `mainView` and `mainView2` alternate when the main view is
+replaced, and a nested view has a generated id. Compare only the part behind
+the last `--`.
 
 An aggregation is a list of child controls, such as the `items` of a table;
 its template is the one row UI5 copies for every entry. A control cloned from
@@ -228,7 +229,7 @@ A violation can break the screen: controls are missing or misplaced, the
 browser console shows runtime errors, or a bug appears only on certain
 devices or themes.
 
-**Check the [UI5 SDK](https://sapui5.hana.ondemand.com) for each control**:
+**Check the [UI5 SDK](https://ui5.sap.com/) for each control**:
 - which aggregations it exposes,
 - which child types those aggregations accept,
 - which parent controls are valid for it.
@@ -242,8 +243,8 @@ deploy; the rest has to be verified against the SDK.
 
 **The UI5 documentation is the reference** for anything visual:
 
-- [UI5 Demo Kit](https://sapui5.hana.ondemand.com/sdk) — interactive samples for every control
-- [UI5 Control API](https://sapui5.hana.ondemand.com/sdk/#/api) — properties, aggregations, events
+- [UI5 Demo Kit](https://ui5.sap.com/) — interactive samples for every control
+- [UI5 Control API](https://ui5.sap.com/#/api) — properties, aggregations, events
 
 Copy a control's XML from there into `view_display( )`. abap2UI5 has no
 control catalog of its own.
@@ -275,21 +276,53 @@ The choices that come up in almost every abap2UI5 app:
 | Tabular data, columns, sorting    | `sap.m.Table`                                         | Responsive, supports growing/p13n. Default choice for business data.               |
 | Flat list with icons/avatars      | `sap.m.List` with `StandardListItem`                  | Lighter than `Table` when columns are not needed.                                  |
 | Hierarchical data (parent/child)  | `sap.m.Tree` or `sap.ui.table.TreeTable`              | `Tree` is responsive; `TreeTable` shows fixed columns.                             |
-| Form with labels + inputs         | `sap.ui.layout.form.SimpleForm`                       | Use this 90% of the time — auto-layouts labels and fields responsively.            |
+| Form with labels + inputs         | `sap.ui.layout.form.SimpleForm`                       | Default choice: lays out labels and fields responsively.                            |
 | Form with custom grid layout      | `sap.ui.layout.form.Form`                             | When `SimpleForm` is not flexible enough.                                          |
 | App page with title and content   | `sap.m.Page`                                          | The standard container. Wrap in `sap.m.Shell` for the SAP frame.                   |
 | Page with collapsible header      | `sap.f.DynamicPage`                                   | For object pages and analytics screens.                                            |
 | Page with action toolbar          | `sap.f.semantic.SemanticPage`                         | Adds semantic actions (edit, delete, share) in the footer.                         |
 | Vertical / horizontal stack       | `sap.m.VBox` / `sap.m.HBox`                           | Quick layout without a form.                                                       |
-| Tabs                              | `sap.m.IconTabBar`                                    | Use `IconTabFilter` for each tab.                                                  |
+| Tabs                              | `sap.m.IconTabBar`                                    | One `IconTabFilter` per tab, see [Tabs](#tabs).                                    |
 | Single-select dropdown            | `sap.m.Select` (≤ 20 items) / `sap.m.ComboBox`        | `ComboBox` allows typing and filtering.                                            |
 | Multi-select dropdown             | `sap.m.MultiComboBox`                                 | Pills appear inside the field.                                                     |
 | Date / time input                 | `sap.m.DatePicker` / `sap.m.TimePicker` / `sap.m.DateTimePicker` | Needs a formatter — see [Binding → Data-Type Mapping](/cookbook/model/binding#data-type-mapping). |
 | Status indicator                  | `sap.m.ObjectStatus`                                  | Colored text + icon for state.                                                     |
 | Modal dialog                      | `sap.m.Dialog` (inside a `core:FragmentDefinition`)           | See [Popup](/cookbook/popup_popover/popup).                                        |
+| Step-by-step entry                | `sap.m.Wizard` with `WizardStep`                      | `Z2UI5_CL_SMP_APP_202`; the backend picks the next step with `setNextStep`. |
+| Panel beside the content          | `sap.ui.layout.DynamicSideContent`                    | Shown and hidden by a bound `showSideContent`: `Z2UI5_CL_SMP_APP_541`. |
+| List and detail side by side      | `sap.f.FlexibleColumnLayout`                          | See [Nested Views](/cookbook/view/nested_views#master-detail-with-flexiblecolumnlayout). |
+| Several actions behind one button | `sap.m.MenuButton` with `Menu`                        | See [Popover](/cookbook/popup_popover/popover#a-menu-on-a-button). |
+| List of messages                  | `sap.m.MessageView`                                   | See [Message](/cookbook/translation_messages/message#more-than-one-message-at-a-time). |
+| Chart                             | `sap.viz.ui5.controls.VizFrame`                       | SAPUI5 only, not in OpenUI5: `Z2UI5_CL_SMPC_SAPUI5_012` in samples-controls. |
 
 When two controls fit, prefer the simpler one: `Table` over `TreeTable`,
 `SimpleForm` over `Form`, `Select` over `ComboBox`.
+
+### Tabs
+
+An `IconTabBar` holds one `IconTabFilter` per tab, and the content goes into
+the filter. Switching needs no event. Bind `selectedKey`, and the app knows
+the open tab and shows it again after the next `view_display( )`:
+
+```abap
+)->ele( `IconTabBar`
+    )->a( n = `selectedKey` v = client->_bind( mv_tab )
+    )->ele( `items`
+        )->ele( `IconTabFilter`
+            )->a( n = `key`  v = `general`
+            )->a( n = `text` v = `General`
+            )->tag( `Text`
+                )->a( n = `text` v = `General data`
+        )->end(
+        )->ele( `IconTabFilter`
+            )->a( n = `key`  v = `items`
+            )->a( n = `text` v = `Items`
+            )->tag( `Text`
+                )->a( n = `text` v = `Item data` )
+```
+
+To open a tab from ABAP, set `mv_tab` to its key. `select` is the event for
+loading a tab's data when it is opened.
 
 ## Next Steps
 This produces a static view. [Binding](/cookbook/model/binding) walks through

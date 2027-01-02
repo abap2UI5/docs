@@ -67,8 +67,7 @@ framework has already synced the user's changes back to your ABAP attribute:
 
 ![The attribute is bound, appears as a path in the view and the model, the Input shows it, and what the user types travels back into the attribute before main( ) runs](/cookbook/model/bound-value.svg)
 
-The picture uses an attribute `quantity` as its example. The class below binds
-`name` the same way.
+The picture binds `quantity`, the class below binds `name` the same way:
 
 ```abap
 CLASS zcl_app_hello_world DEFINITION PUBLIC.
@@ -119,7 +118,6 @@ does not call `view_display( )` again: only the data changed. See
 [App Structure](/cookbook/event_navigation/life_cycle) for why every app is
 shaped this way.
 
-
 ::: warning **Bound Attributes Must Be Public**
 `_bind( )` resolves class attributes from outside the app class via dynamic
 ASSIGN and sees only the `PUBLIC SECTION`. For a `PROTECTED` or `PRIVATE`
@@ -136,9 +134,8 @@ compiler cannot catch it (the call takes `TYPE data`).
 
 Declare bound data in `PUBLIC SECTION`. A public attribute that an
 interface of the app declares counts as well
-([below](#data-references-interface-attributes-namespaces)). This resembles
-the PAI/PBO logic, where data lived in global variables. See also
-[Life Cycle → Lifecycle Pitfalls](/cookbook/event_navigation/life_cycle#lifecycle-pitfalls).
+([below](#data-references-interface-attributes-namespaces)). See also
+[App Structure → Lifecycle Pitfalls](/cookbook/event_navigation/life_cycle#lifecycle-pitfalls).
 :::
 
 ## Binding to Structures
@@ -250,10 +247,10 @@ row as `val`:
 client->_bind( val = mt_emp[ 1 ]-name tab = mt_emp tab_index = 1 )   " {/MT_EMP/0/NAME}
 ```
 
-The cell is found by **reference**, so a copy of the value is refused with
-`BINDING_ERROR_TAB_CELL_LEVEL`. For a table that repeats a row template, bind
-the table itself and keep the fields of the template relative, as
-[Tables](/cookbook/model/tables) shows.
+The table must be a `STANDARD TABLE`. The cell is found by **reference**, so a
+copy of the value is refused with `BINDING_ERROR_TAB_CELL_LEVEL`. For a table
+that repeats a row template, bind the table itself and keep the fields of the
+template relative, as [Tables](/cookbook/model/tables) shows.
 
 ### `omit_initial` and `omit_initial_paths`
 
@@ -273,9 +270,8 @@ numeric and enum columns and leave the booleans.
 The bound string already **contains JSON**. It is put into the model as a
 node, not sent as a quoted string. This is for a control property that needs
 an object no typed ABAP value can be, such as the manifest of a
-`sap.ui.integration` card, whose keys (`sap.app`, `sap.card`) are not valid
-ABAP field names. It works in one direction only, from ABAP to the browser. See
-[Compose the JSON in ABAP](#compose-the-json-in-abap).
+`sap.ui.integration` card. It works in one direction only, from ABAP to the
+browser. See [Compose the JSON in ABAP](#compose-the-json-in-abap).
 
 ### `switch_default_model`
 
@@ -295,12 +291,43 @@ It takes one parameter. When a second one is needed (`tab`, `omit_initial`,
 )->a( n = `value` v = |\{ path: '{ client->_bind_path( amount ) }', type: 'sap.ui.model.type.Float' \}|
 ```
 
+## Filling a Dropdown
+
+Bind `items` to the table of choices and `selectedKey` to the attribute that
+holds the chosen key:
+
+```abap
+)->ele( `Select`
+    )->a( n = `items`       v = client->_bind( mt_countries )
+    )->a( n = `selectedKey` v = client->_bind( mv_country )
+    )->a( n = `change`      v = client->_event( `COUNTRY` )
+    )->tag( n = `Item` ns = `core`
+        )->a( n = `key`  v = `{CODE}`
+        )->a( n = `text` v = `{NAME}` )
+```
+
+The view declares `xmlns:core="sap.ui.core"`. Leave `change` out when nothing
+has to happen at once. A `Select` whose key is empty *shows* its first entry,
+but the attribute stays empty: set a default in ABAP, or set `forceSelection`
+to `false` so that the field starts blank. `ComboBox` takes the same
+attributes, with `selectionChange` as its event. `MultiComboBox` has
+`selectedKeys` instead, bound to a `string_table`. A list of more than 100
+entries needs a higher [size limit](/cookbook/model/size_limit).
+
 ## When a Value Does Not Convert
 
 A value travels back as text and is converted into the ABAP type behind the
-binding. Some strings will not convert: `1,250.00` typed into an `Input` bound
-to a packed amount, or letters typed into an integer. Such a value is
-**skipped, and no exception is raised**. Three things then hold:
+binding. Some values are refused:
+
+- text a number cannot hold: `1,250.00` in a packed amount, letters in an
+  integer or a `NUMC`
+- a date or a time that does not exist
+- a text longer than its `c` field
+- an edit that gives a table row the unique key of another row
+- any value for an attribute declared `READ-ONLY`
+
+Such a value is **skipped, and no exception is raised**. Three things then
+hold:
 
 - the attribute keeps its old value, and the roundtrip goes on
 - the browser still shows what the user typed, because the model in the
@@ -311,8 +338,15 @@ to a packed amount, or letters typed into an integer. Such a value is
 
 Read that table at the top of `main( )`, not inside a Save branch: the changed
 values travel with whatever roundtrip follows the edit, and the list is per
-roundtrip. Reading it sends no model, so the refused text stays on screen
-until the app writes something.
+roundtrip.
+
+```abap
+DATA(lt_skipped) = client->get( )-t_model_skipped.
+IF lt_skipped IS NOT INITIAL.
+  client->message_box_display( |'{ lt_skipped[ 1 ]-value }' does not fit { lt_skipped[ 1 ]-name }| ).
+  RETURN.
+ENDIF.
+```
 
 The errors that *do* stop a roundtrip are the ones about the binding itself:
 `BINDING_ERROR` for an attribute `_bind( )` cannot reach, and
@@ -337,7 +371,7 @@ sections in [Formatter](/cookbook/model/formatter) show the binding string.
 | `d`                  | ISO date string `2024-01-15` (initial: `""`) | `DatePicker` + `sap.ui.model.type.Date`             | Give the type a `yyyy-MM-dd` source pattern for explicit locale or pattern control. See [Date](/cookbook/model/formatter#date). |
 | `t`                  | time string `12:30:00` (initial: `""`) | `TimePicker` + `sap.ui.model.type.Time`                | Same pattern as `d`, source pattern `HH:mm:ss` — see [Time](/cookbook/model/formatter#time).    |
 | `abap_bool` (`X`/` `) | JSON `true` / `false` | `CheckBox`, `Switch` — bind it directly | The framework maps the boolean ABAP types to a JSON boolean and back, so no expression and no formatter is needed. A flag typed `c LENGTH 1` instead is just a string — see [Boolean](/cookbook/model/formatter#boolean). |
-| `timestamp`, `timestampl` | JSON string, ISO in UTC (`2024-01-15T12:30:00Z`) | `DateTimePicker` + `Formatter.DateCreateObject` or a type with a source pattern | The `Z` marks UTC — see [Timestamp](/cookbook/model/formatter#timestamp). |
+| `timestamp`, `timestampl` | JSON string, ISO in UTC (`2024-01-15T12:30:00Z`, initial: `0000-00-00T00:00:00Z`) | `DateTimePicker` + `Formatter.DateCreateObject` or a type with a source pattern | The `Z` marks UTC — see [Timestamp](/cookbook/model/formatter#timestamp). |
 | `utclong` | JSON string, ISO in UTC with seven fraction digits (`2026-08-21T14:00:00.0000000Z`) | `DateTimePicker` + `Formatter.DateCreateObject` | Like `timestamp`, it arrives in a shape `new Date( )` parses — see [The formatters abap2UI5 ships](/cookbook/model/formatter#the-formatters-abap2ui5-ships). |
 | `xstring`            | binary — must be base64-encoded in ABAP before binding | `Image`, `FileUploader`, `pdf_viewer`                  | The framework does not auto-encode. Convert with `cl_web_http_utility=>encode_x_base64( )` (or `cl_http_utility=>if_http_utility~encode_x_base64( )` on older releases) — see [PDF](/cookbook/device_capabilities/pdf) and [Upload / Download](/cookbook/device_capabilities/upload_download). |
 | structure            | JSON object         | Bind individual fields with `struct-field`             | One model path per field — see [Binding to Structures](#binding-to-structures). |
@@ -375,10 +409,8 @@ the way out. When a control needs another shape, pick the first row that fits:
 
 ### Leave Initial Fields Out
 
-Without a flag every field reaches the browser as `""`, `0` or `false`, and
-that value wins over the default of the control. With `omit_initial` an
-initial field is left out of the model, and the control falls back to its own
-default:
+With `omit_initial` an initial field is left out of the model, and the control
+falls back to its own default:
 
 ```abap
 )->a( n = `config` v = client->_bind( val          = ms_config
@@ -438,7 +470,8 @@ mv_manifest = |\{"sap.app":\{"id":"my.card","type":"card"\},|
 What the flag does and does not do:
 
 - The string is parsed on the way out. One that does not parse raises an
-  error in the roundtrip instead of reaching the browser as broken JSON.
+  error in the roundtrip instead of reaching the browser as broken JSON. An
+  empty string is sent as `null`.
 - Escape every value you put into the text: a backslash and a quote as shown,
   and a line break as `\n` when the value can hold one.
   [`Z2UI5_CL_SMPS_APP_489`](https://github.com/abap2UI5/samples-stack/blob/main/src/07/z2ui5_cl_smps_app_489.clas.abap)

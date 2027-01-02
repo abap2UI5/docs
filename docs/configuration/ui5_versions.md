@@ -18,7 +18,7 @@ UI5 2.x is the next major version of UI5, with the deprecated APIs removed. The 
 OpenUI5's legacy-free distribution removes deprecated features such as jQuery dependencies and synchronous APIs, as a preview of the UI5 2.x API surface. A frontend variant based on it was delivered until 2026-11 and has no build to install at the moment. See [UI5 Legacy-Free](/advanced/legacy_free).
 
 ## Release-Specific
-Some controls and properties are only available on specific UI5 releases. The framework and its samples support many UI5 versions; for your own apps, check compatibility with the UI5 version your system uses.
+Some controls and properties are only available on specific UI5 releases. The framework itself runs on UI5 1.71 and later; for your own apps, check compatibility with the UI5 version your system uses.
 
 ## Reading the UI5 Version at Runtime
 `client->get( )-s_ui5` returns the UI5 details, for version-dependent branching or for logging which build a user runs on. No custom control or extra event is needed:
@@ -35,7 +35,7 @@ DATA(theme)           = ui5-theme.             " e.g. `sap_horizon`
 The frontend loads these details asynchronously and does not hold the first roundtrip back for them. After a page load the fields can therefore be initial in the first roundtrip, under `check_on_init( )`. They arrive with the first roundtrip that finds them loaded, and the backend keeps them for every later one.
 
 ## OpenUI5 or SAPUI5
-The `gav` (group–artifact–version) field names the loaded distribution: it starts with `com.sap.ui5` on SAPUI5 and with `com.sap.openui5` on OpenUI5. The framework itself detects the distribution by checking whether `gav` contains `com.sap.ui5`. Read it in an event handler rather than at the start of the app, where it can still be initial:
+The `gav` (group–artifact–version) field names the loaded distribution: it starts with `com.sap.ui5` on SAPUI5 and with `com.sap.openui5` on OpenUI5. Read it in an event handler rather than at the start of the app, where it can still be initial:
 
 ```abap
 IF client->check_on_event( `SHOW_UI5` ).

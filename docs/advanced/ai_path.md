@@ -6,7 +6,7 @@ description: The recommended way to set up an AI assistant for abap2UI5 developm
 
 Three steps set up an AI assistant for abap2UI5 development. Each step is
 useful on its own, so you can stop after any of them. None needs an SAP
-system.
+system. All three need Node.js 22 or newer with npm.
 
 To try what an assistant can do without installing anything, open the
 [AI Studio](https://abap2ui5.github.io/browser-playground/ai/) in the browser.
@@ -38,16 +38,17 @@ registers the same MCP server for every assistant in the window:
 code --install-extension abap2ui5.abap2ui5
 ```
 
-With **any other MCP client**, register the MCP server alone. This is the
-command for Claude Code; the JSON for Cursor and Claude Desktop is on
-[MCP Server](/advanced/mcp_server#registering-it-with-your-client):
+With **any other MCP client**, register the MCP server alone. The JSON for
+Cursor and Claude Desktop is on
+[MCP Server](/advanced/mcp_server#registering-it-with-your-client). In Claude
+Code without the plugin it is this command:
 
 ```sh
 claude mcp add abap2ui5 -- npx --yes -p @abap2ui5/mcp-server abap2ui5-mcp
 ```
 
-An agent that reads the open Agent Skills format takes the skills alone, and
-the MCP server with the command above:
+An agent that reads the open Agent Skills format takes the skills alone; they
+bring no tools, so register the MCP server as well:
 
 ```sh
 npx skills add abap2UI5/abap2UI5
@@ -56,12 +57,13 @@ npx skills add abap2UI5/abap2UI5
 What you should see: ask the assistant "which abap2UI5 tools do you have?".
 It lists tools such as `examples`, `app_guide` and `validate_view`.
 
-If it lists none, the server is not registered for this project. Install the
-plugin or run the command above. A project with its own `.mcp.json` brings
-the server along. On your computer, Claude Code asks once whether you trust
-the folder, then once more for the server. This setting in
-`.claude/settings.json` approves the server in advance, so only the first
-question remains:
+If it lists none, the server is not registered for this project: install the
+plugin or run the command above.
+
+A project with its own `.mcp.json` brings the server along. On your computer,
+Claude Code asks once whether you trust the folder, then once more for the
+server. This setting in `.claude/settings.json` answers the second question in
+advance:
 
 ```json
 {
@@ -72,16 +74,31 @@ question remains:
 A cloud session on claude.ai starts the server from `.mcp.json` by itself.
 A project made from the
 [app template](https://github.com/abap2UI5/app-template) carries both files,
-and its `AGENTS.md` tells the assistant which tool to call when.
+and its `AGENTS.md` tells the assistant which tool to call when. With the
+plugin installed as well, Claude Code sees every tool twice: disable the plugin
+in that project (`/plugin`), since the template also has the skills.
 
 ### Step 2: Let It Check Its Own Work
 
 Keep your apps in a repository made from the
-[app-template](/advanced/working_off_stack). Install its checks once with
-`npm ci` and `npx playwright install chromium`; the linter loads every view
-in a headless browser and stops without one. The template has one command
-that checks every class, and the assistant is allowed to run it without
-asking:
+[app-template](/advanced/working_off_stack). To add the same files to a
+project you already have, run this in its folder; it overwrites nothing:
+
+```sh
+npm create abap2ui5-app@latest -- --agent-setup
+```
+
+Install the checks once. The browser is for the linter, which loads every view
+in it and stops without one. In a project that had no `package-lock.json`, run
+`npm install` instead of `npm ci` the first time:
+
+```sh
+npm ci
+npx playwright install chromium
+```
+
+One command then checks every class, and the assistant is allowed to run it
+without asking:
 
 ```sh
 npm run check
@@ -103,7 +120,7 @@ npx playwright install chromium
 ```
 
 The assistant can now start the app on your machine and look at a
-screenshot of it. The first start builds the backend once, which takes about
+screenshot of it. The first start builds the backend once, which takes up to
 a minute.
 
 What you should see: ask the assistant to run the app. It answers with a

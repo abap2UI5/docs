@@ -34,10 +34,10 @@ missing answers a 500 from ICF, not the framework's error page.
 
 - **Compression.** Since 1.143.0 the handler asks the ICF runtime to gzip
   every response the client accepts compressed: the page, the frontend bundle
-  (about 250 KB) and the roundtrip JSON. On an ICM profile that
-  compresses already this is a no-op; where it does not, it is a 70 to 85
-  percent transfer cut. On ABAP Cloud the platform router compresses and the
-  call is not made.
+  (about 190 KB, under 60 KB compressed) and the roundtrip JSON. Where the ICM
+  profile compresses already, this changes nothing; where it does not, it cuts
+  the transfer by 70 to 85 percent. On ABAP Cloud the platform router
+  compresses.
 - **Caching.** The page is `ETag`-validated and may be stored, and a frontend
   bundle asked for by its version is kept by the browser; every other response
   is `no-store`. An exit entry named `cache-control` overrides the verb's
@@ -108,9 +108,19 @@ causes of a count above it. The framework's start page shows your own count and
 the total count. The Admin Cockpit's *Drafts & Housekeeping* tab shows rows,
 age, owners and expiry, and deletes the expired rows on demand. It also ships
 that deletion as a class for a background job
-([Monitoring](/configuration/monitoring#admin-cockpit)). Without the cockpit, a
-job of your own that runs the same `DELETE` by the timestamp is the whole
-housekeeping.
+([Monitoring](/configuration/monitoring#housekeeping-as-a-job)). Without the
+cockpit, a job of your own does the same:
+
+```abap
+DATA lv_cutoff TYPE timestampl.
+
+GET TIME STAMP FIELD lv_cutoff.
+" the hours of draft_exp_time_in_hours
+lv_cutoff = cl_abap_tstmp=>subtractsecs( tstmp = lv_cutoff
+                                         secs  = 4 * 3600 ).
+DELETE FROM z2ui5_t_01 WHERE timestampl < @lv_cutoff.
+COMMIT WORK.
+```
 
 Do not add a secondary index on `TIMESTAMPL` or `UNAME`: the table takes one
 `INSERT` per click, an index would cost time on every write, and the delete it
@@ -140,8 +150,12 @@ package is active and checked. Details and the field list:
 | A short dump | `ST22`. The framework catches what `main( )` raises and turns it into the 500; what reaches `ST22` is what no `CATCH` stops - a syntax error in an app, an exit or a monitor class, or a kernel error |
 | The system log | `SM21`, for ICF and work process messages around the time of the error |
 | The request itself | the ICF recorder of `SICF` for the raw request and response on the server; the frontend's developer tools (`Ctrl+F12`) show the same from the browser's side, roundtrip by roundtrip, with an export for a bug report - [Debugging](/configuration/debugging) |
-| A 410 with the dialog *Session expired - restart the app* (`NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND` in the body) | the draft the browser named is gone - expired, cleaned up, written by another user, or never written because the previous roundtrip failed. The user restarts the app; a pattern of it points at an expiry shorter than a session, or at a rollback |
+| A 410 with the dialog *Session expired - restart the app* (`NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND` in the body) | the draft the browser named does not exist for this user: it expired, another user wrote it, or the app was stateful and its ICF session timed out (a stateful app writes no draft per roundtrip). The user restarts the app. When it happens often, the expiry or the session timeout is shorter than the breaks users take |
 | A 403 `CSRF validation failed` | the `Origin` of the POST does not match the host the handler sees - a proxy that does not set `X-Forwarded-Host`, or a page that frames the app from another origin - [Security](/configuration/security#cross-site-request-forgery-csrf) |
+| *The server answered with an HTML page instead of the app's data* | a logon or proxy page came back instead of the roundtrip JSON: the SAP logon session ended, or a proxy answers on the path |
+| *Invalid response: missing S_FRONT* | another service answers on the URL: check the handler list of the node and the proxy route |
+| *Protocol mismatch* | frontend and backend come from different releases: update the older one |
+| *No backend response within 600 seconds*, or a 504 | the roundtrip ran longer than the frontend or a proxy waits. It may still have committed: check the result before the user repeats the step |
 
 When switched on, the monitor records every failed roundtrip with its exception
 chain and class: the record that outlives the browser tab.
@@ -161,11 +175,9 @@ over `src/00` to `src/03`. Only the two mirrored libraries in `src/00/01` and
 `src/00/02` are exempt from findings ([abaplint](/technical/tools/abaplint)).
 
 An ATC or Code Inspector run of your own over the package reports findings the
-project's rules do not share. Most are naming conventions; others are
-unavoidable for a framework that creates objects and calls methods dynamically.
-They come from the rules of your variant, not from a defect, and need no action.
-For a real defect, open an issue in the framework's repository and name the
-object.
+project's rules do not share: mostly naming conventions, and the dynamic calls
+a framework needs. They need no action. For a real defect, open an issue in the
+framework's repository and name the object.
 
 The objects are in the `Z2UI5_` namespace, which is a customer namespace by
 SAP's rules and reserved for abap2UI5 by the project's. A system whose ATC

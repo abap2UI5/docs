@@ -37,7 +37,8 @@ etag master LastChangedAt
 `LastChangedAt` carries the annotation
 `@Semantics.systemDateTime.localInstanceLastChangedAt`, so the managed
 runtime sets it on every save through the business object - by this app,
-another app, a Fiori elements UI, a background job. A Fiori elements app
+another app, a Fiori elements UI, a background job. An `UPDATE` on the
+database table bypasses it and goes unnoticed. A Fiori elements app
 compares it automatically through the OData ETag. An app that consumes the
 business object with EML compares it itself.
 
@@ -54,12 +55,19 @@ READ ENTITIES OF z2ui5_r_smps_trv
   RESULT DATA(t_result)
   FAILED DATA(s_failed).
 
+IF t_result IS INITIAL.         " deleted in the meantime
+  " ... tell the user
+  RETURN.
+ENDIF.
+
 s_edit = VALUE #( ...
                   last_changed_at = t_result[ 1 ]-lastchangedat ).
 ```
 
-The attribute does not have to be bound to anything. abap2UI5 keeps the app
-instance between roundtrips, so it is still there when the user presses Save.
+Type `last_changed_at` like the field, `timestampl` here: in the shorter
+`timestamp` it loses the fraction and no longer compares equal. It does not
+have to be bound to anything. abap2UI5 keeps the app instance between
+roundtrips, so it is still there when the user presses Save.
 
 ## Step 2: Lock, Then Check, Then Save
 
@@ -73,6 +81,12 @@ MODIFY ENTITIES OF z2ui5_r_smps_trv
     WITH VALUE #( ( travelid = travel_id ... ) )
   FAILED DATA(s_failed)
   REPORTED DATA(s_reported).
+
+IF s_failed-travel IS NOT INITIAL.   " locked by a save right now, or deleted
+  ROLLBACK ENTITIES.
+  client->message_box_display( text = s_reported-travel type = `error` ).
+  RETURN.
+ENDIF.
 
 " 2. the check - against the database, where this change is not written yet
 SELECT SINGLE FROM z2ui5_r_smps_trv
@@ -91,6 +105,9 @@ COMMIT ENTITIES RESPONSE OF z2ui5_r_smps_trv
   FAILED DATA(s_failed_commit)
   REPORTED DATA(s_reported_commit).
 ```
+
+When the COMMIT is refused as well, call `ROLLBACK ENTITIES` and show the
+messages of `s_reported_commit`.
 
 Why this order and not check first, then update:
 

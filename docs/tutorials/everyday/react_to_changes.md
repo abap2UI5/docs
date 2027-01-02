@@ -37,10 +37,10 @@ ABAP Cloud. To install it, see
 There are two kinds of event:
 
 ```abap
-" notification event: the key, nothing else
+// notification event: the key, nothing else
 event TicketCreated;
 
-" data event: the state at the time of the change, typed by an abstract entity
+// data event: the state at the time of the change, typed by an abstract entity
 event StatusChanged parameter Z2UI5_R_SMPS_TCK_STAT;
 ```
 
@@ -55,7 +55,9 @@ an audit log does.
 
 Events are raised where the business object knows the transaction went
 through - in the additional save of the behavior pool, which sees what was
-created and updated:
+created and updated. The behavior definition has to ask for it with
+`managed with additional save implementation in class …`; the method is a
+redefinition in a local class that inherits from `cl_abap_behavior_saver`:
 
 ```abap
 METHOD save_modified.
@@ -68,7 +70,9 @@ ENDMETHOD.
 ```
 
 Raised here, an event is raised only for data that is saved: a validation
-that refuses the save also prevents the event.
+that refuses the save also prevents the event. The sample raises
+`StatusChanged` for every updated ticket, also when the status stayed the
+same.
 
 ## Step 3: Consume in a Handler Class
 

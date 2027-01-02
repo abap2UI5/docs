@@ -67,9 +67,7 @@ All artifacts are now active:
 
 There is nothing to create: the pull brought the HTTP service `Z2UI5` and its handler `Z2UI5_CL_UI5_ICF_HANDLER`. Open the service in ADT and follow its URL, `/sap/bc/http/sap/z2ui5`: the start page of abap2UI5 appears. Its settings icon opens *System Information*, where *ABAP for Cloud* is ticked. A service of your own - another path, another authorization - takes a handler class of your own ([ABAP Cloud](/configuration/abap_cloud#the-handler)).
 
-**Important:** In S/4 Public Cloud, the HTTP endpoint needs `S_DEVELOP` authorization: fit for testing in development environments, unfit for production.
-
-For production, deploy the app and configure the tile in the steps below.
+**Important:** the HTTP endpoint needs `S_DEVELOP` authorization, so it is for developers only. For business users, deploy the app and configure the tile in the steps below.
 
 ## 4. Deploy the UI5 App (Optional)
 
@@ -77,7 +75,7 @@ With a developer role the HTTP service is enough. Deploying the app makes abap2U
 
 ADT abapGit cannot import a UI5 app (BSP), so this step runs from SAP Business Application Studio, or from VS Code with the [SAP Fiori Tools](https://marketplace.visualstudio.com/items?itemName=SAPSE.sap-ux-fiori-tools-extension-pack) extension pack.
 
-1. Clone the branch `cloud` of abap2UI5. Its folder `app` is the app as a Fiori project: one view with one `z2ui5.embed.Container` that loads the frontend from the HTTP service at run time, so an abap2UI5 update needs no new deployment of the app. Its cost: the frontend is fetched from the HTTP service on every page load.
+1. Clone the branch `cloud` of abap2UI5. Its folder `app` is the app as a Fiori project: one view with one `z2ui5.embed.Container` that loads the frontend from the HTTP service at run time, so an abap2UI5 update needs no new deployment of the app.
 
    ```sh
    git clone --branch cloud --single-branch https://github.com/abap2UI5/abap2UI5.git
@@ -88,13 +86,22 @@ ADT abapGit cannot import a UI5 app (BSP), so this step runs from SAP Business A
    :::
 
 2. In the `app` folder, run `npm install`, then open the Fiori **Application Info** page and add a **deployment configuration** pointing at your system. Name the app `Z2UI5`: that is the UI5 app the IAM app of step 5 names. Keep the target package name short here too.
+
+   ::: warning **`npm install` finds no matching version of `@abap2ui5/embed-control`**
+   The app needs version 0.4.0 of the control, and npm has 0.3.0 as of January 2027. Do not install 0.3.0 instead: the page stays empty with it. Take the control from the commit the repository names (Node 22 or later), from the root of the clone:
+
+   ```sh
+   node node/setup/fetch-deps.mjs
+   cd app
+   npm install ../tools/deps/embed-control/packages/embed-control
+   ```
+   :::
+
 3. Deploy.
 
 A **Launchpad configuration** is not needed. The `manifest.json` of the app already carries the inbound a tile starts it with: `z2ui5-display`, semantic object `z2ui5`, action `display`.
 
 ::: tip **Where the deployed app sends its requests**
-Only the *separately deployed* app needs this — when the backend serves the page itself, it tells the frontend to post back to the same URL.
-
 The app of the branch `cloud` ships `sap.app.dataSources.http.uri` as `/sap/bc/http/sap/z2ui5`, the path the HTTP service `Z2UI5` is published under. If you use a service of your own under a **different ID**, change that entry in `manifest.json` to match. Otherwise the POSTs go to a service that does not exist. The app then fails with a `403 ICFEUCONFORBIDDEN` (UCON) error, which does not say which URL it was.
 :::
 
@@ -128,13 +135,10 @@ If you deployed the app under another name, or want a catalog of your own, build
 A lower-case `id` is rejected, and the form editor may refuse to save without making clear why. Use *Open With → Source Editor* to edit the descriptor directly.
 :::
 
-SAP's tutorial [Integrate List Report into ABAP Fiori Launchpad](https://developers.sap.com/tutorials/abap-environment-integrate-app-into-flp.html) covers the generic mechanics of the IAM app, the business catalog and the business role. The SAP Help page [Launchpad App Descriptor Items](https://help.sap.com/docs/btp/sap-business-technology-platform/launchpad-app-descriptor-items) covers the descriptor item.
+SAP's tutorial [Integrate List Report into ABAP Fiori Launchpad](https://developers.sap.com/tutorials/abap-environment-integrate-app-into-flp.html) covers the generic mechanics of the IAM app, the business catalog and the business role. The SAP Help page [Launchpad App Descriptor Items](https://help.sap.com/docs/ABAP_Cloud/bbcee501b99848bdadecd4e290db3ae4/5fb1b49836de41eab88c2cae4b42ad08.html) covers the descriptor item.
 
 ::: tip **A walkthrough with screenshots**
 Warren Eiserman documented a full first install of this scenario, step by step and with screenshots of every dialog:
 [UI5 in ABAP Cloud (without RAP or Fiori Elements)](https://blog.decabase.com/ui5-in-abap-cloud-without-rap-or-fiori-elements-4e8a70d961c3). Several of the warnings on this page come from that write-up.
 :::
 
-::: tip **BTP ABAP Environment**
-The instructions above apply to the BTP ABAP Environment as well.
-:::

@@ -25,8 +25,10 @@ SAP system, no deployment and no UI5 project.
 npx @abap2ui5/linter src
 ```
 
-It needs no install, no configuration and no system. The package is about
-750 kB and has no dependencies.
+It needs Node.js 22 or newer, and no install, no configuration and no system.
+The package is under 1 MB and has no dependencies. Checked are the classes that
+build a view with `z2ui5_cl_ui5_view_builder` and the raw `*.view.xml` and
+`*.fragment.xml` files; `--all-classes` adds the classes that build no view.
 
 ```
 src/zcl_my_app.clas.abap
@@ -49,6 +51,7 @@ To keep it in the project:
 ```sh
 npm install -D @abap2ui5/linter          # pin it for CI and for your machine
 npx abap2ui5lint --init                  # write a commented abap2ui5lint.jsonc
+npx abap2ui5lint src --watch             # run again on every save
 ```
 
 For a new app repository, [Working Off-Stack](/advanced/working_off_stack)
@@ -82,11 +85,9 @@ abap2ui5-linter: 12 files, 1 failing, 0 skipped (target SAPUI5 1.71, metadata fr
 rule or switch it off, and what a source waiver names. It is also the anchor of
 the rule in the full reference at
 [abap2ui5.github.io/linter](https://abap2ui5.github.io/linter/), which says
-what the rule means and why it exists, shows the offending source next to the
-same source fixed, and links the module in the linter that decides it. Every
-report links there: the terminal output ends in a reference block that names
-each rule it reported, a job summary links each row, and a GitHub annotation
-ends in its rule id and a link to the before/after pair.
+what the rule means and shows the offending source next to the same source
+fixed. Every report links there; `npx abap2ui5lint --explain <rule-id>` prints
+the same text in the terminal.
 
 `--fail-on error|warning|hint|never` sets which severities fail the run
 (default `warning`; `--advisory` is the same as `--fail-on never`). Every
@@ -94,8 +95,8 @@ finding is *reported* regardless.
 
 | Exit code | |
 | --- | --- |
-| `0` | clean, or nothing above `--fail-on` |
-| `1` | a finding at or above `--fail-on`, or a render error |
+| `0` | clean, or nothing at or above `--fail-on` |
+| `1` | a finding at or above `--fail-on`, a render error, or a stale [baseline](#adopting-it-on-a-codebase-that-already-exists) entry |
 | `2` | the run did not happen: bad usage, a broken config file, or a render gate that was asked for and has no runtime |
 
 ## What it checks
@@ -170,29 +171,27 @@ and one per pair (`#<rule-id>-example`).
 - **Event roundtrips and visual fidelity** need a live run: the
   [MCP server](/advanced/mcp_server)'s `run_app` or the
   [VS Code extension](/advanced/vscode)'s `F9`.
-- A class that builds view parts in helper methods **without the handle idiom**
-  cannot be statically reconstructed. The render gate is then skipped with a
-  notice; the property gate still runs on what was reconstructed.
+- A **helper method** is followed when it gets the view builder as a parameter
+  or returns it. Builder calls the linter cannot place in the view are left out:
+  the render gate is then skipped with a notice, and the property gate still
+  runs on what was reconstructed.
 - A model field the class fills **in code** (a `LOOP` in `model_init`) has no
   static value, so the render gate only sees what a literal seed sets.
 
 ## Seeing the view without a system
 
-`--screenshot` keeps the view the render gate loaded and photographs it:
+`--screenshot` writes the view as a picture instead of checking it. It needs the
+runtime and the browser of [the render gate](#the-render-gate):
 
 ```sh
-abap2ui5lint zcl_my_app.clas.abap --screenshot app.png
-abap2ui5lint zcl_my_app.clas.abap --screenshot app.png --screenshot-size 390x844,1280x900
-abap2ui5lint zcl_my_app.clas.abap --screenshot app.png --screenshot-theme sap_horizon_dark
+npx abap2ui5lint src/zcl_my_app.clas.abap --screenshot app.png
+npx abap2ui5lint src/zcl_my_app.clas.abap --screenshot app.png --screenshot-size 390x844,1280x900
+npx abap2ui5lint src/zcl_my_app.clas.abap --screenshot app.png --screenshot-theme sap_horizon_dark
 ```
 
-The view is reconstructed from the builder calls, seeded with a model derived
-from the class's own `TYPES`/`DATA`, and rendered against the local OpenUI5
-runtime in the theme and viewport you name. Several viewports render in **one**
-browser session, so a phone-and-desktop matrix costs little more than one
-picture.
+The default is 1280x900 in `sap_horizon`.
 
-**The empty-table problem.** The model is derived from what the class seeds
+**The empty-table problem.** The data in the picture is what the class seeds
 *literally*. A table filled by a `SELECT` is therefore empty, and a list view
 photographs as *No data*. A JSON file next to the source is picked up as
 preview data, by convention and without a flag:
@@ -202,7 +201,7 @@ src/zcl_travel_list.clas.abap
 src/zcl_travel_list.mock.json     ->  { "MT_ROWS": [ { "NAME": "Berlin - Rome" } ] }
 ```
 
-It is **merged over** the derived model and does not replace it, so the file
+It is **merged over** the seeded data and does not replace it, so the file
 only has to name the table you want filled. `--screenshot-model <file.json>`
 does the same with a file from anywhere.
 
@@ -309,16 +308,16 @@ runs — the `version` constant of `z2ui5_if_app` there. A name added after it i
 an `abap2ui5-api-too-new` error, because the class would not activate: a
 `client->` method or `cs_event` constant, a parameter a client method gained, a
 static of the view builder (`factory( )`, `component_path( )`) or a parameter a
-builder method gained (`a( t = )`). Without the setting the rule stays silent,
-and the summary's `abap2UI5` row still names the release the sources need.
+builder method gained (`a( t = )`). Without the setting the rule stays silent.
 
 The closed sets the wire rules judge against — frontend actions, formatters,
 companion controls and their events, released objects — are abap2UI5's own,
 from the manifest the framework generates, and each linter release bundles a
-copy. An app on a framework commit newer than that copy names the framework's
-manifest with `--abap2ui5-manifest <file>` (config `abap2ui5Manifest`, relative
-to the config). Its sets replace the bundled ones for that run, so a name it
-dropped is unknown too, and a file of another format fails the run.
+copy. From linter 0.14.0 on, an app on a framework commit newer than that copy
+names the framework's manifest with `--abap2ui5-manifest <file>` (config
+`abap2ui5Manifest`, relative to the config). Its sets replace the bundled ones
+for that run, so a name it dropped is unknown too, and a file of another format
+fails the run.
 
 ## The configuration file
 
@@ -368,6 +367,7 @@ jobs:
           fail-on: warning
 ```
 
+- Every input is optional. One you leave out comes from `abap2ui5lint.jsonc`.
 - Findings are annotated onto the pull-request diff by default.
 - `screenshots: build/screenshots` also **photographs every checked view**.
   That step runs whether the check passed or failed.
@@ -378,15 +378,15 @@ jobs:
   release tag such as `@v0.13.2` where a build has to stay reproducible.
 
 Other output formats: `--format markdown` for a job summary, `--format json`
-for a tool, and `--format sarif` for GitHub code scanning, which puts findings
-in the Security tab and as native PR annotations.
+for a tool, `--format sarif` for GitHub code scanning, and `--format checkstyle`
+or `junit` for Jenkins, GitLab and Azure DevOps.
 
 ### Badges
 
 A run can write two [shields.io](https://shields.io/badges/endpoint-badge)
 endpoint files: `--badge-corpus` says what the repository **is**
 (`148 apps · 172 views · 2,176 controls`, blue), and `--badge` says what the
-gate **said** (`124 rules passed`, green/yellow/red). Both are written on every
+gate **said** (`230 rules passed`, green/yellow/red). Both are written on every
 run, the failing one included.
 
 ### What a clean run still tells you
@@ -408,17 +408,15 @@ baselined     476 findings suppressed by abap2ui5lint-baseline.json
 `7 classes produced none` and a `judged` line of zeroes say the gate is not
 seeing your corpus. `read in part` counts values or calls the linter could not
 read (a method result, a value filled at runtime); they are missing from the
-view every rule judged. `--verbose` lists each with its line and column,
-`--format json` and SARIF carry them as notes, not findings, and
-`--fail-on-unresolved` (config `failOnUnresolved`) fails the run on them and on
-an app class that opened a builder and produced no view — not under
-`--advisory`.
+view every rule judged. `--verbose` lists each with its line and column. From
+linter 0.14.0 on, `--fail-on-unresolved` (config `failOnUnresolved`) fails the
+run on them and on an app class that opened a builder and produced no view — not
+under `--advisory`.
 
-The `abap2UI5` row is the oldest framework release the sources need: the newest
-release among the dated names they use, with the names that need exactly that
-one, or `abap2UI5's main - in no release yet` for a name no release has. A class
-that calls such a name does not activate on an older system. `--format json`
-carries it as `stats.abap2ui5`.
+The `abap2UI5` row, also from 0.14.0 on, is the oldest framework release the
+sources need, with the names that need exactly that one, or
+`abap2UI5's main - in no release yet` for a name no release has. The classes do
+not activate on an older system.
 
 ## As a library
 

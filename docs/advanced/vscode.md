@@ -5,22 +5,32 @@ description: The abap2UI5 VS Code extension - run the app from the editor on F9,
 # VS Code Extension
 
 The [**abap2UI5 extension for VS Code**](https://github.com/abap2UI5/vscode-extension)
-puts editor, running app and activation into one window. **F9** launches the
-app next to the source, **Ctrl+F3** activates the class and reloads the
-preview, and the [linter](/advanced/linter) runs while you type. It works with
-any system running abap2UI5, on-premise or cloud; the only system-specific
-setting is the launch URL. Without a system, F9 runs the app transpiled on your
-own machine, with a debugger and the unit tests.
+puts editor, running app and activation into one window, with the
+[linter](/advanced/linter) running while you type. It works with any system
+running abap2UI5, on-premise or cloud:
+
+1. **Install** `abap2ui5.abap2ui5`, and `murbani.vscode-abap-remote-fs` to edit
+   classes directly in the system ([Installing](#installing)).
+2. **Connect**: run *ABAP FS: Connection Manager* to add your system, then
+   *ABAP FS: Connect to an ABAP system*, and open your app class from the
+   Explorer.
+3. **Run**: press **F9** in the class, choose *Enter a launch URL…* the first
+   time and log on with your SAP user. The app opens next to the source;
+   **Ctrl+F3** (`Cmd+F3` on a Mac) activates the class and reloads it.
+
+No system? Choose *Local (transpiled)* on the first F9 instead: the app then
+[runs on your own machine](#running-the-app-locally), with a debugger and the
+unit tests.
 
 ::: info Not in a release yet
 These parts are on the extension's `main` branch and come with the release
 after 0.33.0: [Debug App (No System)](#debugging-debug-app-no-system), the
 three agent tools of the
 [back channel](#the-back-channel-activation-push-unit-tests), the commands of
-[To the browser tools and back](#to-the-browser-tools-and-back), binding,
-*Add handler…* and *Add child* in *Control Properties*, the
-`abap2UI5(unread)` markers, the abap2UI5 release read from the system, and the
-notice about a project linter of another release.
+[To the browser tools and back](#to-the-browser-tools-and-back), *Try a Local
+Example*, *Live Preview (No System)*, binding, *Add handler…* and *Add child* in
+*Control Properties*, the `abap2UI5(unread)` markers, the abap2UI5 release read
+from the system, and the notice about a project linter of another release.
 :::
 
 ## Installing
@@ -34,15 +44,23 @@ From the terminal:
 code --install-extension abap2ui5.abap2ui5
 ```
 
-It is on [Open VSX](https://open-vsx.org/extension/abap2ui5/abap2ui5) as well,
-for VSCodium, Eclipse Theia and SAP Business Application Studio. Without
-Marketplace access, every
-[release](https://github.com/abap2UI5/vscode-extension/releases/latest) carries
-the `.vsix` for *Install from VSIX…*.
+It needs VS Code 1.101 or later. It is also on
+[Open VSX](https://open-vsx.org/extension/abap2ui5/abap2ui5), for VSCodium,
+Eclipse Theia and SAP Business Application Studio. Without Marketplace access,
+every [release](https://github.com/abap2UI5/vscode-extension/releases/latest)
+carries the `.vsix` for *Install from VSIX…*.
 
-The parts that talk to a system also need the
-[ABAP remote filesystem](https://marketplace.visualstudio.com/items?itemName=murbani.vscode-abap-remote-fs)
-extension: it opens ABAP objects from the system and performs the activation.
+A second extension depends on where your classes are:
+
+- **In the system**: the
+  [ABAP remote filesystem](https://marketplace.visualstudio.com/items?itemName=murbani.vscode-abap-remote-fs)
+  opens ABAP objects from the system, and Ctrl+F3 activates them through it. It
+  needs the active ICF service `/sap/bc/adt` and, to save to a system older
+  than about 7.51, its `abapfs_extensions` plugin installed there.
+- **On disk only** (an abapGit checkout): an ABAP language extension such as
+  `larshp.vscode-abap`, which the ABAP remote filesystem already brings along.
+  VS Code does not know `.abap` files on its own, and F9 and Ctrl+F3 work only
+  in an editor whose language is ABAP.
 
 ## Running the app: F9
 
@@ -51,8 +69,9 @@ opens in an embedded browser beside the source, and the cursor stays where it
 was, even when the loading app tries to grab focus. In a class that is *not* an
 abap2UI5 app, F9 keeps its usual meaning (toggle breakpoint).
 
-On the first F9 the extension asks for the **launch URL**, with `{class}` as
-the placeholder:
+On the first F9 the extension asks where to run the app: on a system or
+[locally](#running-the-app-locally). For a system it asks for the **launch
+URL**, with `{class}` as the placeholder, and then for your user and password:
 
 ```
 https://host:44300/sap/bc/z2ui5?app_start={class}&sap-client=100
@@ -70,7 +89,7 @@ For several systems, name them instead:
 *"abap2UI5: Select System"* switches between them and can add one. The active
 system is remembered **per window**, so two windows can work against two
 systems at once. Credentials are stored per host, so switching does not ask
-again.
+again. *"abap2UI5: Set Launch URL"* corrects a wrong URL.
 
 **Where the app opens** is `abap2ui5.openMode`: `tab` (default, an editor tab
 next to the code), `panel` (down with Terminal and Output) or `external` (your
@@ -139,7 +158,7 @@ does. So the preview reloads on activation:
 
 | `abap2ui5.reloadOn` | Behavior |
 | --- | --- |
-| `activation` (default) | **Ctrl+F3** saves, activates through your ABAP tooling and reloads. Activations done any other way are noticed on the server and reload too. A plain save only marks the preview *not activated* |
+| `activation` (default) | **Ctrl+F3** saves, activates through the ABAP remote filesystem and reloads. Activations done any other way are noticed on the server and reload too. A plain save only marks the preview *not activated* |
 | `save` | Reload on every save — for setups where saving already publishes the change |
 | `never` | Only F9, the reload button or the status bar |
 
@@ -224,6 +243,8 @@ activation, the file on disk is the version. The build log is in the
 - Only what the folder holds exists: a table the folder does not define or a
   class it does not contain fails in the transpiled runtime. A
   `<class>.mock.json` is not applied yet.
+- *Try a Local Example*, in the **abap2UI5** activity bar, opens a bundled
+  starter app on this profile and runs it.
 - There is no ADT behind it: *Check System Connection*, *Run an App from the
   System* and the agent app tools do not work on this profile. Desktop only.
 
@@ -290,10 +311,11 @@ findings are in the Problems panel before the app reaches a system:
 - **The abap2UI5 rules** come with it: the defects that stay silent at
   runtime, from a hand-written binding path the model does not have to an
   ABAP boolean written straight into the view.
-- **The render gate** runs on save and on demand. Install it once with
-  *"abap2UI5: Install Render Gate"*. The command downloads a self-contained
-  checker bundle and Chromium into the extension's storage. It runs with VS
-  Code's own runtime, so the machine needs no node, npm or PATH setup.
+- **The render gate** loads the view in a headless Chromium, on save and on
+  demand. It is off until you run *"abap2UI5: Install Render Gate"* once, which
+  downloads the checker and Chromium and switches `abap2ui5.viewCheck.render`
+  on. The machine needs no node or npm for it. It does not run in Restricted
+  Mode.
 - **The system can answer the settings.** After the first F9 the extension
   reads the system's `sap-ui-version.json` and offers, once per system, to
   align `viewCheck.minUi5` and `.distribution` with what the system runs. The
@@ -402,8 +424,9 @@ The extension knows the UI5 API and the model your class derives:
   rendered view instead of discarding it. A `<class>.mock.json` next to the
   source fills the tables a `SELECT` would fill, and the caption says which
   model was used. A comma-separated viewport list renders a device matrix in
-  one browser session. *Compare with HEAD* puts the committed version beside
-  the working tree.
+  one browser session. *Compare View Preview with HEAD* puts the committed
+  version beside the working tree. *Live Preview (No System)* follows your
+  edits while you type; event handlers run only with F9.
 - **Outline and navigation** — the Outline pane shows the `ele( )`/`tag( )`
   hierarchy as a tree. Go to Definition jumps between `client->_event( 'GO' )`
   and the `WHEN 'GO'` that handles it, in both directions. On a binding path it
@@ -538,9 +561,6 @@ may save, post or delete data:
 
 ### The back channel: activation, push, unit tests
 
-The same server reports the outcome of a Push and Activate and of a unit test
-run to the agent.
-
 - `push_and_activate` is your Push and Activate, questions included: the first
   push of a class, every later one while `abap2ui5.agent.confirmActions` is on,
   a push over a change made on the server and the transport request all go to
@@ -590,13 +610,13 @@ These features are desktop-only and hidden from the palette on the web:
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `abap2ui5.launchUrlTemplate` | – | URL template used to launch an app, `{class}` as the placeholder |
-| `abap2ui5.systems` | `[]` | Named launch profiles, for more than one system, each with its `auth` and optionally `"role": "production"` |
+| `abap2ui5.systems` | `[]` | Named launch profiles, for more than one system, each with its `auth` and optionally `"role": "production"` and the `minUi5` and `distribution` the view check uses while that system is active |
 | `abap2ui5.openMode` | `tab` | `tab`, `panel` or `external` |
 | `abap2ui5.reloadOn` | `activation` | When the preview reloads: `activation`, `save` or `never` |
 | `abap2ui5.viewCheck.minUi5` | `1.71` | The UI5 version your system runs |
 | `abap2ui5.viewCheck.distribution` | *(not decided)* | Which distribution the system serves — `sapui5` or `openui5`; undecided, a control from a SAPUI5-only library is a hint |
 | `abap2ui5.viewCheck.live` | `true` | Run the property gate while typing |
-| `abap2ui5.viewCheck.render` | `false` | Also run the headless render gate |
+| `abap2ui5.viewCheck.render` | `false` | Also run the headless render gate; *Install Render Gate* switches it on |
 | `abap2ui5.viewCheck.showUnread` | `true` | Mark what the view checker could not read, as `abap2UI5(unread)` |
 | `abap2ui5.viewPreview.theme` | `sap_horizon` | Theme the systemless preview renders in |
 | `abap2ui5.viewPreview.viewport` | `1280x900` | Viewport(s); a comma-separated list is a device matrix |

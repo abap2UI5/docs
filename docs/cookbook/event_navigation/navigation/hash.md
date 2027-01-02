@@ -17,8 +17,8 @@ There are three candidates:
 | **your app** | `cs_event-hash_attach_changed` | whatever you write with `hash_set( )` — `#/detail`, a state of your own naming |
 | **the app state** | `client->app_state_set_active( )` | `#/app/<CLASS>/<DRAFT>` — the router in mode `keep`, its drafts kept until they expire; see [App State](/cookbook/event_navigation/navigation/app_state) |
 
-They are not additive: each writes the same hash, so a second one turned on
-takes the first one's meaning away. Decide once, per app.
+They are not additive: each claims the same hash. Decide once, per app; with
+none of them, the app hash stays empty.
 
 ![The four URL modes - default, app state, hash routing, app-owned hash - and what reload, the Back button and a bookmark do in each](/cookbook/event_navigation/url-modes.svg)
 
@@ -34,11 +34,9 @@ the URL carries.
 
 ## Framework routing
 
-By default, abap2UI5 leaves the URL hash untouched — the browser's Back and
-Forward buttons navigate away from the abap2UI5 page instead of moving between
-your apps. With **hash-based app routing** (UI5 Router style), the URL hash
-mirrors the running app as a bookmarkable route, and the browser Back/Forward
-buttons drive the server-side app stack.
+By default, the browser's Back and Forward buttons leave the abap2UI5 page.
+With framework routing, the URL hash names the running app and Back/Forward
+move between your apps.
 
 ### Enabling routing
 
@@ -60,13 +58,12 @@ METHOD z2ui5_if_app~main.
 ENDMETHOD.
 ```
 
-**The mode belongs to the app.** One call per app is enough. The framework
-remembers the mode and sends it again whenever the frontend may have lost it:
-after a page load, a Back/Forward restore or a navigation hop. An
-app called with `nav_app_call( )` inherits the caller's mode. The mode does not
-spread to other apps: when a navigation hop lands on an app that never asked
-for routing, the hash tracking is switched off again. So leaving a routed app
-for a plain one leaves no stale `#/app/<CLASS>/<DRAFT>` in the address bar.
+**One call is enough.** The framework remembers the mode with the app, and an
+app without a mode of its own takes over the mode of the app the navigation
+comes from, with `nav_app_call( )` and with `nav_app_leave( )` alike. So
+routing enabled in the launcher covers every app it calls, and a plain launcher
+is routed once a routed app has returned to it. An app that wants no route
+sets `cs_nav_mode-default` itself; that also removes the route from the URL.
 
 Once enabled, a forward navigation to another app (`client->nav_app_call`)
 pushes a new route history entry — the routing equivalent of a UI5 `navTo`. The
@@ -79,9 +76,9 @@ carries — and therefore what Back/Forward, a reload, or a bookmark restores:
 
 | Mode      | Route                     | Back / Forward / reload / bookmark restore                                                                                     |
 | --------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `default` | *(hash untouched)*        | No routing.                                                                                                                    |
+| `default` | *(no route)*              | No routing: Back and Forward leave the page.                                                                                   |
 | `fresh`   | `#/app/<CLASS>`           | The app starts **fresh**: a clean instance, no preserved input.                                                                |
-| `keep`    | `#/app/<CLASS>/<DRAFT>`   | The exact preserved state is restored (all user input), falling back to a fresh start once the [app draft](/get_started/glossary) has expired.              |
+| `keep`    | `#/app/<CLASS>/<DRAFT>`   | The preserved state is restored (all user input), or the app starts fresh when its [app draft](/get_started/glossary) is gone. |
 
 ```abap
 " route by class only - Back/reload/bookmark always restart the app fresh
@@ -98,22 +95,25 @@ event.
 :::
 
 ::: warning Draft expiry
-`keep` routes carry a server-side app draft id. Once the app draft has expired
-(see `draft_exp_time_in_hours` in the
-[User Exits](/advanced/extensibility/user_exits)), the route falls back to a
-fresh start of the app class.
+A `keep` route needs the app draft it names. Each save deletes the app's older
+drafts except the newest two (`draft_keep_per_chain`), and the rest expire
+after four hours (`draft_exp_time_in_hours`); both are
+[User Exits](/advanced/extensibility/user_exits) fields. So a bookmark taken in
+`keep` mode starts the app fresh once the user has worked on. Use the
+[App State](/cookbook/event_navigation/navigation/app_state) for links that
+must last. A draft also belongs to the user who created it: for anyone else the
+route starts the app fresh.
 :::
 
 ::: warning A `keep` restore enters through `check_on_navigated`, not `check_on_init`
 Restoring a `keep` route (browser Back/Forward, a reload, a bookmark) loads the
 app from its app draft and runs `main( )` with `client->check_on_navigated( )`
-true — `check_on_init( )` stays false, the instance already exists. As
-everywhere else, render the view in that branch (see
-[App Structure](/cookbook/event_navigation/life_cycle#returning-from-a-sub-app-hits-check-on-navigated-not-check-on-init)).
-An app that renders only on `check_on_init( )` answers without a view and the
-browser keeps showing the previous screen — a Forward press onto such an app
-appears to do nothing. This applies to **every** app reachable through routing,
-including detail pages that are only ever entered via `nav_app_call( )`.
+true — `check_on_init( )` stays false, the instance already exists. Render the
+view in that branch (see
+[App Structure](/cookbook/event_navigation/life_cycle#returning-from-a-sub-app-hits-check-on-navigated-not-check-on-init)),
+in **every** app reachable through routing. An app that renders only on
+`check_on_init( )` answers without a view: the browser keeps showing the
+previous screen.
 :::
 
 ### Navigating by route

@@ -7,10 +7,9 @@ samples:
 ---
 # Step 3: Events
 
-The framework calls `main` on **every** roundtrip — on the initial start and
-again after each user interaction. As soon as an app reacts to input, `main`
-has to tell those calls apart. The lifecycle checks do that, and `main`
-becomes a dispatcher:
+The page of Step 2 gets a button. Pressing it calls `main` again, like every
+user interaction, so `main` now has to tell the calls apart. Two lifecycle
+checks do that, and `main` becomes a dispatcher:
 
 ```abap
 CLASS zcl_app_walkthrough DEFINITION PUBLIC.
@@ -80,7 +79,7 @@ is true only on the very first call and is the place for one-time setup. When
 you use it, it comes first in the `IF`/`ELSEIF` chain and displays the view
 itself: `check_on_navigated( )` is true on that call too, but only the first
 matching branch runs. The full picture is on the
-[Life Cycle](/cookbook/event_navigation/life_cycle) page.
+[App Structure](/cookbook/event_navigation/life_cycle) page.
 
 Next: data leaves the browser and reaches your class, without transfer code.
 

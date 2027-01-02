@@ -34,10 +34,11 @@ link is the address users open anyway - a tile of the Fiori Launchpad, or
 the app's own URL with its start parameters:
 
 ```
-https://sap.example.com/sap/bc/z2ui5?app_start=Z2UI5_CL_MY_APP&vbeln=4711
+https://sap.example.com/sap/bc/z2ui5?app_start=Z2UI5_CL_MY_APP&kunnr=4711
 ```
 
-Nothing changes on the ABAP side, and the app checks the user's
+The app reads the parameter with ``client->get_start_param( `kunnr` )``.
+Nothing else changes on the ABAP side, and the app checks the user's
 authorizations as it always does. This fits questions such as "show me the
 open orders of customer 4711": Joule finds the customer, the app shows the
 orders.

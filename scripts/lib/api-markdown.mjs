@@ -16,7 +16,7 @@
  * written as a code span of its own, three backticks either side. An
  * opening `` is followed by its code and a closing one preceded by it, so
  * neither matches. */
-export const EMPTY_LITERAL = /(^|[\s(/])``(?=$|[\s.,;:)/])/g;
+export const EMPTY_LITERAL = /(^|[\s(/])``(?=$|[\s.,;:)])/g;
 
 /* An inline code span as markdown reads it: a run of backticks up to the next
  * run of the same length. Splitting on single backticks took a
@@ -24,10 +24,18 @@ export const EMPTY_LITERAL = /(^|[\s(/])``(?=$|[\s.,;:)/])/g;
  * it was escaped INSIDE the span and printed as `&lt;`. */
 export const CODE_SPAN = /(?<!`)(`+)(?!`)[\s\S]*?[^`]\1(?!`)/g;
 
+/* A double-backtick example whose ABAP holds the empty literal itself,
+ * `( `` )`: the inner `` would close the span, so the example gets a longer
+ * fence. */
+const EXAMPLE = /(?<!`)``(?=[^\s`.,;:)])((?:[^`]|(?<!`)`(?!`)|(?<=\( )``(?= \)))*)``(?!`)/g;
+
 /** `<` becomes an HTML tag in VitePress prose, but stays literal inside an
  *  inline-code span - so escape around the spans, never inside them. */
 export const prose = (s) => {
-  const text = s.replace(EMPTY_LITERAL, '$1``` `` ```');
+  const text = s.split(EXAMPLE).map((part, i) => {
+    if (i % 2 === 0) return part.replace(EMPTY_LITERAL, '$1``` `` ```');
+    return part.includes('``') ? codeSpan(part) : `\`\`${part}\`\``;
+  }).join('');
   let out = '';
   let at = 0;
   for (const span of text.matchAll(CODE_SPAN)) {

@@ -31,9 +31,11 @@ install it, see
 ## Step 1: Ask for the Function Module
 
 An Adobe Form generates a function module, and its name differs from system
-to system. Never write it down; ask for it:
+to system. Never write it down; ask for it, with the form name in upper case:
 
 ```abap
+DATA function TYPE funcname.
+
 TRY.
     CALL FUNCTION 'FP_FUNCTION_MODULE_NAME'
       EXPORTING
@@ -53,6 +55,8 @@ the PDF back, `nodialog` suppresses the print dialog, which a browser app has
 no SAP GUI to show in:
 
 ```abap
+DATA outputpar TYPE sfpoutputparams.
+
 outputpar-getpdf   = abap_true.
 outputpar-nodialog = abap_true.
 
@@ -61,6 +65,10 @@ CALL FUNCTION 'FP_JOB_OPEN'
     ie_outputparams = outputpar
   EXCEPTIONS
     OTHERS          = 1.
+IF sy-subrc <> 0.
+  error = `FP_JOB_OPEN failed - is ADS configured?`.
+  RETURN.
+ENDIF.
 ```
 
 Then call the generated function module with the parameters of the form's
@@ -70,21 +78,36 @@ so it calls it with a parameter table that holds only those two; a form whose
 interface wants more says so in the result list.
 
 ```abap
+DATA docparams TYPE sfpdocparams.
+DATA output    TYPE fpformoutput.
+
 CALL FUNCTION function
   EXPORTING
     /1bcdwb/docparams  = docparams
     is_order           = s_order          " your form's own parameters
   IMPORTING
-    /1bcdwb/formoutput = output.
+    /1bcdwb/formoutput = output
+  EXCEPTIONS
+    OTHERS             = 1.
+IF sy-subrc <> 0.
+  error = |{ function } failed with sy-subrc { sy-subrc }|.
+ENDIF.
 ```
 
-`output-pdf` is the file.
+`output-pdf` is the file. Do not leave the method on an error here: the job is
+still open.
 
 ## Step 3: Close the Job, Always
 
 Call `FP_JOB_CLOSE` whether the rendering worked or not. An open job makes
 the next `FP_JOB_OPEN` of the same session fail, and the user sees an error
-for a form that would render fine.
+for a form that would render fine:
+
+```abap
+CALL FUNCTION 'FP_JOB_CLOSE'
+  EXCEPTIONS
+    OTHERS = 1.
+```
 
 ## Step 4: Hand the PDF Over
 
@@ -107,6 +130,9 @@ LOOP AT t_pdf INTO DATA(s_pdf).
 ENDLOOP.
 DATA(zip_file) = zip->save( ).
 ```
+
+`zip_file` goes to the browser with the same action, as
+`data:application/zip;base64,…` and with a name ending in `.zip`.
 
 To show the PDF inside the app rather than download it, put it into a
 `PDFViewer` - see [PDF](/cookbook/device_capabilities/pdf). To send it, it is

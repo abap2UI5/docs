@@ -1,23 +1,24 @@
 ---
 outline: [2, 4]
-description: Converting the user interface of a classic ABAP report - selection screen, event blocks, WRITE list, ALV - into an abap2UI5 app. The converter report2UI5 of the abap-cloud-gui add-on does it, from the command line or through the MCP server's migrate_report tool. The logic of the report stays the user's.
+description: Converting a classic ABAP report - selection screen, event blocks, WRITE list, ALV - into an abap2UI5 app with report2UI5 of the abap-cloud-gui add-on.
 ---
 # Migrating Classic Reports
 
-::: info Released
-This page describes report2UI5 on the `main` branch of abap-cloud-gui.
-Release 1.0.0 carries an earlier converter with a different scope, named
-report2cloud (`npm run report2cloud`). The `migrate_report` tool is part of
-the [MCP server](/advanced/mcp_server) since its 1.0.0.
-:::
+**report2UI5** turns the user interface of a classic report - selection screen,
+`WRITE` list, ALV grid - into an abap2UI5 app. The result is a class of the
+[abap-cloud-gui](https://github.com/abap2UI5-addons/abap-cloud-gui) add-on,
+which keeps the programming model of a report: the event blocks are methods,
+`write( )`, `alv( )` and `message( )` are calls
+([Apps Written Like Reports](/advanced/report_style)).
 
-The [abap-cloud-gui](https://github.com/abap2UI5-addons/abap-cloud-gui) add-on
-keeps the programming model of a classic report for abap2UI5: a class
-inheriting from `z2ui5_cl_cgui_report` has the event blocks as methods and
-`write( )`, `alv( )` and `message( )` as calls, and runs as a UI5 app in the
-browser. That makes the step from the SAP GUI of a report - selection screen,
-`WRITE` list, ALV grid - to an abap2UI5 app mechanical, and **report2UI5**
-does it.
+::: info Needs the main branch of abap-cloud-gui
+The generated class inherits from `z2ui5_cl_cgui_classic`, which release 1.0.0
+does not have. Install the `main` branch of the add-on on the target system,
+after abap2UI5 and
+[ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) (NetWeaver 7.02 to
+7.40: the `702` branches). Release 1.0.0 carries an earlier converter with a
+different scope, `npm run report2cloud`.
+:::
 
 **It converts the user interface and nothing else.** The selection screen,
 the event blocks, the list, the ALV, the messages and the popups become the
@@ -27,36 +28,46 @@ jobs - is copied as it is written. Whether that logic runs on the target
 system is up to you: the converter does not check whether a table or an API
 is released, and replaces nothing by a successor.
 
-The converter parses the report with `@abaplint/core`. It is
-**deterministic**: the same report gives the same class, byte for byte. And it
-**refuses rather than guesses**: a part of the user interface that has no
-counterpart in a browser app is reported with file, line and column, and no
-class is written.
+The same report always gives the same class, and the converter **refuses rather
+than guesses**: a part of the user interface that has no counterpart in a
+browser app is reported with file, line and column, and no class is written.
 
 ## Running it
 
+Without installing anything: paste the report into the converter on the
+[add-on's page](https://abap2ui5-addons.github.io/abap-cloud-gui/), which runs
+in the browser. In VS Code, the
+[abap2UI5 extension](/advanced/vscode#migrating-a-classic-report) converts a
+`.prog.abap` file from its context menu.
+
 ### From the command line
 
-report2UI5 lives in the add-on's repository, beside the runtime it writes
-against, and is not published on npm:
+report2UI5 is part of the add-on's repository and not on npm. It reads the
+report as abapGit serializes it:
 
 ```sh
 git clone https://github.com/abap2UI5-addons/abap-cloud-gui
 cd abap-cloud-gui && npm ci
-npm run report2ui5 -- zflights.prog.abap --out src/99
+npm run report2ui5 -- ../my-repo/src/zflights.prog.abap --out ../my-repo/src
 ```
 
 The options:
 
 - `--class` names the class (default: `zflights` becomes `zcl_flights`).
+- `--out` is the output folder (default: the current one).
 - `--includes` points at the folder of the report's includes when their
   `.prog.abap` files do not lie beside the source.
 - `--texts` points at the report's `.prog.xml` when it does not lie beside the
   source.
-- `--check` lints the result with abaplint for 7.50.
+- `--deps` points at the folder of another repository whose classes and DDIC
+  objects the report uses; it only reads their types. Repeat it per repository.
+  The report's own repository is always read.
+- `--check` lints the result with abaplint for 7.50 (needs git and network).
 - `--partial` writes the class even when statements were refused, with those
-  statements marked. The exit code is 0 when the report was converted and 2 when
-  something was refused.
+  statements marked.
+
+The exit code is 0 when the report was converted, 1 for a wrong call and 2 when
+something was refused.
 
 What it writes is abapGit format, ready to pull:
 
@@ -65,7 +76,7 @@ What it writes is abapGit format, ready to pull:
 | `<class>.clas.abap` | the report class |
 | `<class>.clas.xml` | its abapGit metadata file, described with the title of the report |
 | `<class>.clas.locals_def.abap`, `.locals_imp.abap` | the local classes and interfaces of the report, if it has any |
-| `<class>.migration.md` | the migration report — see [below](#the-migration-report) |
+| `<class>.migration.md` | the [migration report](#the-migration-report), written after a refusal as well |
 
 The selection texts, the text symbols and the title live in the text pool, not
 in the source. abapGit writes them into `<report>.prog.xml`. With that file the
@@ -73,8 +84,8 @@ class gets the real texts, without it placeholders and a TODO for each.
 
 ### From an AI agent: `migrate_report`
 
-The [MCP server](/advanced/mcp_server) runs the same converter as a tool, from
-an abap-cloud-gui checkout (`ABAP_CLOUD_GUI_HOME`, or a sibling
+The [MCP server](/advanced/mcp_server) (1.1.0 or later) runs report2UI5 as a
+tool, from an abap-cloud-gui checkout (`ABAP_CLOUD_GUI_HOME`, or a sibling
 `../abap-cloud-gui`, with `npm ci` done):
 
 | Input | What it is |
@@ -96,7 +107,8 @@ screen runs, a run that reads them does not.
 
 ## Before and after
 
-A short flight list with a select-option, a drilldown and a message:
+A short flight list with a select-option, a drilldown and a message (the type
+`ty_flight` is left out):
 
 ```abap
 REPORT zr2c_02_flights MESSAGE-ID zr2c.
@@ -174,6 +186,7 @@ CLASS z2ui5_cl_cgui_r2c_02 DEFINITION PUBLIC
       FROM sflight
       WHERE carrid = @p_carrid
         AND fldate IN @s_fldate
+      ORDER BY PRIMARY KEY
       INTO TABLE @gt_flight.
     LOOP AT gt_flight INTO gs_flight.
       new_line(
@@ -198,14 +211,19 @@ CLASS z2ui5_cl_cgui_r2c_02 DEFINITION PUBLIC
   ENDMETHOD.
 ```
 
-Five things changed. The class inherits from `z2ui5_cl_cgui_classic`, the layer
-of `z2ui5_cl_cgui_report` every converted report is written against. The texts
-come from the text pool. The `SELECT` is in the strict syntax. `HIDE` keeps its
-fields with the line, and the runtime writes them back before
-`at_line_selection( )` runs. And the short `MESSAGE i003` names its message
-class, because a class has no `MESSAGE-ID`. The `SELECT` still reads `SFLIGHT`,
-and the message class `ZR2C` is still the one of the report: whether both exist
-on the target system is yours to check.
+What changed:
+
+- The class inherits from `z2ui5_cl_cgui_classic`, a subclass of
+  `z2ui5_cl_cgui_report` with what only a classic report has.
+- The texts come from the text pool.
+- The `SELECT` is in the strict syntax and sorted by the primary key.
+- `HIDE` keeps its fields with the line, and the runtime writes them back before
+  `at_line_selection( )` runs.
+- The short `MESSAGE i003` names its message class, because a class has no
+  `MESSAGE-ID`.
+
+The `SELECT` still reads `SFLIGHT`, and the message class is still `ZR2C`:
+whether both exist on the target system is yours to check.
 
 ## What it converts
 
@@ -221,36 +239,39 @@ In short:
 | `LOOP AT SCREEN` … `MODIFY SCREEN` in `AT SELECTION-SCREEN OUTPUT` | `screen->loop_at_screen( )` and `modify_screen( )` |
 | `WRITE`, `FORMAT`, `ULINE`, `SKIP`, `NEW-PAGE`, `HIDE` | the list: `write( )`, `new_line( )`, `uline( )`, colors, hotspots |
 | `CL_SALV_TABLE`, `REUSE_ALV_GRID_DISPLAY` with a field catalog | `alv( )` with title, column texts, hidden columns and line selection |
+| `cl_gui_alv_grid` in a container | `alv( )`; a grid in a local class becomes the stand-in `z2ui5_cl_cgui_alv_grid` with the same methods |
+| the containers, text editor, HTML viewer, toolbar, picture and trees of the SAP GUI | stand-in classes, `z2ui5_cl_cgui_textedit` for `cl_gui_textedit` and so on |
+| a dynpro of fields with its PBO and PAI modules, `TABSTRIP`, `CALL SUBSCREEN` and `TABLEVIEW` controls | `call_screen( )`, the screen as `dynpro_screen( )`, the modules as methods; read from the `.prog.xml` |
+| `SET PF-STATUS`, `SET TITLEBAR` | `set_pf_status( )`, `set_title( )`, read from the `.prog.xml` |
+| `POPUP_TO_CONFIRM`, `POPUP_TO_DECIDE`, `POPUP_GET_VALUES` | `popup_to_decide( )`, `popup_get_values_sval( )`; the statements after the call move into a method that runs with the answer |
+| `SUBMIT`, `CALL TRANSACTION` | `submit( )` and `call_transaction( )`, which start a converted report class |
+| `GUI_UPLOAD`, `GUI_DOWNLOAD`, `cl_gui_frontend_services` | `z2ui5_cl_cgui_frontend`, an upload or download of the browser |
 | `MESSAGE` in all its forms | `message( )`, with the message class still the source of the text |
 | `F4IF_INT_TABLE_VALUE_REQUEST` in an F4 | `value_help_popup( )` |
 | `FORM` / `PERFORM` | private methods; a `USING` parameter the FORM writes to becomes `CHANGING` |
+| local classes and interfaces | local types of the class; a method that uses a global, a FORM or the list reaches it through the report instance, `lcl_r2c=>app` |
 | global data | public attributes; Back from the list gives them the values they had after `initialization( )`, as the classic report started every run afresh |
-| ABAP SQL | strict mode, host variables escaped with `@`; the tables stay as they are |
+| ABAP SQL | strict mode, host variables escaped with `@`, `ORDER BY PRIMARY KEY` added to a `SELECT` from one table without an order; the tables stay as they are |
 | native SQL, batch input, `GENERATE SUBROUTINE POOL`, `SUBMIT ... VIA JOB` | copied as written - no part of the user interface |
 | everything else | copied as written, comments included |
 
 ## What it refuses
 
-Each of these stops the conversion with `file:row:col` and the reason. All of
-them are collected, so one run lists everything there is to do. The full list
-is in the converter's
-[README](https://github.com/abap2UI5-addons/abap-cloud-gui/blob/main/tools/report2ui5/README.md#refused);
-in short:
+Each of these stops the conversion. One run lists all of them, with
+`file:row:col` and the reason. In short - the
+[full list](https://github.com/abap2UI5-addons/abap-cloud-gui/blob/main/tools/report2ui5/docs/refusals.md)
+shows for each the rewrite in the report that unblocks it:
 
 | Construct | Why |
 | --- | --- |
-| `CALL SCREEN`, `MODULE`, `SET SCREEN` of a dynpro the converter cannot build | a dynpro of fields and the screen of one grid are converted; the rest has no counterpart in a browser app |
-| `READ LINE`, `MODIFY LINE` of another list, `SCROLL LIST`, `NEW-PAGE PRINT ON` | the list has no scroll position or print control |
+| a dynpro beyond the ones above: another custom control, `CALL SUBSCREEN` of another program, a screen number in a variable | no counterpart in a browser app |
+| `READ LINE`, `MODIFY LINE` outside of `AT LINE-SELECTION` or of another list level, `SCROLL LIST`, `NEW-PAGE PRINT ON` | the list has no scroll position or print control |
 | `LEAVE TO LIST-PROCESSING`, `LEAVE TO TRANSACTION` | the list is shown after `start_of_selection( )`; there is no transaction to go to |
 | `NODES`, `GET`, `REJECT` | logical databases bring a selection screen of their own |
 | `PERFORM` into another program | only the report's own FORMs become methods |
 | the SAP GUI controls without a stand-in, other `REUSE_ALV_*` and `LVC_*` modules | no counterpart |
-| a local class that reads the report's globals, calls `PERFORM` or writes to the list | a local class cannot reach the attributes, methods or list of the generated class |
+| a local class whose definition names a global variable of the report (`LIKE gs_x`) | the definition cannot reach the attributes of the generated class |
 | OLE, kernel calls, `EDITOR-CALL` | SAP GUI desktop integration |
-
-The refusals stay with a person: there the user interface of the report does
-something a browser app does not do, and the answer is a design decision,
-not a translation.
 
 ## The migration report
 
@@ -260,29 +281,25 @@ mapped construct with its line in the report.
 
 ## What is left to you
 
-A converted class compiles against abap-cloud-gui on premise. The converter
-converts the user interface; the rest is yours:
-
 - **The logic of the report.** It still reads the tables and calls the APIs
-  it read and called before, and it may use native SQL, batch input or
-  background jobs. On ABAP Cloud only released objects are allowed - replace
-  what is not released yourself; the converter does not check it.
+  it read and called before, and may use native SQL, batch input or background
+  jobs. On ABAP Cloud only released objects are allowed - replace what is not
+  released yourself.
+- **Authorization checks.** They are copied to where they stood, and a check in
+  `INITIALIZATION` does not run on every Execute. Move it into
+  `authority_check( )`, which the runtime calls at the start and before every
+  run.
+- **The TODOs of the migration report**, for example a selection text missing
+  without the `.prog.xml`.
 - **Some behavior is approximated.** `WRITE` keeps its positions and lengths,
   but not every format addition. A `TOP-OF-PAGE` header is written once and
   repeated on every page: the page number changes, any other field keeps the
   value of the first page. `STOP` in a FORM becomes a `RETURN` that leaves only
   the method, with a TODO. The ALV grid lays itself out and has its own toolbar.
   The migration report lists, per class, what was not carried over.
-- **It has not run on a real system yet.** The evidence is the converter's own
-  tests. Every class it generates from its set of classic test reports compiles
-  with abaplint for 7.50 (no finding) and for 7.02 after the downport, and
-  passes the abap2UI5 linter. Every class also runs, transpiled with the
-  add-on against abap2UI5's Node runtime, with seeded flight tables. The test
-  operates it the way a user does - fill the selection screen, Execute, click
-  a hotspot or a grid row, pick in the F4 popup, read the message popover, go
-  back, run again - and compares the results with expectations written by
-  hand from what the classic report prints. None of the classes has been
-  activated on an SAP system.
+- **A test on your system.** The converter's own tests lint every class they
+  generate for 7.50 and 7.02 and operate it in abap2UI5's Node runtime. No run
+  on an SAP system is documented.
 
 ## Next Steps
 

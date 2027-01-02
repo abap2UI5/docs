@@ -10,7 +10,10 @@ Real apps rarely show all the data at once. They ask first: a selection screen
 on top, a result below, and a button between them. This step adds that form
 and reads the data the way a real app does.
 
-The invoice record gains a delivery date, so there is a date to select on:
+The invoice record gains a delivery date, so there is a date to select on, and
+the list shows it in place of the quantity. To keep the step short, the row
+click and the dialog of Step 7 are left out; they return in
+[Step 9](/tutorials/step-9):
 
 ```abap
 CLASS zcl_app_walkthrough DEFINITION PUBLIC.
@@ -97,9 +100,9 @@ CLASS zcl_app_walkthrough IMPLEMENTATION.
       "   FROM zinvoice
       "   WHERE supplier      LIKE @( |%{ s_search-supplier }%| )
       "     AND delivery_date >= @s_search-date_from
-      "     AND delivery_date <= @( COND #( WHEN s_search-date_to IS INITIAL
-      "                                     THEN `9999-12-31`
-      "                                     ELSE s_search-date_to ) )
+      "     AND delivery_date <= @( COND string( WHEN s_search-date_to IS INITIAL
+      "                                          THEN `9999-12-31`
+      "                                          ELSE s_search-date_to ) )
       "   INTO TABLE @t_invoices.
       " (an empty field filters nothing, as with the DELETEs below)
       t_invoices = VALUE #(
@@ -131,8 +134,9 @@ ENDCLASS.
 ::: tip You should see
 A form titled **Selection** with the fields **Supplier**, **Delivery Date
 From** and **Delivery Date To**, and a button **Read Invoices**. The list under
-it is empty. Press the button: the list fills. Enter a supplier and press it
-again: only that supplier's invoices stay.
+it is empty. Press the button: the list fills, with the delivery date on the
+right. Enter `green` as the supplier and press it again: only the two invoices
+of **Green Growers** stay.
 :::
 
 ## What Is New
@@ -147,9 +151,9 @@ not at the start. The other points are details of the form.
   changed, and every roundtrip that changed bound data pushes the new model by
   itself.
 - **The `SELECT` is the point.** In your system the demo data and the three
-  `DELETE`s are one `SELECT` with a `WHERE` clause. abap2UI5 does not abstract
-  the database layer. Reading and writing stays plain ABAP, so it plugs into
-  code you already have.
+  `DELETE`s are one `SELECT` with a `WHERE` clause
+  ([Step 11](/tutorials/step-11#make-the-data-real) makes the change).
+  Reading and writing stays plain ABAP, so it plugs into code you already have.
 
 ### Details of the Form
 

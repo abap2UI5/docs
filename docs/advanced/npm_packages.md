@@ -7,7 +7,8 @@ description: The npm packages around abap2UI5 - what each one is for, which ones
 abap2UI5 is ABAP and needs no npm. The packages below are the tooling around
 it and the ways to run it outside an SAP system. This page says what each one
 is for, which ones build on each other, and which versions go together. The
-current versions are on npm.
+command-line tools, the Node runtime and the CAP packages need Node.js 22 or
+later.
 
 ## The packages
 
@@ -21,24 +22,21 @@ current versions are on npm.
 | [`@abap2ui5/embed-control`](https://www.npmjs.com/package/@abap2ui5/embed-control) | a UI5 control that runs an abap2UI5 app inside another UI5 app | [abap2UI5-addons/embed-ui5-control](https://github.com/abap2UI5-addons/embed-ui5-control) |
 | [`@cap2ui5/cds-plugin`](https://www.npmjs.com/package/@cap2ui5/cds-plugin) | abap2UI5 in a CAP project, apps as JavaScript classes | [cap2UI5/cap2UI5](https://github.com/cap2UI5/cap2UI5) |
 | [`@cap2ui5/samples`](https://www.npmjs.com/package/@cap2ui5/samples) | the samples as apps for the CAP plugin | [cap2UI5/samples](https://github.com/cap2UI5/samples) |
+| [`@cap2ui5/abap2js`](https://www.npmjs.com/package/@cap2ui5/abap2js) | translates an app class from ABAP into a JavaScript class for the CAP plugin | [cap2UI5/cap2UI5](https://github.com/cap2UI5/cap2UI5) |
+| [`@cap2ui5/agent`](https://www.npmjs.com/package/@cap2ui5/agent) | the [agent endpoint](/advanced/agents) of a CAP server, added to the plugin | [cap2UI5/cap2UI5](https://github.com/cap2UI5/cap2UI5) |
 
 The [VS Code extension](/advanced/vscode) is not on npm but on the
 Marketplace. It bundles the linter and starts the MCP server.
 
 ## How they depend on each other
 
-```
-@abap2ui5/linter ──optional peer──▶ @abap2ui5/linter-render
-       ▲
-       ├── peer (a range of minors) of @abap2ui5/mcp-server
-       └── read by the VS Code extension
-
-@abap2ui5/node-runtime ◀──exact pin── @cap2ui5/cds-plugin ◀──peer── @cap2ui5/samples
-
-@abap2ui5/embed-control ──talks HTTP to──▶ abap2UI5 on ABAP, node-runtime or the CAP plugin
-
-@abap2ui5/bsp ── depends on nothing; abap2UI5 writes its BSP Z2UI5 with it, the embed control's CI the BSP of its examples
-```
+| Package | Relation |
+|---|---|
+| `@abap2ui5/linter` | `@abap2ui5/linter-render` is its optional peer; the VS Code extension reads it |
+| `@abap2ui5/mcp-server` | has the linter as a peer, in a range of minors |
+| `@cap2ui5/cds-plugin` | pins `@abap2ui5/node-runtime` exactly; `@cap2ui5/samples`, `abap2js` and `agent` have the plugin as a peer |
+| `@abap2ui5/embed-control` | talks HTTP to abap2UI5 on ABAP, to node-runtime or to the CAP plugin |
+| `@abap2ui5/bsp` | depends on nothing; abap2UI5 writes its BSP `Z2UI5` with it, the embed control's CI the BSP of its examples |
 
 ## Which versions go together
 
@@ -53,10 +51,11 @@ Marketplace. It bundles the linter and starts the MCP server.
   exactly one `@abap2ui5/node-runtime` version, the one its tests ran
   against. A project that wants another one says so with npm `overrides`;
   the log line at startup names the version that was loaded.
-- **The samples follow the plugin's minor.** While the plugin is `0.x`, a
-  minor release may change how apps are written. `@cap2ui5/samples` therefore
-  names the plugin's minor as its peer range and is released together with
-  it.
+- **The other CAP packages follow the plugin's minor.** While the plugin is
+  `0.x`, a minor release may change how apps are written. The peer range of
+  `@cap2ui5/samples` therefore lists the plugin minors it runs on.
+  `@cap2ui5/abap2js` and `@cap2ui5/agent` carry the plugin's version and accept
+  that minor only.
 - **The linter and its render runtime share a minor.** Both are released
   together under one version number. `@abap2ui5/linter` accepts
   `@abap2ui5/linter-render` from a fixed floor up to its own minor;
@@ -68,22 +67,20 @@ Marketplace. It bundles the linter and starts the MCP server.
   wherever the page it sits in routes by the URL hash, such as a
   [Fiori elements object page](/advanced/fiori). Its README lists what 1.145.0
   does not do yet.
-- **The MCP server is coupled to the linter's range, and to nothing else.** It
-  declares `@abap2ui5/linter` and `@abap2ui5/linter-render` as peers in a range
-  of linter minor versions, and it moves that range with its releases.
-  `npm view @abap2ui5/mcp-server peerDependencies` prints the current range. npm
-  installs the linter with the server. A linter outside that range in a project
-  makes `npm install` refuse with `ERESOLVE` until the server moves its range.
-  It finds the linter next to it (a sibling checkout, `AI_VIEW_CHECK_HOME`, or
-  the project's `node_modules`) and takes the framework release the project's
-  `abaplint.jsonc` pins, else the newest on npm. The VS Code extension starts
-  it without a version pin.
+- **The MCP server accepts a range of linter minors.** It declares
+  `@abap2ui5/linter` and `@abap2ui5/linter-render` as peers;
+  `npm view @abap2ui5/mcp-server peerDependencies` prints the range. npm
+  installs the linter with the server, the render runtime only on request. In a
+  project that has a linter outside that range, `npm install` of the server
+  stops with `ERESOLVE`.
+- **The MCP server picks the framework release** the project's
+  `abaplint.jsonc` pins, else the newest on npm.
 
 ## Starting the command-line tools
 
-Every command-line tool here is in a scoped package, so its command has a
-different name than its package. Run it through the scoped name, so that `npx`
-cannot fetch an unrelated package that carries the command's name:
+A command has a different name than its package. Name the scoped package, or
+pass `--no-install`, so that `npx` cannot fetch an unrelated package that
+carries the command's name:
 
 | Tool | Without an install | Installed in the project |
 |---|---|---|
@@ -93,7 +90,7 @@ cannot fetch an unrelated package that carries the command's name:
 | Flow replay | `npx -y -p @abap2ui5/mcp-server abap2ui5-flow src` | `npx --no-install abap2ui5-flow src` |
 | BSP tool | `npx @abap2ui5/bsp app2bsp webapp --name ZMYAPP` | `npx --no-install abap2ui5-bsp app2bsp webapp --name ZMYAPP` |
 | Transpiler for your own apps | `npx -y -p @abap2ui5/node-runtime abap2ui5-transpile abap abap2ui5` | `npx --no-install abap2ui5-transpile abap abap2ui5` |
-| cap2UI5 translator | `npx -y -p @cap2ui5/cds-plugin -p @abaplint/core cap2ui5 abap2js` | `npx --no-install cap2ui5 abap2js` |
+| cap2UI5 translator | `npx -y -p @cap2ui5/abap2js cap2ui5 abap2js src` | `npx --no-install cap2ui5 abap2js src` |
 
 `abap2ui5-transpile` transpiles the framework and the classes in `abap/`
 together into a runtime in `abap2ui5/`; a host imports `serve` from
@@ -104,18 +101,28 @@ is the way before 1.148.0 and is deprecated; the
 [README of the package](https://www.npmjs.com/package/@abap2ui5/node-runtime)
 has both in full.
 
+`serve( )` listens on `127.0.0.1` unless you pass a `host`; up to 1.151.0 it
+listened on every interface. It answers requests addressed to a loopback name
+or to that `host`, and refuses any other with a 403 unless `allowedHosts` names
+it. A container that is reached from outside needs `host: "*"` and its name in
+`allowedHosts`.
+
 `abap2ui5-flow` deploys the folder, builds the backend and replays the flows
 recorded in `flows/`; the `flow_record` tool of the
 [MCP server](/advanced/mcp_server#the-tools) writes them.
 
-The translator reads ABAP with `@abaplint/core`, which is an optional peer of
-the plugin: a project that translates adds it with `npm add -D @abaplint/core`.
+The translator takes a class file or a folder and writes the modules to
+`srv/apps`, or to the folder `--out` names. A CAP project adds it with
+`npm add -D @cap2ui5/abap2js`.
 
 The BSP tool has three commands:
 
 - `app2bsp` writes an app folder as the abapGit repository of a BSP.
 - `bsp2app` turns a serialized BSP back into an app folder.
 - `check` holds a BSP to the page rules: names the system accepts, no line over
-  255 characters. Its
-  [README](https://github.com/abap2UI5/abap2UI5/tree/main/tools/bsp#readme) has
-  the options, and the same functions are exported for a script.
+  255 characters.
+
+`app2bsp` refuses an app that breaks these rules. The common cases are
+`Component-preload.js` and the output of the `minify` task. The
+[README](https://github.com/abap2UI5/abap2UI5/tree/main/tools/bsp#readme) has
+the options and the build that leaves both out.

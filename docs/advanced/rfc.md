@@ -55,12 +55,13 @@ Steps, with abapGit:
 2. Install the connector repository (branch `main`) on **both** systems, the
    same version on each: consumer and source exchange the DDIC structures of
    the repository over RFC.
-3. On the consumer system, replace the destination `NONE` in the handler class
-   `Z2UI5_CL_RFC_HANDLER` with your destination.
+3. On the consumer system, set the constant `c_destination` of the handler class
+   `Z2UI5_CL_RFC_HANDLER` to your destination; it is delivered as `NONE`.
 4. On the consumer system, activate the ICF node `/sap/bc/z2ui5_rfc` in
    transaction SICF. The source system needs no ICF node.
 
-Then open `.../sap/bc/z2ui5_rfc` of the **consumer system** in the browser.
+Then open `.../sap/bc/z2ui5_rfc?app_start=<class>` of the **consumer system** in
+the browser, with the name of an app class of the source system.
 The consumer bootstraps UI5 for the source system's apps:
 
 <img width="600" height="189" alt="UI5 bootstrap loaded from calling system while backend hosts the app logic" src="https://github.com/user-attachments/assets/8e7dd3dd-abd3-413f-8ec6-8a7a2be7a7ec" />
@@ -107,7 +108,7 @@ it - with one user for all, any user can resume another user's draft.
 | --- | --- |
 | `RFC_CONNECTOR_ERROR - the source system could not be reached (subrc n)`, status 502 | The RFC call failed before it reached the source system: `sy-subrc` 2 is a communication failure (destination missing, logon refused, system down - run the connection and authorization test in `SM59`), `sy-subrc` 3 is no resources. |
 | `RFC_CONNECTOR_ERROR - the call failed on the source system (subrc 1) …`, status 502 | A system failure on the source system, mostly a short dump (`ST22` there), often after the app's event ran and committed. Check the data before the user repeats a posting. |
-| `CSRF validation failed - cross-origin POST rejected`, status 403 | The abap2UI5 CSRF check runs on the consumer node: the `Origin` or `Referer` of the POST does not match its host, typically behind a reverse proxy or web dispatcher that rewrites the host. See `c_check_csrf` in `Z2UI5_CL_RFC_HANDLER`. |
+| `CSRF validation failed - cross-origin POST rejected`, status 403 | The abap2UI5 CSRF check runs on the consumer node: the `Origin` or `Referer` of the POST does not match its host, typically behind a reverse proxy or web dispatcher that rewrites the host. Let the proxy pass the original `Host` on; the connector does not read `X-Forwarded-Host`. The constant `c_check_csrf` in `Z2UI5_CL_RFC_HANDLER` switches the check off. |
 
 ## Multi-System Launchpad
 

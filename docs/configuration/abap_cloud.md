@@ -53,9 +53,6 @@ under ABAP for Cloud Development. Four things depend on the answer:
 - **The start page** shows the answer: the settings icon in its title row
   opens *System Information*, with the checkbox *ABAP for Cloud*.
 
-Every class the framework needs on one platform and that is missing on the
-other is named dynamically, so the framework activates on both.
-
 ## Installation
 
 Each step is shown with screenshots on
@@ -184,7 +181,7 @@ What ABAP Cloud does not release is not available to an app either:
   approval inbox are Standard ABAP. The
   [SQL console](https://github.com/abap2UI5-addons/app-sql-console): the
   native SQL console is Standard ABAP; the Open SQL console runs on ABAP
-  Cloud. The full list is on [Add-ons](/resources/addons).
+  Cloud. The full list is on [Addons & Tools](https://abap2ui5-addons.github.io/){target="_self"}.
 - **BSP applications in the Excel add-in.** The host page is served from an
   approuter instead ([Excel Add-in](/integration/excel)).
 

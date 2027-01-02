@@ -14,8 +14,8 @@ explained in full. Every word the chapters rely on is defined in the
 
 | I want to… | Go to |
 |---|---|
-| build a first screen | [Definition → Sending a View](/cookbook/view/definition#sending-a-view) |
-| find the right control | [Definition → Choosing a Control](/cookbook/view/definition#choosing-a-control) |
+| build a first screen | [Building a View → Sending a View](/cookbook/view/definition#sending-a-view) |
+| find the right control | [Building a View → Choosing a Control](/cookbook/view/definition#choosing-a-control) |
 | show a value, or let the user edit it | [Binding](/cookbook/model/binding#editing-data) |
 | format a date, a time or an amount | [Formatter](/cookbook/model/formatter#date) |
 | show an internal table | [Tables → Basic Table](/cookbook/model/tables#basic-table) |
@@ -23,12 +23,12 @@ explained in full. Every word the chapters rely on is defined in the
 | sort or filter a table | [Tables → Sorting and Filtering](/cookbook/model/tables#sorting-and-filtering) |
 | show more than 100 rows | [More than 100 Rows](/cookbook/model/size_limit#set-the-limit) |
 | show a table too large to send whole | [Tables → Paging in the App](/cookbook/model/tables#paging-in-the-app) |
-| react to a button | [Backend → Basic](/cookbook/event_navigation/backend#basic) |
-| send a value with an event | [Backend → Sending a Value with the Event](/cookbook/event_navigation/backend#source) |
+| react to a button | [Handling Events in ABAP → Basic](/cookbook/event_navigation/backend#basic) |
+| send a value with an event | [Handling Events in ABAP → Sending a Value with the Event](/cookbook/event_navigation/backend#source) |
 | do something in the browser without a roundtrip | [Frontend Actions](/cookbook/event_navigation/frontend#the-two-positions) |
 | understand why my view is blank after a return | [App Structure](/cookbook/event_navigation/life_cycle#returning-from-a-sub-app-hits-check-on-navigated-not-check-on-init) |
-| switch between two screens | [Inner App → Within One Class](/cookbook/event_navigation/navigation/inner_app#within-one-class) |
-| call another app and get a result back | [Inner App → Handing a Result Back](/cookbook/event_navigation/navigation/inner_app#handing-a-result-back) |
+| switch between two screens | [Navigating Between Apps → Within One Class](/cookbook/event_navigation/navigation/inner_app#within-one-class) |
+| call another app and get a result back | [Navigating Between Apps → Handing a Result Back](/cookbook/event_navigation/navigation/inner_app#handing-a-result-back) |
 | make the browser's Back button work | [URL Hash and Routing](/cookbook/event_navigation/navigation/hash#enabling-routing) |
 | give the user a link to the current state | [App State](/cookbook/event_navigation/navigation/app_state#getting-the-link) |
 | open and close a popup | [Popup](/cookbook/popup_popover/popup#open-and-close-a-popup) |
@@ -40,7 +40,10 @@ explained in full. Every word the chapters rely on is defined in the
 | refresh the screen every few seconds | [Timer](/cookbook/browser_interaction/timer#periodic-refresh) |
 | upload or download a file | [Upload, Download](/cookbook/device_capabilities/upload_download#upload) |
 | keep two users from overwriting each other | [Lock → Which Strategy?](/cookbook/expert_more/lock#which-strategy) |
+| read and change a database table | [ABAP SQL](/cookbook/eml_cds_sql/abap_sql#read-data) |
+| search a table and forgive typos | [Fuzzy Search](/cookbook/eml_cds_sql/fuzzy_search#the-app) |
 | read and change a RAP business object | [EML](/cookbook/eml_cds_sql/eml) |
+| edit a record with a RAP draft | [Draft Handling](/cookbook/eml_cds_sql/draft_handling#your-first-draft-app-minimal) |
 | find out why something does not work | [Common Failures](/cookbook/troubleshooting/common_failures) |
 
 ## The Groups

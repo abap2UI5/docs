@@ -4,12 +4,10 @@ description: The legacy-free variant of the abap2UI5 frontend - bootstrapped fro
 ---
 # UI5 Legacy-Free
 
-The abap2UI5 frontend had a **legacy-free** variant until 2026-11,
-bootstrapped from the legacy-free distribution of OpenUI5 — the build without
-`jQuery.sap.*`, synchronous APIs and the other deprecated globals. Its
-bootstrap patch pinned the version it loaded (`1.142.0-legacy-free` in
-`tools/app2app_v2/patch-v2.mjs` of the framework repository, deleted on
-2026-11-27).
+There is **no legacy-free build of the abap2UI5 frontend to install** at the
+moment. Until 2026-11 the frontend had such a variant, bootstrapped from the
+legacy-free distribution of OpenUI5 - the build without `jQuery.sap.*`,
+synchronous APIs and the other deprecated globals.
 
 ## What is UI5 Legacy-Free?
 
@@ -24,19 +22,16 @@ with everything deprecated removed:
 - the compatibility shims that 1.x kept for backwards compatibility
 
 UI5 2.x enforces this surface, so the legacy-free build previews it on a 1.x
-release: what runs on it runs on 2.x, and what breaks on it breaks on 2.x. The
-`UI5_2X` check of the framework's CI holds the abap2UI5 frontend and its
-custom controls to that surface.
+release. The `UI5_2X` check of the framework's CI holds the abap2UI5 frontend
+and its custom controls to that surface.
 
 ## Installation
 
-There is no legacy-free build to install at the moment. It shipped as the
-branches `standard_v2` and `cloud_v2` of abap2UI5/frontend, a second
-repository that is retired: from 1.151.0 (2026-11-25) on the BSP and the cloud
-app are part of abap2UI5 itself
-([Deployment Scenarios](/configuration/installation#frontend-branches)), and
-the v2 branches are no longer built. The bootstrap patch is gone from the
-framework repository as well.
+The variant shipped as the branches `standard_v2` and `cloud_v2` of
+abap2UI5/frontend, a repository that is retired: from 1.151.0 (2026-11-25) on,
+the BSP and the cloud app are part of abap2UI5 itself
+([Deployment Scenarios](/configuration/installation#frontend-branches)). The v2
+branches are no longer built.
 
 An installation that pulled `standard_v2` or `cloud_v2` switches the way every
 frontend branch does

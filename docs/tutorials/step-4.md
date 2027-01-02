@@ -74,8 +74,11 @@ typed.
   property of the input. When the button fires, the browser sends what the
   user edited along with the event — by the time your `ELSEIF` branch runs,
   `recipient` already holds what the user typed.
-- **Type it, press the button** — the toast greets whatever name is in the
-  field. The binding works in both directions.
+- **The start value** is an ordinary assignment in the `check_on_navigated( )`
+  branch: the binding works in both directions, so the field opens with
+  `World` in it. That branch runs again when the user navigates back to the
+  app, and would reset the name; a default to set only once belongs under
+  `check_on_init( )` (see [Step 3](/tutorials/step-3#the-lifecycle)).
 
 Next, the same binding moves a whole internal table into a list.
 

@@ -6,8 +6,8 @@ description: Your first abap2UI5 app - one ABAP class with a view, two-way data 
 ---
 # Hello World
 
-This is the class from [In a Nutshell](/get_started/about), now in your own
-system. Create a class named `ZCL_APP_HELLO_WORLD` and copy this into it:
+The smallest abap2UI5 app is one class with one method. Create a class named
+`ZCL_APP_HELLO_WORLD` in your system, copy this into it and activate it:
 
 ```abap
 CLASS zcl_app_hello_world DEFINITION PUBLIC.
@@ -25,33 +25,36 @@ CLASS zcl_app_hello_world IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Open the abap2UI5 startup page in your browser — the page the
-[Quickstart](/get_started/quickstart#_3-first-launch) ends on — enter the class
-name `ZCL_APP_HELLO_WORLD` in the input field, press **Check**, and click the
-link under **Step 5**.
+Open the abap2UI5 startup page, the page the
+[Quickstart](/get_started/quickstart#_3-first-launch) ends on. Enter
+`ZCL_APP_HELLO_WORLD` in the input field (after an earlier check, press
+**Edit** first), press **Check**, and click the link under **Step 5**. A new
+tab shows the message box **Hello World** on an otherwise empty page.
 
-That is a complete abap2UI5 app: one class, one method, no frontend project and
-no OData service.
+That is a complete abap2UI5 app: no frontend project and no OData service.
 
 ## Starting an App by URL
 
-`?app_start=<class>` appended to your service URL starts that app directly.
-The startup page is a convenience around this parameter:
+`?app_start=<class>` appended to the address of the startup page starts that
+app directly:
 
 ```
-https://<host>:<port>/sap/bc/<your_service>?app_start=zcl_app_hello_world
+https://<host>:<port>/sap/bc/z2ui5?app_start=zcl_app_hello_world
 ```
 
 A browser bookmark, a Launchpad tile and every sample catalog use this form.
 
-If **Check** reports `Class ZCL_APP_HELLO_WORLD does not exist or does not
-implement z2ui5_if_app` - or the URL start `The app 'ZCL_APP_HELLO_WORLD' does
-not exist in the system or does not implement z2ui5_if_app.` - the framework
-found no app class of that name: a typo in the name, the class is not
-activated yet, or `INTERFACES z2ui5_if_app` is missing. Failures *after* this
-point — an app that renders empty, a binding that does not update, an error
-view on a roundtrip — are cataloged with symptom, cause and fix in
-[Common Failures](/cookbook/troubleshooting/common_failures).
+If the app does not start:
+
+| Message | Cause |
+| --- | --- |
+| **Check**: `Class ZCL_APP_HELLO_WORLD does not exist or does not implement z2ui5_if_app`<br>URL: `The app 'ZCL_APP_HELLO_WORLD' does not exist in the system or does not implement z2ui5_if_app.` | a typo in the name, the class is not activated yet, or `INTERFACES z2ui5_if_app` is missing |
+| **Check**: `Class ZCL_APP_HELLO_WORLD could not be loaded: …` | the class exists but has a syntax error, or something it uses is missing; the text after the colon says what |
+
+Failures *after* this point — an app that renders empty, a binding that does
+not update, an error view on a roundtrip — are in
+[Common Failures](/cookbook/troubleshooting/common_failures) with symptom,
+cause and fix.
 
 ::: tip **Naming**
 Name your own apps in your customer namespace (`Z...`/`Y...`). The `Z2UI5_`
@@ -63,7 +66,7 @@ Much of what was written about abap2UI5 before release 1.143 — and so much of
 what an assistant remembers — builds views and binds data with calls that are
 gone since 1.151. If a snippet does not compile, look its names up in
 [Deprecations](/resources/deprecations): every removed name with what replaced
-it. Working with an assistant, give it the [MCP server](/get_started/ai): it
+it. Working with an assistant, give it the [MCP server](/advanced/mcp_server): it
 reads the current API and checks the code before you run it.
 :::
 
@@ -71,8 +74,7 @@ reads the current API and checks the code before you run it.
 
 A real app has three more things: a **view** (the screen), **data** that
 travels to the screen and back, and an **event** (what the user did). This
-second class has all three. The [Tutorial](/tutorials/) builds it one line at
-a time in its first four steps.
+second class has all three. Start it like the first one.
 
 ```abap
 CLASS zcl_app_hello_screen DEFINITION PUBLIC.
@@ -128,6 +130,13 @@ none of them with JavaScript or data transfer code of your own:
   user types is in `name` on the next roundtrip
 - `client->_event( )` sends the button press back to `main`, and
   `check_on_event( )` catches it
+
+::: tip **Below ABAP 7.40**
+The system rejects the inline declaration `DATA(view) = …`. Declare the
+variable first, `DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.`, and begin
+the chain with `view = …`. The same goes for every example of this manual:
+[Downporting](/advanced/downporting#how-it-works) lists the syntax to rewrite.
+:::
 
 ## Jump into the Code
 

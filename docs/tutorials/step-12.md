@@ -12,8 +12,8 @@ class looks like any other ABAP Unit test class.
 
 ## The Class Under Test
 
-The app is unchanged from [Step 10](/tutorials/step-10). It is
-folded here in full so this step stands on its own:
+The tests run against the class of [Step 10](/tutorials/step-10) with its demo
+data. It is folded here in full so this step stands on its own:
 
 ::: details The complete class — `zcl_app_walkthrough`, as Step 10 left it
 ```abap
@@ -217,9 +217,9 @@ CLASS zcl_app_walkthrough IMPLEMENTATION.
     "   FROM zinvoice
     "   WHERE supplier      LIKE @( |%{ s_search-supplier }%| )
     "     AND delivery_date >= @s_search-date_from
-    "     AND delivery_date <= @( COND #( WHEN s_search-date_to IS INITIAL
-    "                                     THEN `9999-12-31`
-    "                                     ELSE s_search-date_to ) )
+    "     AND delivery_date <= @( COND string( WHEN s_search-date_to IS INITIAL
+    "                                          THEN `9999-12-31`
+    "                                          ELSE s_search-date_to ) )
     "   INTO TABLE @t_invoices.
     " (an empty field filters nothing, as with the DELETEs below)
     t_invoices = VALUE #(
@@ -247,9 +247,11 @@ CLASS zcl_app_walkthrough IMPLEMENTATION.
 
   METHOD data_update.
 
-    " in your system, persist the change with an UPDATE, e.g.:
+    " in your system, persist the change first, e.g.:
     " UPDATE zinvoice SET delivery_date = @s_edit-delivery_date
     "   WHERE product = @s_edit-product.
+    " COMMIT WORK.
+    " and keep the line below: it updates the table on the screen
     t_invoices[ product = s_edit-product ]-delivery_date = s_edit-delivery_date.
 
   ENDMETHOD.
@@ -301,6 +303,7 @@ CLASS ltcl_walkthrough IMPLEMENTATION.
 
     cut->data_read( ).
 
+    cl_abap_unit_assert=>assert_not_initial( cut->t_invoices ).
     LOOP AT cut->t_invoices INTO DATA(ls_invoice).
       cl_abap_unit_assert=>assert_true(
           act = xsdbool( ls_invoice-delivery_date >= `2026-08-01` )
@@ -334,12 +337,18 @@ Run them in ADT with `Ctrl+Shift+F10`. Three tests, three entry points:
   counts the result. No button was pressed and no view was built: the test
   enters through the same attribute the UI binds.
 - **`read_filters_by_date`** does the same for the date filter and checks a
-  property of every row rather than a count.
+  property of every row rather than a count. The `assert_not_initial( )` before
+  the loop matters: over an empty table the loop would check nothing and the
+  test would pass.
 - **`update_writes_back`** plays the popup workflow without the popup: fill
   `s_edit` the way the dialog's bindings would, call `data_update`, and check
-  the table. When the demo data becomes a real `UPDATE` in
-  [Step 11](/tutorials/step-11), this is the test that gets a
-  test double for the database layer. The method to replace is already there.
+  the table.
+
+With the `SELECT` and the `UPDATE` of
+[Step 11](/tutorials/step-11#make-the-data-real) in place, all three tests need
+a test double for the database table: all three call `data_read`, and the last
+one would change and commit real data. The same holds for the
+[roundtrip test](#testing-the-roundtrip) below.
 
 ## Why This Worked
 
@@ -439,13 +448,13 @@ table, as a browser session does - which is why the class is its own and says
 ## What to Take Away
 
 - An abap2UI5 app is testable like any ABAP class, because it *is* one —
-  no UI5 runtime, no HTTP, no mocks
+  no UI5 runtime, no HTTP, no mock of the framework
 - Test through the same public attributes the view binds; call the data
   methods directly
 - `DEFERRED` + `LOCAL FRIENDS` is the pattern for testing protected methods —
   and a missing `LOCAL FRIENDS` is an activation error, not a style issue
-- Views are checked by the linter, logic by unit tests; together they run
-  without an SAP system
+- Logic is checked by unit tests, a whole session by the roundtrip test, and
+  the view by the linter, without an SAP system
 
 That is the end of the walkthrough. The [Cookbook](/cookbook/) covers
 every topic again as a reference chapter, and the

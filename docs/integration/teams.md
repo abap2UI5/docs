@@ -59,7 +59,9 @@ built the same way; the recipe on this page uses the frame.
 Every abap2UI5 response carries `X-Frame-Options: SAMEORIGIN`, and with it a
 browser refuses to show the app inside Teams: the tab stays blank. Replace it
 in the method `set_config_http_get` of your user exit with a
-`frame-ancestors` policy naming the hosts that may frame the app:
+`frame-ancestors` policy naming the hosts that may frame the app. Only one user
+exit is active per system: if you have one already, add the method's content
+there.
 
 ```abap
 CLASS zcl_a2ui5_user_exit DEFINITION PUBLIC.
@@ -107,7 +109,8 @@ stays as it is, so scripts and styles are as restricted as before.
 
 One static HTML page per app, served over HTTPS. Teams does not load a page
 from a server with a self-signed certificate, and it does not load plain HTTP
-at all.
+at all. Teams has to be able to frame this page too: its server must not send
+`X-Frame-Options: DENY` or `SAMEORIGIN` for it.
 
 ```html
 <!DOCTYPE html>
@@ -224,13 +227,15 @@ The tab shows whatever the SAP system answers, including its sign-in:
   Teams JavaScript library opens a page in a top-level window of Teams, where
   SAML, Kerberos or a password logon work as in a browser. embed-teams does
   this: its tab page asks the abap2UI5 service whether there is a session, and
-  shows **Sign in** when there is none.
+  shows **Sign in** when there is none. The tab page and the logon page then
+  need different logon settings in SICF; its README has them.
 - **The session cookie has to be allowed in a frame.** The tab is a frame inside
   a Teams page, so the SAP session cookie is a third-party cookie there,
   wherever the wrapper page lives. A browser sends it only with
-  `SameSite=None; Secure`; on the ABAP side that is the profile parameter
-  `icf/set_SameSiteAttribute`. A browser that blocks third-party cookies
-  altogether loses the session.
+  `SameSite=None; Secure`; how the ABAP side sets them depends on the kernel,
+  see SAP Notes 2893546 and 2887651. With a sign-in window they must not be
+  `Partitioned`, or the frame does not get the cookies of the window. A browser
+  that blocks third-party cookies altogether loses the session.
 
 Which cookie rules apply depends on the client: the Teams desktop client on
 Windows runs the tab in the Edge webview, the web client in whatever browser

@@ -84,7 +84,14 @@ ENDCLASS.
 
 ## Filter with a Search Field
 
-Bind the search term with `_bind( )` and re-run the `SELECT` on every `SEARCH` event:
+Bind the search term with `_bind( )` and re-run the `SELECT` on every `SEARCH` event. The view needs a `SearchField`:
+```abap
+)->tag( `SearchField`
+    )->a( n = `value`  v = client->_bind( mv_search )
+    )->a( n = `search` v = client->_event( `SEARCH` )
+```
+
+`mv_search` and `mt_carriers` are attributes in the `PUBLIC SECTION`; `render( )` sends the view once, and the new rows follow on their own:
 ```abap
 IF client->check_on_navigated( ).
 
@@ -102,38 +109,42 @@ METHOD load_data.
 
   SELECT FROM scarr
     FIELDS carrid, carrname, url
-    WHERE @mv_search = ''
-       OR carrname LIKE @( |%{ mv_search }%| )
-    INTO TABLE @mt_carriers
+    WHERE carrname LIKE @( |%{ mv_search }%| )
+    INTO CORRESPONDING FIELDS OF TABLE @mt_carriers
     UP TO 100 ROWS.
 
 ENDMETHOD.
 ```
 
+An empty search term becomes `%%` and finds every row. For a search that forgives typos, see [Fuzzy Search](/cookbook/eml_cds_sql/fuzzy_search).
+
 ## Aggregations and Joins
 
-Aggregations and joins work as in any ABAP report; bind the result table to the view:
+Aggregations and joins work as in any ABAP report. To bind the result, read it into a table in the `PUBLIC SECTION` with the components `carrid`, `carrname` and `total_seats`; a local `@DATA(…)` table cannot be bound:
 ```abap
 SELECT FROM sflight AS f
   INNER JOIN scarr AS c ON c~carrid = f~carrid
   FIELDS f~carrid, c~carrname, SUM( f~seatsocc ) AS total_seats
   GROUP BY f~carrid, c~carrname
   ORDER BY total_seats DESCENDING
-  INTO TABLE @DATA(lt_stats)
+  INTO CORRESPONDING FIELDS OF TABLE @mt_stats
   UP TO 20 ROWS.
 ```
 
 ## Change Data
 
-Issue `INSERT`, `UPDATE`, `DELETE`, and `MODIFY` from event handlers and end the transaction explicitly, with `COMMIT WORK` or `ROLLBACK WORK`:
+Issue `INSERT`, `UPDATE`, `DELETE`, and `MODIFY` from event handlers and end the transaction explicitly, with `COMMIT WORK` or `ROLLBACK WORK`. Do not leave it open: abap2UI5 runs a `ROLLBACK WORK` after `main( )`, so a change without a commit is lost.
 ```abap
 ELSEIF client->check_on_event( `SAVE` ).
 
   MODIFY zorders FROM TABLE @mt_orders.
   IF sy-subrc = 0.
     COMMIT WORK.
+    client->message_toast_display( `Saved` ).
   ELSE.
     ROLLBACK WORK.
+    client->message_box_display( text = `Not saved`
+                                 type = `error` ).
   ENDIF.
 ```
 

@@ -33,8 +33,11 @@ ENDCLASS.
 
 Press **Run this example** under the code — the class starts in the browser.
 To run it in your own system instead, copy it in, open the abap2UI5 startup
-page (see the [Quickstart](/get_started/quickstart)), and enter the class
-name.
+page (see the [Quickstart](/get_started/quickstart)), enter the class name,
+press **Check** and click the link under **Step 5** of that page.
+
+Every later step is the same class again: replace the source, activate it, and
+reload the page in the browser to start the new version.
 
 ::: tip You should see
 A message box with the text **Hello World** and an **OK** button, on an
@@ -77,7 +80,6 @@ instance between two roundtrips and reads it back. That is why a class attribute
 keeps its value from one click to the next. `id_draft` and `id_app` are the ids
 it manages for that; you never set them. (The interface also carries the
 framework's version and license as constants.)
-
 
 Next, we replace the message box with a real UI5 view.
 

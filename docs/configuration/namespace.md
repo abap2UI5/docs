@@ -89,8 +89,9 @@ deeper: `default_host` → `sap` → `bc` → `z2ui5` → `ui5`. The start page 
 then served from `/sap/bc/z2ui5/ui5`.
 
 Your own apps stay in your own namespace and implement `/z2ui5/if_app` in place
-of `z2ui5_if_app`. Everything else works as documented, with the prefix
-`/z2ui5/` in front of each framework name.
+of `z2ui5_if_app`. Everything else works as documented, with `/z2ui5/` in place
+of the prefix `z2ui5_` in each framework name: a user exit implements
+`/z2ui5/if_ui5_exit`, the app drafts are in table `/Z2UI5/T_01`.
 
 ## The Add-ons and Samples
 
@@ -112,7 +113,7 @@ on `/z2ui5/`, and the other way round.
 | [`abap-cloud-gui`](https://github.com/abap2UI5-addons/abap-cloud-gui) | yes | yes | yes |
 | [`app-admin-cockpit`](https://github.com/abap2UI5-addons/app-admin-cockpit) | yes | yes | yes |
 | [`app-basis-tools`](https://github.com/abap2UI5-addons/app-basis-tools) | yes | yes | yes |
-| [`app-pdf-form-editor`](https://github.com/abap2UI5-addons/app-pdf-form-editor) | yes | yes | yes |
+| [`app-pdf-form-editor`](https://github.com/abap-documents/app-pdf-form-editor) | yes | yes | yes |
 | [`app-sql-console`](https://github.com/abap2UI5-addons/app-sql-console) | yes | yes | yes |
 | [`config-management`](https://github.com/abap2UI5-addons/config-management) | yes | yes | yes |
 | [`connector-http`](https://github.com/abap2UI5-addons/connector-http) | yes | yes | - |

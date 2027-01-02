@@ -60,7 +60,19 @@ view runs unchanged in a browser - `showInBrowser` shows the button anyway, and
 a press then fires `OnError`. The core's own `z2ui5.cc.NativeBridgeScan` is
 deprecated ([Deprecations](/resources/deprecations#bridge-controls)).
 
-The sample app in the repository's `abap/src` is the worked example.
+With ``a( n = `xmlns:cci` v = `z2ui5_cci.cc` )`` on the view:
+
+```abap
+page->tag( n = `NativeBridgeScan` ns = `cci`
+    )->a( n = `text`    v = `Scan Barcode`
+    )->a( n = `value`   v = client->_bind( scanned )
+    )->a( n = `OnScan`  v = client->_event( val = `SCANNED` arg = `${$parameters>/value}` )
+    )->a( n = `OnError` v = client->_event( val = `SCAN_ERROR` arg = `${$parameters>/message}` ) ).
+```
+
+The sample app `z2ui5_cl_mobile_poc` in the repository's `abap/src` is the
+worked example; it needs custom-controls as of 2026-12-12 or later, installed
+first.
 
 ## Distribution
 

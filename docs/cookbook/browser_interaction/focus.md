@@ -8,11 +8,11 @@ description: Read which control holds the focus from client->get( )-s_focus, and
 ---
 # Focus
 
-Read which control holds the focus, or move the focus to a specific field, from the backend. Neither needs a custom control.
+Read which control holds the focus, or move the focus to a specific field, from the backend.
 
 ## Read the Current Focus
 
-`client->get( )-s_focus` holds the id of the focused control and the caret position inside it. Useful when an action depends on the field the user was editing.
+`client->get( )-s_focus` holds the id of the focused control, spelled as in the view, and the caret position inside it:
 
 ```abap
 DATA(focus) = client->get( )-s_focus.
@@ -24,13 +24,11 @@ DATA(selection_end)   = focus-selection_end.     " caret end, in chars
 
 ## Set the Focus
 
-Set the input focus from the backend with the `set_focus` frontend action. Pass the target control's `id` as the first argument — the framework moves the cursor to that field once the response of the roundtrip has arrived.
-
-Use cases: guided data entry, barcode scanning, or any flow where the next field to focus depends on backend logic.
+Call the `set_focus` frontend action with the target control's `id` as the first argument. The cursor moves to that field once the response of the roundtrip has arrived.
 
 ## Basic Usage
 
-After processing an event, call `client->follow_up_action( )` with `cs_event-set_focus` and the id of the input to focus next. The example leaves out the value bindings on the inputs; [Barcode Scanning](/cookbook/device_capabilities/barcode_scanning) shows the same form with bound inputs.
+Enter in one field moves the cursor to the other. The example leaves out the value bindings on the inputs.
 
 ```abap
 CLASS zcl_sample_focus DEFINITION PUBLIC.
@@ -82,8 +80,6 @@ CLASS zcl_sample_focus IMPLEMENTATION.
   ENDMETHOD.
 ENDCLASS.
 ```
-
-After the user presses Enter in `id1`, the backend fires `set_focus` for `id2` and the cursor moves to the second input.
 
 An id that resolves to no control is not an error: the frontend logs `SET_FOCUS: no control '<id>'` to the browser console and the focus stays where it is — nothing is raised and the roundtrip succeeds. The id is searched in every open view slot first (a popup, a popover, a nested view), then in the global registry, so a fully qualified id from a UI5 message works too. A control that is not rendered yet when the action runs — a `set_focus` in the same response as a `view_display( )` — receives the focus once it has rendered.
 

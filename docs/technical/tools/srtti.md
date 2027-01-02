@@ -4,6 +4,8 @@ description: S-RTTI is how abap2UI5 serializes the data references of an app ins
 ---
 # S-RTTI
 
+A public `TYPE REF TO data` attribute of your app keeps its data and its runtime type from one roundtrip to the next, like any typed attribute. You do nothing for it; the S-RTTI copy inside abap2UI5 does it.
+
 Between two roundtrips abap2UI5 serializes the whole app instance into a draft row and reads it back for the next `main( )` (see [Life Cycle](/cookbook/event_navigation/life_cycle#check-on-event-fires-once-per-roundtrip)). The standard transformation that does it, `CALL TRANSFORMATION id`, writes an attribute by its declared type. A data reference has none that helps: `TYPE REF TO data` says nothing about the table or structure behind it, and a type created at runtime with `cl_abap_tabledescr=>create( )` exists nowhere a transformation could look it up.
 
 The framework ships [S-RTTI](https://github.com/sandraros/S-RTTI) for that gap. It wraps the RTTS type description of a data object in a serializable object, so type and data are written together and the data object is rebuilt from both.
@@ -92,11 +94,10 @@ The table type is rebuilt from the draft on every roundtrip; the app never names
 
 - **Object references do not go through S-RTTI.** The walk handles data references only; a `TYPE REF TO` a class or an interface is left to the standard transformation. An instance of a class that implements `if_serializable_object` is written with the draft. Any other comes back initial on the next roundtrip, without an error: recreate it in `main( )`.
 - **Only public attributes are walked.** Declare a `TYPE REF TO data` attribute in the `PUBLIC SECTION`; `APP_SERIALIZATION_ERROR` names this as the first thing to check.
+- **The attribute must not be `READ-ONLY`.** The framework detaches the reference for the draft and has to write it back. A filled one ends the roundtrip with `APP_SERIALIZATION_ERROR - the data reference '…' is READ-ONLY`.
 - **A type S-RTTI does not know raises `z2ui5_cx_ui5_srt`.** Elementary types, structures, tables, references, classes and interfaces are described; any other type kind — one a future ABAP release adds — ends the save with that exception.
 - **A dictionary type is resolved by name on the way back.** S-RTTI stores the absolute name of a dictionary type and describes it again on load. So a draft written before a change to the DDIC object is read back against the changed definition, or cannot be read at all.
 - **A reference to a reference** (`MR_REF->*` is itself `TYPE REF TO data`) is reached through its parent; a longer chain is not followed.
-
-An attribute declared with a type — a DDIC table type, a `TYPES` of the class — never goes through S-RTTI; only attributes whose type kind is a data reference do.
 
 ## Integration
 

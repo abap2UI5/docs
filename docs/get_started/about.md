@@ -83,11 +83,10 @@ Supported systems:
 - S/4 Private Cloud or On-Premise (ABAP for Cloud, Standard ABAP)
 - R/3 NetWeaver AS ABAP 7.02 or later (Standard ABAP)
 
-Below 7.50 you pull the `X.Y.Z-702` tag instead of `X.Y.Z`, and on ABAP Cloud the `X.Y.Z-cloud` tag — same features, generated
-from `main` automatically; the [Quickstart](/get_started/quickstart#_1-install-the-framework-via-abapgit) table says which tag belongs to which system. See [Downporting](/advanced/downporting).
+Below 7.50 and on ABAP Cloud you pull a separate release tag, built from the same source: the [Quickstart](/get_started/quickstart#_1-install-the-framework-via-abapgit) table says which one to pull. An app for a release below 7.40 is written without the newer ABAP syntax, see [Downporting](/advanced/downporting).
 
 ### UI5 Versions
-abap2UI5 bootstraps OpenUI5 from its public CDN by default. One exit points it at SAPUI5, at a fixed version, or at the UI5 delivered by your own system — the option for a system without internet access. `1.71` is the oldest supported release; every change is also tested against UI5 2.x.
+abap2UI5 bootstraps OpenUI5 from its public CDN by default. One [user exit](/advanced/extensibility/user_exits) points it at SAPUI5, at a fixed version, or at the UI5 delivered by your own system — the option for a system without internet access. `1.71` is the oldest supported release; every change is also tested against UI5 2.x.
 
 → *See [UI5 Versions](/configuration/ui5_versions) for the distributions, and [Bootstrapping](/configuration/setup/ui5_bootstrapping) for choosing the source*
 
