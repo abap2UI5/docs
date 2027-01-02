@@ -10,56 +10,30 @@ description: What RAP is and what abap2UI5 is not - a UI library that calls EML,
 ---
 # RAP
 
-abap2UI5 is OData/RAP-agnostic — it doesn't care where data lives. You keep all your RAP logic (validations, determinations, actions, draft tables); only the UI layer is different — instead of a Fiori Elements frontend, you build the view in ABAP.
+abap2UI5 is OData/RAP-agnostic. You keep your RAP logic (validations, determinations, actions, draft tables); only the UI layer differs — instead of a Fiori Elements frontend, you build the view in ABAP.
 
 ## RAP is a Programming Model — abap2UI5 is Not
 
-**RAP (RESTful Application Programming Model)** is a full-stack programming model. It prescribes how you design, expose, and consume business objects. You define entities with CDS views and declare their behavior in Behavior Definitions (BDEFs). You implement handlers in Behavior Implementation classes. Then you expose everything as an OData V4 service consumed by a Fiori Elements frontend. Every layer is part of the model.
+**RAP (RESTful Application Programming Model)** is a full-stack programming model. It prescribes how you design, expose, and consume business objects: entities as CDS views, their behavior in Behavior Definitions (BDEFs), handlers in Behavior Implementation classes, and an OData V4 service consumed by a Fiori Elements frontend.
 
-**abap2UI5 is not a programming model.** It is a UI rendering library — a single ABAP interface your class implements. It has no opinion on how you structure your data, which access layer you use, or how your business logic is organized. There is no CDS requirement, no BDEF, no OData service. abap2UI5 simply calls your `main` method on each user interaction and renders whatever view you return.
+**abap2UI5 is not a programming model.** It is a UI rendering library — a single ABAP interface your class implements. It prescribes neither data structure nor access layer nor the organization of business logic: no CDS requirement, no BDEF, no OData service. abap2UI5 calls your `main` method on each user interaction and renders the view you hand to `view_display( )`.
 
-This distinction matters: RAP defines the architecture *around* your application. abap2UI5 only defines how the UI is built *inside* your ABAP class.
+RAP defines the architecture *around* your application. abap2UI5 only defines how the UI is built *inside* your ABAP class.
 
 ## abap2UI5 is Agnostic
 
-abap2UI5 imposes no access layer. The app class is a plain ABAP class, so any statement that is valid in ABAP is valid there. It reads and writes with whatever fits: ABAP SQL, CDS views, EML including RAP actions, function modules and BAPIs.
+The app class is a plain ABAP class, so any statement that is valid in ABAP is valid there. It reads and writes with whatever fits: ABAP SQL, CDS views, EML including RAP actions, function modules and BAPIs.
 
 ## Using RAP Functionality from Outside
 
-When you call EML from inside the RAP framework (e.g., from a Behavior Implementation), the framework enforces its own rules: no explicit `COMMIT WORK`, no direct database modifications, controlled side effects.
+Inside the RAP framework (e.g., in a Behavior Implementation), EML is subject to the framework's rules: no explicit `COMMIT WORK`, no direct database modifications, controlled side effects.
 
-abap2UI5 runs **outside** the RAP framework. This means all RAP restrictions that apply inside the framework do not apply here. You call EML freely:
+abap2UI5 runs **outside** the RAP framework, so these restrictions do not apply. [EML](/cookbook/eml_cds_sql/eml) shows `READ ENTITIES`, `MODIFY ENTITIES` and `COMMIT ENTITIES` in an app.
 
-```abap
-READ ENTITIES OF i_salesordertp
-  ENTITY salesorder
-  ALL FIELDS WITH VALUE #( ( SalesOrder = `0000000001` ) )
-  RESULT DATA(lt_result).
-```
-
-```abap
-MODIFY ENTITIES OF i_salesordertp
-  ENTITY salesorder
-  CREATE FIELDS ( salesordertype salesorganization soldtoparty )
-  WITH VALUE #( ( %cid  = `001`
-                  %data = VALUE #( SalesOrderType    = `TA`
-                                   SalesOrganization = `1010`
-                                   SoldToParty       = `0033500056` ) ) )
-  MAPPED DATA(ls_mapped)
-  FAILED DATA(ls_failed)
-  REPORTED DATA(ls_reported).
-
-COMMIT ENTITIES BEGIN
-  RESPONSE OF i_salesordertp
-  FAILED DATA(ls_save_failed)
-  REPORTED DATA(ls_save_reported).
-COMMIT ENTITIES END.
-```
-
-The explicit `COMMIT ENTITIES` is required — and fully permitted — because you are not inside a RAP handler. The same applies to reading CDS views, calling RAP actions, or accessing draft tables directly.
+The explicit `COMMIT ENTITIES` is required after every change, RAP actions included — and permitted, because you are not inside a RAP handler.
 
 ::: tip
-Running outside the RAP framework gives you more control: you decide when to commit, how to handle errors, and how to combine multiple business object operations in one user interaction.
+Outside the RAP framework you decide when to commit, how to handle errors, and how to combine several business object operations in one user interaction.
 :::
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->

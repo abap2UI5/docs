@@ -12,10 +12,8 @@ inheriting from `z2ui5_cl_cgui_report` has the event blocks as methods and
 `message( )` are calls. It runs as an abap2UI5 app, on ABAP Cloud as well as on
 NetWeaver down to 7.02, and no UI5 view is written by hand.
 
-It suits three cases: a quick report or tool on ABAP Cloud, a first step into
-abap2UI5 in familiar terms, and the classic reports a company moves off the SAP
-GUI. For the last case, [Migrating Classic Reports](/advanced/report_migration)
-converts their user interface with report2UI5.
+To convert the user interface of an existing report instead of writing a new
+one, see [Migrating Classic Reports](/advanced/report_migration).
 
 ## Installing It
 
@@ -23,8 +21,18 @@ With abapGit, after abap2UI5: the release
 [v1.0.0](https://github.com/abap2UI5-addons/abap-cloud-gui/releases/tag/v1.0.0)
 of the repository, or the zip attached to it -
 `abap-cloud-gui-1.0.0-702.zip` is the copy downported to 7.02. The package
-holds classes, two interfaces and the two tables of the variants and the
+holds classes, interfaces and the two tables of the variants and the
 layouts; nothing else is set up.
+
+The `main` branch differs from that release:
+
+- It also needs the
+  [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) add-on, installed
+  before it.
+- Its samples are named `z2ui5_cl_cgui_app_smp_01` and up.
+- What only a classic report has, such as dynpros, `READ LINE` and
+  `SET PARAMETER ID`, is in the subclass `z2ui5_cl_cgui_classic`. Inherit from
+  it when you need one of these.
 
 ## A First Report
 
@@ -82,6 +90,16 @@ Start it like any abap2UI5 app, `?app_start=zcl_hello`: the selection
 screen comes up, **Execute** (F8) runs `start_of_selection( )` and shows
 the list, **Back** (F3) returns to the selection screen.
 
+- The fields of the selection screen have to be **public** attributes. Make the
+  table you show with `alv( )` one as well: any other table is copied.
+- Put the `AUTHORITY-CHECK` of the report into a redefinition of
+  `authority_check( )`. The runtime calls it at the start and before every run;
+  `abap_false` shows nothing but the message.
+- `message( )` of type `E` does not leave the method, unlike the statement
+  `MESSAGE`. Write `RETURN` after it.
+- A popup does not wait for the answer. After **Yes** in `popup_to_confirm( )`,
+  `at_user_command( )` runs with the `ucomm` you passed.
+
 ## The Parts of a Report
 
 | Classic | In the class |
@@ -105,20 +123,21 @@ Beside these, the runtime brings:
 - dynpros of fields
 - stand-ins of the SAP GUI controls
 - intent navigation in the Fiori launchpad
- The repository's
+
+The repository's
 [README](https://github.com/abap2UI5-addons/abap-cloud-gui#readme) is the
 reference for all of it.
 
 ## Trying It in the Browser
 
 The samples of the add-on run on its own page,
-[abap2ui5-addons.github.io/abap-cloud-gui](https://abap2ui5-addons.github.io/abap-cloud-gui/).
-The page shows each classic report beside the class report2UI5 writes from it,
-and that class running as an abap2UI5 app. It is a copy of the abap2UI5
-playground that carries the add-on. A report of your own can be pasted there,
+[abap2ui5-addons.github.io/abap-cloud-gui](https://abap2ui5-addons.github.io/abap-cloud-gui/),
+a copy of the abap2UI5 playground that carries the add-on. It shows each
+classic report beside the class report2UI5 writes from it, and that class
+running as an abap2UI5 app. A report of your own can be pasted there,
 converted and started the same way. The
-[abap2UI5 playground](https://abap2ui5.github.io/browser-playground/) itself runs the
-framework alone and does not carry the add-on.
+[abap2UI5 playground](https://abap2ui5.github.io/browser-playground/) itself
+does not carry the add-on.
 
 In a system, the samples are part of the package:
 `?app_start=z2ui5_cl_cgui_sample_05` starts a complete flight report with a

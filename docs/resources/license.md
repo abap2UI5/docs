@@ -4,15 +4,15 @@ description: abap2UI5 is MIT licensed, free for commercial use; the apps built w
 ---
 # License
 
-Technically, abap2UI5 apps are standard UI5 freestyle applications. License them
-the same way you license other UI5 apps in your organization. abap2UI5 itself is
-MIT licensed (free for commercial use).
+abap2UI5 is MIT licensed (free for commercial use). Apps built with it are
+standard UI5 freestyle applications: license them the way you license other UI5
+apps in your organization.
 
 ## MIT
 
 MIT License
 
-Copyright (c) 2023 abap2UI5
+Copyright (c) 2023 - present abap2UI5
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -4,51 +4,58 @@ description: Install abap2UI5 with abapGit and start your first app, or try it f
 ---
 # Quickstart
 
+Three steps on your own system: pull the framework with abapGit, activate one
+ICF node, open the startup page in the browser.
+
 ## Try It First
 
-No system at hand? Two ways to see abap2UI5 run before anything is installed:
+Two ways to run abap2UI5 without a system:
 
 - The [**playground**](https://abap2ui5.github.io/browser-playground/) compiles the
-  framework in your browser: write ABAP on the left, watch the app run on the
-  right, nothing to install.
+  framework in your browser: ABAP on the left, the running app on the right.
 - The [**sample catalog**](https://abap2ui5.github.io/samples-site/)
   lists hundreds of working apps, each with its ABAP printed in full and a
-  button that runs it - a live demo of every pattern the cookbook describes.
+  button that runs it.
 
-Both are also where to send a colleague who wants to see it before reading on.
-
-If you edit an example in the playground, use **Export** → **Share & embed…**
-to share it. Keep the whole address, including the part after `#`, which
-carries the files open in the editor. Open the link in a fresh browser
-profile and check that the edited app runs there. A saved draft in your
-usual profile can make an incomplete link seem to work. You can keep the
-editor open and test the link in
-[a separate Chrome desktop](https://cloudbrowser.tv/browser-in-browser).
-Share only the code you intend the recipient to see.
+::: details Share an example you edited in the playground
+Use **Export** → **Share & embed…** and copy the whole address: the part after
+`#` carries the files open in the editor. Open the link in a fresh browser
+profile, or in
+[a separate Chrome desktop](https://cloudbrowser.tv/browser-in-browser), to
+check it: a saved draft in your usual profile can make an incomplete link seem
+to work.
+:::
 
 ## Before You Start
 
-Four things the three steps below assume:
+The three steps below assume:
 
-- **abapGit** is installed on the system — the one-time tool that pulls
-  abap2UI5 in. New to it? Follow the
-  [abapGit installation guide](https://docs.abapgit.org/user-guide/getting-started/install.html);
-  the [abapGit](/technical/tools/abapgit) page says what the project uses it for.
+- **abapGit** is installed on the system: see the
+  [abapGit installation guide](https://docs.abapgit.org/user-guide/getting-started/install.html).
+  The [abapGit](/technical/tools/abapgit) page says what the project uses it
+  for.
 - **Developer authorization**, plus the right to activate an ICF node in
   `SICF` — on many systems a Basis task, so ask early.
-- **A package** for the pull. A local `$TMP` package is fine for a first look;
-  a transportable one comes with [Go-Live Checklist](/configuration/productive_usage).
+- **A package of its own** for the pull. For a first look a local package such
+  as `$ABAP2UI5` is enough; abapGit refuses `$TMP`. What you will transport
+  needs a transportable one, see
+  [Go-Live Checklist](/configuration/productive_usage).
 - **The browser reaches the OpenUI5 CDN**, or the system serves UI5 itself —
   see [Bootstrapping](/configuration/setup/ui5_bootstrapping) for the second case.
 
 ## 1. Install the Framework via abapGit
 
-Pull [abap2UI5](https://github.com/abap2UI5/abap2UI5) with
-[abapGit](https://abapgit.org): *New Online*, the repository URL
-`https://github.com/abap2UI5/abap2UI5`, a package of your choice, then *Pull*.
+In [abapGit](https://abapgit.org) (on ABAP Cloud the steps differ, see the box
+*ABAP Cloud* below):
 
-**For a first look on ABAP 7.50 or newer, pull the branch `main`. That is
-all.** On an older system, or for anything you will keep, pull a release tag:
+1. Choose *New Online*. Enter the URL `https://github.com/abap2UI5/abap2UI5`
+   and your package - *Create Package* creates it - then press
+   *Create Online Repo*.
+2. Choose what to pull. **For a first look on ABAP 7.50 or newer, stay on the
+   branch `main`** and skip this step. On an older system, or for anything you
+   will keep, choose *Tag* → *Switch* and pick the release tag from the table.
+3. Press *Pull* and confirm the dialogs. abapGit creates the sub-packages and
+   activates everything.
 
 | Your system | What to pull |
 | --- | --- |
@@ -56,20 +63,18 @@ all.** On an older system, or for anything you will keep, pull a release tag:
 | ABAP 7.02 to 7.4x | The same release with the suffix `-702`, `X.Y.Z-702` |
 | BTP ABAP Environment or S/4 Public Cloud | The same release with the suffix `-cloud`, `X.Y.Z-cloud`, with abapGit for Eclipse |
 
-`X.Y.Z` is the number of the newest release. It is the version shown in the
-menu at the top of this page. Every release is these three tags with the same
-number; the `-cloud` tag exists from 1.153.0 on.
+`X.Y.Z` is the number of the newest release, shown in the menu at the top of
+this page. Every release is these three tags with the same number; the
+`-cloud` tag exists from 1.153.0 on.
 
 ::: details How to choose a tag, and why
 The newest release is at the top of the
 [releases page](https://github.com/abap2UI5/abap2UI5/releases/). Every release
 appears there three times: without a suffix, with `-702` and with `-cloud`.
-GitHub marks one of them as *Latest*; that is only the one it treats as the
-newest, not a newer version.
+GitHub marks one of them as *Latest*; that is not a newer version.
 
-In abapGit a tag is chosen on the repository's page: *Branch* → *Switch* →
-*Tags*. You can also type the tag into the *Branch* field of the online
-repository.
+The *Branch* field of *New Online* takes branches only, so switch to the tag
+on the repository's page, before the first pull.
 
 The `-702` tag is a downported build of the same release, with the same
 features: see [Downporting](/advanced/downporting). The `-cloud` tag is the
@@ -95,34 +100,35 @@ screenshot, including the two link choices that cannot be changed later.
 ![abapGit for Eclipse: the abapGit Repositories view in ADT](/get_started/image-4.webp)
 :::
 
-One pull is a running installation: besides the framework it brings the ICF
-node `/sap/bc/z2ui5` with its handler class `z2ui5_cl_ui5_icf_handler`, and
-the BSP `Z2UI5` for the [Fiori Launchpad](/configuration/launchpad#installation).
-The node serves the UI5 frontend itself, so there is no separate frontend to
-deploy. On ABAP Cloud the tag `X.Y.Z-cloud` brings the HTTP service `Z2UI5`
-in place of the node.
+One pull is the whole installation, with no separate frontend to deploy:
+
+| Tag | Brings beside the framework |
+| --- | --- |
+| `X.Y.Z` | the ICF node `/sap/bc/z2ui5` with its handler class `z2ui5_cl_ui5_icf_handler`, and the BSP `Z2UI5` for the [Fiori Launchpad](/configuration/launchpad#installation) |
+| `X.Y.Z-702` | the same node and handler, no BSP |
+| `X.Y.Z-cloud` | the HTTP service `Z2UI5` in place of the node |
 
 ## 2. Activate the HTTP Service
 
-abapGit creates the node, but a node is active only once it is activated on the
-system:
+abapGit creates the node; it still has to be activated on the system. On ABAP
+Cloud skip this step: the HTTP service is reached as `/sap/bc/http/sap/z2ui5`
+([S/4 Public Cloud](/configuration/s4_public_cloud#_3-set-up-the-http-service)).
 
 1. Start transaction `SICF` and press **Execute**.
 2. Open the tree down to `default_host` → `sap` → `bc` → `z2ui5`.
 3. Right-click `z2ui5` and choose **Activate Service**.
 
-The node is no longer grayed out: the service is active. On ABAP Cloud the
-HTTP service of the branch `cloud` is reached as `/sap/bc/http/sap/z2ui5`
-([S/4 Public Cloud](/configuration/s4_public_cloud#_3-set-up-the-http-service)).
+The node is no longer grayed out: the service is active. Go on with
+[step 3](#_3-first-launch).
 
 ### A Node of Your Own
 
-The node `/sap/bc/z2ui5` is all a first look needs. A node of your own - a
+Optional, and not needed for a first look. A node of your own - a
 different path, its own logon settings or
 [authorization](/configuration/authorization) - takes a handler class that
-calls the framework. Use the **ABAP** tab for Standard ABAP systems (R/3
-NetWeaver, S/4 On-Premise / Private Cloud); use the **ABAP Cloud** tab only on
-BTP ABAP Environment or S/4 Public Cloud:
+calls the framework. The **ABAP** tab is for R/3 NetWeaver, S/4 On-Premise and
+Private Cloud, the **ABAP Cloud** tab for BTP ABAP Environment and S/4 Public
+Cloud:
 
 ::: code-group
 
@@ -171,52 +177,46 @@ For ABAP Cloud environments, follow the [SAP HTTP service tutorial](https://deve
 <img width="846" height="414" alt="Creating an HTTP service in the ABAP Cloud environment" src="https://github.com/user-attachments/assets/ecbd1505-1412-47e4-9427-504fa91c8162">
 :::
 
-::: tip **Security**
-abap2UI5 talks only to the HTTP service it runs behind, giving you full control
-over accessibility, authentication, and other security aspects.
-:::
-
-::: tip **ABAP Language Versions**
-The handler above is the one place the distinction matters. Your *apps* are
-independent of it — you are free to choose whether to build them with ABAP
-Cloud compatibility, whichever handler this system runs.
-:::
+Authentication and access are controlled at this node or service, as for any
+other one: see [Security](/configuration/security). Your apps do not depend on
+which of the two handlers runs them.
 
 ## 3. First Launch
-Open the HTTP endpoint in your browser: in `SICF`, right-click the node
-`z2ui5` (or your own) and choose **Test Service**. The URL looks like
-`https://<host>:<port>/sap/bc/z2ui5`. The browser shows the abap2UI5
-startup page. It is also where you will launch your own apps later:
+In `SICF`, right-click the node `z2ui5` (or your own) and choose
+**Test Service**, or open `https://<host>:<port>/sap/bc/z2ui5` in the browser;
+on ABAP Cloud the path is `/sap/bc/http/sap/z2ui5`. The abap2UI5 startup page appears, which
+also launches your own apps later:
+
 ![The abap2UI5 startup page: a class name entered under Step 4, the Check button below it, and the link that opens the app under Step 5](/get_started/startup.webp)
+
 Now check that an app starts:
 
-1. In the input field under **Step 4**, enter `z2ui5_cl_ui5_app_hi_world`, the
-   test app that comes with the framework.
-2. Press **Check**. The class name turns into a link under **Step 5**.
+1. The input field under **Step 4** already holds `Z2UI5_CL_UI5_APP_HI_WORLD`,
+   the test app that comes with the framework.
+2. Press **Check**. A toast confirms the class, and the link **Open your
+   application in a new tab** under **Step 5** becomes active.
 3. Click the link. A new tab opens with the page **abap2UI5 - Hello World**.
 4. Enter a name and press **Post**. A message box answers `Your name is …`.
 
-That is the whole install verified: abapGit pull, node, handler and app
-class. If you see something else instead:
+This verifies the whole install: abapGit pull, node, handler and app class.
+If you see something else:
 
 - **The browser shows an ICF error page or a plain 404** — the request never
   reached the handler. In `SICF`, check that the service node is *activated*
   (right-click → Activate Service) and that the URL path matches the node.
 - **A logon prompt you did not expect, or a 401/403** — authentication is the
-  ICF node's job, exactly as for any other service. Check the node's **Logon
-  Data** tab, and see [Security](/configuration/security) for how access to
-  the endpoint is controlled.
+  ICF node's job, as for any other service. Check the node's **Logon Data**
+  tab, and see [Security](/configuration/security) for how access to the
+  endpoint is controlled.
 - **The startup page never appears, or stays white** — open the browser
   console (`F12`); a bootstrap problem such as a blocked UI5 CDN logs there.
   Systems without internet access must serve UI5 themselves — see
   [Bootstrapping](/configuration/setup/ui5_bootstrapping).
 
-
 ## Next Steps
 
-The framework is installed and verified. [Hello World](/get_started/hello_world)
-is the next page: it is the smallest app that can exist, how to start it, and
-what each line of it does.
+Next is [Hello World](/get_started/hello_world): the smallest app, how to
+start it, and what each line of it does.
 
 If somebody else decides whether abap2UI5 may be used on your system,
 [the case for abap2UI5](https://abap2ui5.github.io/docs-manager/) is the page written for them.

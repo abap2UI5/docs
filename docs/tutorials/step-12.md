@@ -4,18 +4,16 @@ description: Unit-test the app class like any ABAP class — the data methods ar
 ---
 # Step 12: Unit Tests
 
-The app is in production since [Step 11](/tutorials/step-11), and changes will
-keep coming — a new filter, a second editable field, the next framework release.
-What lets the next transport leave with confidence is the same thing as in every
-other ABAP project: unit tests. This step adds them to the walkthrough app. It
-shows that abap2UI5 needs nothing special for this: the methods worth testing
-are plain ABAP. So the test class looks like any other ABAP Unit test class.
+The app has been in production since [Step 11](/tutorials/step-11), and changes
+will keep coming — a new filter, a second editable field, the next framework
+release. This step adds unit tests to the walkthrough app. abap2UI5 needs
+nothing special for this: the methods worth testing are plain ABAP, so the test
+class looks like any other ABAP Unit test class.
 
 ## The Class Under Test
 
-The app is unchanged from [Step 10](/tutorials/step-10). It is
-folded here in full so this step stands on its own — open it when you want to
-copy the class, or read on to the tests, which are what this step is about:
+The tests run against the class of [Step 10](/tutorials/step-10) with its demo
+data. It is folded here in full so this step stands on its own:
 
 ::: details The complete class — `zcl_app_walkthrough`, as Step 10 left it
 ```abap
@@ -219,9 +217,9 @@ CLASS zcl_app_walkthrough IMPLEMENTATION.
     "   FROM zinvoice
     "   WHERE supplier      LIKE @( |%{ s_search-supplier }%| )
     "     AND delivery_date >= @s_search-date_from
-    "     AND delivery_date <= @( COND #( WHEN s_search-date_to IS INITIAL
-    "                                     THEN `9999-12-31`
-    "                                     ELSE s_search-date_to ) )
+    "     AND delivery_date <= @( COND string( WHEN s_search-date_to IS INITIAL
+    "                                          THEN `9999-12-31`
+    "                                          ELSE s_search-date_to ) )
     "   INTO TABLE @t_invoices.
     " (an empty field filters nothing, as with the DELETEs below)
     t_invoices = VALUE #(
@@ -249,9 +247,11 @@ CLASS zcl_app_walkthrough IMPLEMENTATION.
 
   METHOD data_update.
 
-    " in your system, persist the change with an UPDATE, e.g.:
+    " in your system, persist the change first, e.g.:
     " UPDATE zinvoice SET delivery_date = @s_edit-delivery_date
     "   WHERE product = @s_edit-product.
+    " COMMIT WORK.
+    " and keep the line below: it updates the table on the screen
     t_invoices[ product = s_edit-product ]-delivery_date = s_edit-delivery_date.
 
   ENDMETHOD.
@@ -262,8 +262,8 @@ ENDCLASS.
 
 ## The Test Class
 
-Tests live where they always live: in the class's **Test Classes** include
-(the *Test Classes* tab in ADT). Nothing abap2UI5-specific is in them:
+Tests live in the class's **Test Classes** include (the *Test Classes* tab in
+ADT). Nothing abap2UI5-specific is in them:
 
 ```abap
 CLASS ltcl_walkthrough DEFINITION DEFERRED.
@@ -303,6 +303,7 @@ CLASS ltcl_walkthrough IMPLEMENTATION.
 
     cut->data_read( ).
 
+    cl_abap_unit_assert=>assert_not_initial( cut->t_invoices ).
     LOOP AT cut->t_invoices INTO DATA(ls_invoice).
       cl_abap_unit_assert=>assert_true(
           act = xsdbool( ls_invoice-delivery_date >= `2026-08-01` )
@@ -329,27 +330,33 @@ CLASS ltcl_walkthrough IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Run them as always — in ADT with `Ctrl+Shift+F10`. Three tests, three
-different entry points:
+Run them in ADT with `Ctrl+Shift+F10`. Three tests, three entry points:
 
 - **`read_filters_by_supplier`** fills the selection screen's backing
   structure `s_search` — a plain public attribute — calls `data_read` and
   counts the result. No button was pressed and no view was built: the test
   enters through the same attribute the UI binds.
 - **`read_filters_by_date`** does the same for the date filter and checks a
-  property of every row rather than a count.
+  property of every row rather than a count. The `assert_not_initial( )` before
+  the loop matters: over an empty table the loop would check nothing and the
+  test would pass.
 - **`update_writes_back`** plays the popup workflow without the popup: fill
   `s_edit` the way the dialog's bindings would, call `data_update`, and check
-  the table. When the demo data becomes a real `UPDATE` in
-  [Step 11](/tutorials/step-11), this is the test that gets a
-  test double for the database layer. The method to replace is already there.
+  the table.
+
+With the `SELECT` and the `UPDATE` of
+[Step 11](/tutorials/step-11#make-the-data-real) in place, all three tests need
+a test double for the database table: all three call `data_read`, and the last
+one would change and commit real data. If you typed the dates as `d` there,
+write them as `20260801` in these tests. The same holds for the
+[roundtrip test](#testing-the-roundtrip) below.
 
 ## Why This Worked
 
 - **The tests never mock the framework.** `main` is a dispatcher and the
   handler methods do not take `client` as a parameter — so the logic under
-  test is reachable without a single framework object. That is the payoff of
-  Step 10's structure.
+  test is reachable without a framework object. That is the result of Step
+  10's structure.
 - **`LOCAL FRIENDS` opens the protected section.** `data_read` and
   `data_update` are protected — implementation, not model. The two lines
   above the test class (`DEFERRED`, then `LOCAL FRIENDS`) let the test class
@@ -361,16 +368,16 @@ different entry points:
   `s_edit` — are what tests fill and assert on. The UI enters the class the
   same way the test does.
 
-What the unit tests deliberately do not cover is the view: whether `Table` has
-an `items` aggregation is not a question ABAP can answer. That check exists too,
-and it needs no system. The [abap2UI5 linter](/advanced/linter) reconstructs the
-view from the builder chain and validates it against UI5. The
-[tooling page](/advanced/tooling) shows how it runs in CI next to these tests.
+The unit tests do not cover the view: whether `Table` has an `items`
+aggregation is not a question ABAP can answer. The
+[abap2UI5 linter](/advanced/linter) answers it without a system: it
+reconstructs the view from the builder chain and validates it against UI5. The
+[tooling page](/advanced/tooling) shows how it runs in CI.
 
 ## Testing the Roundtrip
 
-The tests above stop at the class on purpose: they call the data methods and
-never go through `main( )`. A test can also cover the whole user session: the
+The tests above stop at the class: they call the data methods and never go
+through `main( )`. A test can also cover the whole user session: the
 typed value, the event, the framework's dispatch, the draft, the popup.
 [abap2UI5/headless-frontend](https://github.com/abap2UI5/headless-frontend)
 brings the tool for that, `z2ui5_cl_frontend_sim`. It plays the browser's side
@@ -442,15 +449,14 @@ table, as a browser session does - which is why the class is its own and says
 ## What to Take Away
 
 - An abap2UI5 app is testable like any ABAP class, because it *is* one —
-  no UI5 runtime, no HTTP, no mocks
+  no UI5 runtime, no HTTP, no mock of the framework
 - Test through the same public attributes the view binds; call the data
   methods directly
 - `DEFERRED` + `LOCAL FRIENDS` is the pattern for testing protected methods —
   and a missing `LOCAL FRIENDS` is an activation error, not a style issue
-- Views are checked by the linter, logic by unit tests; together they run
-  without an SAP system
+- Logic is checked by unit tests, a whole session by the roundtrip test, and
+  the view by the linter, without an SAP system
 
-That is the end of the walkthrough: one class, grown from a message box to a
-tested app in production. The [Cookbook](/cookbook/) covers
+That is the end of the walkthrough. The [Cookbook](/cookbook/) covers
 every topic again as a reference chapter, and the
 [sample catalog](https://abap2ui5.github.io/samples-site/) continues from here.

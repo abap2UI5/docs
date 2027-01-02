@@ -1,6 +1,6 @@
 ---
 outline: [2, 4]
-description: Put everything into the structure real apps use — a dispatcher, named methods, protected state, and the SELECT and UPDATE in one place.
+description: Put everything into the structure real apps use — a dispatcher, named protected methods, public state, and the SELECT and UPDATE in one place.
 samples:
   - z2ui5_cl_smp_app_070
   - z2ui5_cl_smp_app_011
@@ -9,11 +9,11 @@ samples:
 
 Everything so far lived in one `main` method, and by now that method does five
 different jobs. Real apps — the framework's own, and the sample catalogs' —
-separate the phases into methods. This step is mostly a rearrangement: it puts
-the code where a reader expects it, and assembles every part of the tutorial —
-Step 8's selection screen above Step 9's table — into the complete app.
+separate the phases into methods. This step rearranges the code that way and
+assembles every part of the tutorial — Step 8's selection screen above Step
+9's table — into the complete app.
 
-Three calls are new, and all three are small:
+Three calls are new:
 
 | New call | What it does |
 | --- | --- |
@@ -235,9 +235,9 @@ CLASS zcl_app_walkthrough IMPLEMENTATION.
     "   FROM zinvoice
     "   WHERE supplier      LIKE @( |%{ s_search-supplier }%| )
     "     AND delivery_date >= @s_search-date_from
-    "     AND delivery_date <= @( COND #( WHEN s_search-date_to IS INITIAL
-    "                                     THEN `9999-12-31`
-    "                                     ELSE s_search-date_to ) )
+    "     AND delivery_date <= @( COND string( WHEN s_search-date_to IS INITIAL
+    "                                          THEN `9999-12-31`
+    "                                          ELSE s_search-date_to ) )
     "   INTO TABLE @t_invoices.
     " (an empty field filters nothing, as with the DELETEs below)
     t_invoices = VALUE #(
@@ -265,9 +265,11 @@ CLASS zcl_app_walkthrough IMPLEMENTATION.
 
   METHOD data_update.
 
-    " in your system, persist the change with an UPDATE, e.g.:
+    " in your system, persist the change first, e.g.:
     " UPDATE zinvoice SET delivery_date = @s_edit-delivery_date
     "   WHERE product = @s_edit-product.
+    " COMMIT WORK.
+    " and keep the line below: it updates the table on the screen
     t_invoices[ product = s_edit-product ]-delivery_date = s_edit-delivery_date.
 
   ENDMETHOD.
@@ -278,7 +280,7 @@ ENDCLASS.
 ::: tip You should see
 The selection form of Step 8 above the table of Step 9. **Read Invoices**
 fills the table, the pencil opens the dialog, **Save** writes the new date
-into the row.
+into the row. There is no back button: no other app called this one.
 :::
 
 ## The Structure
@@ -286,15 +288,14 @@ into the row.
 - **`main` is a pure dispatcher.** It keeps `client` in a protected attribute,
   so the handler methods can use it without passing it around. Protected and
   not public, because nothing binds it. Then it routes each roundtrip to the
-  method for its phase. `check_on_event( )` without an
-  argument is true for *any* event; the `CASE` in `on_event` decides which one.
+  method for its phase; the `CASE` in `on_event` decides which event.
   Both dispatch shapes are fine, and
-  [Life Cycle](/cookbook/event_navigation/life_cycle) compares them: dispatch
+  [App Structure](/cookbook/event_navigation/life_cycle) compares them: dispatch
   by event name in the `IF` chain for a small app, this second level once there
   are handler methods.
 - **State stays public, everything else protected.** Public attributes are the
-  serialized, browser-visible model — bound data and nothing more. The `client`
-  reference and the methods are implementation.
+  browser-visible model — bound data and nothing more. The `client` reference
+  and the methods are implementation.
 - **One method per screen, one per data operation.** `view_display` and
   `popup_edit_display` build; `data_read` and `data_update` touch the database.
   When an app grows, it grows along these methods. The two data methods are
@@ -310,11 +311,7 @@ into the row.
   is the whole app
 - The view is rebuilt only when the structure changes. Reading data, saving, and
   opening or closing a popup do not need a fresh `view_display( )`
-- Popups use the same builder as the view — a `core:FragmentDefinition` root
-  instead of `mvc:View` — shown with `popup_display` / `popup_destroy` while the
-  main view stays in place
-- Reading and writing the database is plain ABAP; abap2UI5 does not abstract
-  that layer, which is what makes it easy to plug into existing code
+- Database access is plain ABAP in two methods, `data_read` and `data_update`
 
 ## Where to Go From Here
 
@@ -324,8 +321,8 @@ playground:
 - **[Step 11: From Playground to Production](/tutorials/step-11)** —
   real data, the transport order, authorization, and the URL users start from,
 - **[Step 12: Unit Tests](/tutorials/step-12)** — the structure of
-  this step is what makes that possible: the data methods are testable
-  without any UI.
+  this step makes that possible: the data methods are testable without any
+  UI.
 
 And for everything beyond the walkthrough:
 

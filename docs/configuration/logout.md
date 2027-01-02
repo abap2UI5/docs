@@ -4,15 +4,17 @@ description: Logging a user off from an abap2UI5 app with the client event syste
 ---
 # Logout
 
-A logout button isn't a single action. Depending on how an abap2UI5 app was started, the user may have one, two, or three SAP sessions open at the same time. Each lives in a different place. abap2UI5 ships a built-in client event, `system_logout`, that terminates whichever sessions exist for the current app. The sample [`Z2UI5_CL_SMP_APP_361`](https://github.com/abap2UI5/samples/blob/main/src/z2ui5_cl_smp_app_361.clas.abap) in abap2UI5/samples is a working example.
+Depending on how an abap2UI5 app was started, the user has one, two or three SAP sessions open at the same time. The built-in client event `system_logout` terminates whichever sessions exist for the current app. The sample [`Z2UI5_CL_SMP_APP_361`](https://github.com/abap2UI5/samples/blob/main/src/z2ui5_cl_smp_app_361.clas.abap) in abap2UI5/samples is a working example.
 
 ## The Logout Event
-Fire the event from any controller method to log the user off:
+Fire the event in an event handler to log the user off, for example after saving:
 ```abap
 client->follow_up_action( client->cs_event-system_logout ).
 ```
 
-Optionally pass a same-origin URL as the first argument. It **replaces** the logoff endpoint the event navigates to, which is `/sap/public/bc/icf/logoff` by default. So the URL has to end the ICF session itself, as the BSP logoff page below does. Inside the launchpad it is taken instead of the shell's `Container.logout()`:
+To log off without a roundtrip to the backend, pass the same call to the button instead: `` )->a( n = `press` v = client->follow_up_action( client->cs_event-system_logout ) ``.
+
+Optionally pass a same-origin URL as the first argument. The browser then navigates there instead of to `/sap/public/bc/icf/logoff`, so the URL has to end the session itself - see [Custom Post-Logoff URL](#custom-post-logoff-url):
 ```abap
 client->follow_up_action(
   val   = client->cs_event-system_logout
@@ -20,7 +22,7 @@ client->follow_up_action(
 ```
 
 ## How It Works
-abap2UI5 can be launched in three ways. Each one creates a different combination of SAP sessions, so the same logout event has to do different things in each case.
+abap2UI5 can be launched in three ways. Each creates a different combination of SAP sessions, so the logout event does different things in each.
 
 ### Startup Contexts
 | Context | Typical URL | Fiori Launchpad shell? |
@@ -30,13 +32,13 @@ abap2UI5 can be launched in three ways. Each one creates a different combination
 | BSP application (`Z2UI5` — part of the abap2UI5 package `src/03`, the app the launchpad starts) | `…/sap/bc/bsp/sap/z2ui5/index.html` | no |
 
 ### Session Layers
-Up to three independent SAP sessions can exist at once. Different cookies, different lifetimes, different ways to end them:
+Up to three independent SAP sessions can exist at once, each with its own cookies, lifetime and way to end it:
 
 - **Fiori Launchpad shell** — the launchpad UI running in the browser, accessed through `sap.ushell.Container`. Only exists if the app was opened from a tile.
 - **ICF / SSO session** — the authenticated AS ABAP session. Cookies `MYSAPSSO2` and `SAP_SESSIONID_*`. Killed by the standard endpoint `/sap/public/bc/icf/logoff`.
 - **BSP stateful context** — the per-app server-side state that BSP applications keep alive by default. Cookie `sap-contextid`, scoped to `/sap/bc/bsp/sap/<app>/`. Visible in `SM04` as a Plugin HTTP session. Killed by appending `?sap-sessioncmd=logoff` to a URL inside the BSP app.
 
-The sessions are independent. Ending one does not end the others, and the client can only end sessions that the current page actually loaded.
+Ending one session does not end the others, and the client can only end sessions that the current page loaded.
 
 ### What `system_logout` Does
 The event terminates whichever layers the current startup context owns:
@@ -48,14 +50,13 @@ The event terminates whichever layers the current startup context owns:
 | BSP URL | — | redirect to `/sap/public/bc/icf/logoff` | hidden iframe to `?sap-sessioncmd=logoff` first |
 
 ## Customization
-There are three ways to influence what happens on logout. Pick the one that matches your goal.
+Three ways to influence what happens on logout:
 
 ### Custom Post-Logoff URL
-Pass a same-origin URL as `t_arg`. The browser navigates there *instead of* `/sap/public/bc/icf/logoff` (on a BSP URL, after the BSP context is ended). So only a URL that logs off itself ends the ICF / SSO session. One such URL is the standard BSP logoff confirmation page; see the second example in [The Logout Event](#the-logout-event). A plain landing page leaves the user logged on. To land somewhere else after the standard logoff, configure it in `SICF` (below).
-
+The URL in `t_arg` is opened *instead of* `/sap/public/bc/icf/logoff` (on a BSP URL, after the BSP context is ended) and, inside the launchpad, instead of the shell's `Container.logout()`. So only a URL that logs off itself ends the ICF / SSO session, such as the standard BSP logoff page in [The Logout Event](#the-logout-event). A plain landing page leaves the user logged on. To land somewhere else after the standard logoff, configure it in `SICF` (below).
 
 ::: warning
-The URL must be same-origin. Cross-origin redirects are rejected.
+The URL must be same-origin. Any other URL is rejected with an error box, and the user stays logged on.
 :::
 
 ### SICF Configuration
@@ -68,10 +69,10 @@ The endpoint `/sap/public/bc/icf/logoff` is part of the SAP system, not abap2UI5
 | Redirect to a custom company page | Redirect to URL = your page |
 | Force a fresh login prompt | combine with disabling SSO for that path |
 
-This is a Basis task. If "I logged out and came right back into the launchpad" is the symptom, this setting is almost always the cause.
+This is a Basis task. The symptom "I logged out and came right back into the launchpad" is almost always caused by this setting.
 
 ### Run Inside the Fiori Launchpad
-If the goal is the cleanest user experience — going through `Container.logout()` and the FLP's own logoff flow — launch the app as an FLP tile, not from a BSP or handler URL. There is no shell to log out from on a non-FLP URL.
+To go through `Container.logout()` and the FLP's own logoff flow, launch the app as an FLP tile, not from a BSP or handler URL: a non-FLP URL has no shell to log out from.
 
 ## Single Sign-On
 On any system with SSO (SAML, Kerberos, X.509, OIDC, …), the logout event ends the SAP sessions in the browser, but the Identity Provider session stays untouched. The next request to a protected SAP URL silently re-authenticates, and the user perceives "the logout didn't work."

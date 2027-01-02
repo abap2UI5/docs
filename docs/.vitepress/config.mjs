@@ -707,12 +707,12 @@ export default defineConfig({
             collapsed: true,
             items: [
               { text: "Tooling", link: "/advanced/tooling" },
-              { text: "npm Packages", link: "/advanced/npm_packages" },
-              { text: "abap2UI5 linter", link: "/advanced/linter" },
-              { text: "MCP Server", link: "/advanced/mcp_server" },
-              { text: "VS Code Extension", link: "/advanced/vscode" },
               { text: "AI Setup: The Recommended Path", link: "/advanced/ai_path" },
               { text: "Agent Setup", link: "/advanced/agent_setup" },
+              { text: "MCP Server", link: "/advanced/mcp_server" },
+              { text: "VS Code Extension", link: "/advanced/vscode" },
+              { text: "abap2UI5 linter", link: "/advanced/linter" },
+              { text: "npm Packages", link: "/advanced/npm_packages" },
             ],
           },
           {

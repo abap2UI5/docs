@@ -8,15 +8,14 @@ description: How an abap2UI5 view is defined - a standard UI5 XML view sent from
 ---
 # Building a View
 
-abap2UI5 uses [SAP UI5](https://sapui5.hana.ondemand.com) on the frontend
-without modification. Whatever your ABAP code sends to the browser is a
-**standard UI5 XML view** — the same XML you would write in any UI5 freestyle
-project.
+abap2UI5 uses [SAP UI5](https://ui5.sap.com/) on the frontend
+without modification. The ABAP code sends a **standard UI5 XML view**, the
+same XML as in a UI5 freestyle project.
 
-The consequence: **everything in the UI5 SDK works in abap2UI5 1:1 when you
-write the XML directly**. Any control, any property, any namespace from the
-[UI5 Demo Kit](https://sapui5.hana.ondemand.com/sdk) is available. Copy the XML,
-paste it into your ABAP class, and it renders.
+So **everything in the UI5 SDK works 1:1 when you write the XML directly**:
+any control, property or namespace from the
+[UI5 Demo Kit](https://ui5.sap.com/). XML copied from there
+renders as it is.
 
 ## Sending a View
 
@@ -27,7 +26,7 @@ paste it into your ABAP class, and it renders.
 [popups](/cookbook/popup_popover/popup) and
 [popovers](/cookbook/popup_popover/popover) have a page each.
 
-The simplest case: build an XML string and ship it to the client.
+The simplest case sends an XML string:
 
 ```abap
 CLASS zcl_sample_view_xml DEFINITION PUBLIC.
@@ -60,14 +59,13 @@ CLASS zcl_sample_view_xml IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Swap `<Text>` for any other control from the SDK; the framework doesn't care.
+`<Text>` can be any other control from the SDK.
 
 ### Page Transitions
 
-By default a new main view replaces the old one at once. `view_display( )`
-takes a `transition`, one of the names `sap.m.NavContainer` knows, and the
-old view then stays on screen until the new one is built and leaves with the
-animation:
+By default a new main view replaces the old one without an animation. Pass a
+`transition`, one of the names `sap.m.NavContainer` knows, to animate the
+change. Either way the old view stays on screen until the new one is built:
 
 ```abap
 client->view_display( val        = view->stringify( )
@@ -80,7 +78,7 @@ client->view_display( val        = view->stringify( )
 | `base_slide` | the classic full-width slide; a UI5 release before 1.74 plays `slide` |
 | `fade` | the pages cross-fade |
 | `flip` | the page turns over |
-| `show` | no animation, but the old page stays up until the new one is built |
+| `show` | no animation |
 
 Pass it where the *screen* changes, in the `check_on_navigated( )` branch, and
 not on every re-render. The way back needs nothing: after `nav_app_leave( )`
@@ -90,11 +88,9 @@ the Previous button of a wizard, says so with `transition_back = abap_true`.
 
 ## The View Builder
 
-Writing raw XML by hand quickly turns cumbersome. abap2UI5 ships
-`z2ui5_cl_ui5_view_builder`, which produces the same XML by method chaining.
-There is one call per control, so the shape of the chain is the shape of the
-view. `stringify( )` renders the tree into the XML string the framework sends
-to the frontend:
+`z2ui5_cl_ui5_view_builder` produces the same XML by method chaining: one call
+per control, so the shape of the chain is the shape of the view.
+`stringify( )` renders the tree into the XML string:
 
 ```abap
 CLASS zcl_sample_view_builder DEFINITION PUBLIC.
@@ -131,11 +127,10 @@ CLASS zcl_sample_view_builder IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Both classes produce the exact same view — press **Run** on either one and the
-same page comes up. Use whichever you prefer: raw strings are fine for a
-handful of lines, the builder scales better for real apps. Either way the
-view is built in the `check_on_navigated( )` branch and nowhere else; the
-reason is on [App Structure](/cookbook/event_navigation/life_cycle).
+Both classes produce the same screen. Raw strings are fine for a handful of
+lines, the builder scales better for real apps. Either way the view is built
+in the `check_on_navigated( )` branch and nowhere else; the reason is on
+[App Structure](/cookbook/event_navigation/life_cycle).
 
 Four verbs, and no catalog of controls behind them:
 
@@ -146,30 +141,29 @@ Four verbs, and no catalog of controls behind them:
 | `a( )` | set **one** attribute on the control the chain is pointing at |
 | `end( )` | ascend to the parent |
 
-There is exactly one rule: `a( )` applies to the control the chain is
-**pointing at**, which is the child just added by `ele( )` or `tag( )`. So an
-attribute always follows its own control, and a control receives its
-attributes *before* its first child. `ele( )` descends and is closed by an
-`end( )`. `tag( )` stays, so a run of leaves needs no `end( )`. **The trailing
-`end( )`s are optional**: `stringify( )` always renders from the root, no
-matter where the chain stopped. That is why every example on this site ends on
-its last attribute and not on a run of `end( )`s.
+One rule: `a( )` applies to the control the chain is **pointing at**, the
+child just added by `ele( )` or `tag( )`. So an attribute follows its own
+control, and a control receives its attributes *before* its first child.
+**The trailing `end( )`s are optional**:
+`stringify( )` always renders from the root, wherever the chain stopped, so
+the examples on this site end on their last attribute.
 
-The root `mvc:View` and its `xmlns` declarations are written by hand, exactly
-as in a real UI5 view — the builder does not invent them for you.
+The root `mvc:View` and its `xmlns` declarations are written by hand, as in
+any UI5 view; the builder does not add them.
 
-Because the builder knows no control names, **it can express every control,
-property and aggregation UI5 has**, including those released after this page
-was written. Whatever name and namespace you pass is written into the XML
-verbatim, in the SDK's own camelCase. An aggregation is an element like any
-other and carries its parent's namespace — `<m:content>` under a Page is
+The builder knows no control names, so **it can express every control,
+property and aggregation UI5 has**, including those of later releases. Name
+and namespace are written into the XML verbatim, in the SDK's camelCase. An
+aggregation is an element like any other and carries its parent's
+namespace — `<m:content>` under a Page is
 ``ele( n = `content` ns = `m` )``, a default-namespace `<columns>` inside an
 `sap.ui.table.Table` is ``ele( `columns` )``.
 
 ### The Three Forms of an Attribute
 
 `a( )` takes the attribute's name and exactly **one** of three value
-parameters — never two, never none:
+parameters; two or none raise `VIEW_BUILDER_ERROR`, and so does a second
+attribute of the same name on one control:
 
 | Parameter | Takes | Written into the XML as | Use it for |
 |---|---|---|---|
@@ -191,26 +185,27 @@ text with a binding, so the escaping has to be applied to a part:
     )->a( n = `title` v = |{ z2ui5_cl_ui5_view_builder=>escape_literal( mv_search ) }: \{/COUNT\} hits| )
 ```
 
-XML escaping is a separate concern and is always applied on render, through
-every one of the three.
+XML escaping is separate and always applied on render, for all three.
 
 ### Ids
 
 An `id` is an attribute like any other: ``)->a( n = `id` v = `tab` )``.
-Four things address a control by its id: a control call
-(`cs_event-control_by_id`), a popover's `by_id`, the anchor of a nested view,
-and `set_focus`.
+The backend addresses a control by its id in a control call
+(`cs_event-control_by_id`), a `binding_call`, a popover's `by_id`, the anchor
+of a nested view, and in `set_focus`, `scroll_to` and `scroll_into_view`.
 
-UI5 prefixes the id with the view's own id when the view is built, so the DOM
-and an event parameter carry `mainView--tab`. That is why
-`${$parameters>/id}` on
-[Handling Events in ABAP](/cookbook/event_navigation/backend#parameters) comes
-back with the `--` in front. The backend side never writes the prefix: the
-frontend finds the plain id inside the right view.
+In all of them write the plain id; the frontend finds it inside the right view.
 
-An aggregation is a list of child controls, such as the `items` of a table. Its
-template is the one row UI5 copies for every entry. A control cloned from such a
-template has no id the backend can spell. For such a control, use the
+In the DOM and in an event parameter (`${$parameters>/id}` on
+[Handling Events in ABAP](/cookbook/event_navigation/backend#parameters)) the
+id carries a prefix, for example `__component0---mainView--tab`. The prefix is
+not stable: `mainView` and `mainView2` alternate when the main view is
+replaced, and a nested view has a generated id. Compare only the part behind
+the last `--`.
+
+An aggregation is a list of child controls, such as the `items` of a table;
+its template is the one row UI5 copies for every entry. A control cloned from
+a template has no id the backend can spell. Use the
 `<id>/<aggregation>/<index>` form of a control call; see
 [Frontend Actions](/cookbook/event_navigation/frontend#calling-control-methods-on-the-frontend).
 
@@ -221,90 +216,113 @@ Tips for working with views:
 - The [abap2UI5 linter](/advanced/linter) rebuilds the view
   from your chain and reports unknown controls, properties, enum values and
   `@since` violations — no SAP system involved.
-- See the [samples repository](https://abap2ui5.github.io/samples-site/) for ready-made
+- See the [sample catalog](https://abap2ui5.github.io/samples-site/) for ready-made
   examples to copy and adapt.
 
 ::: warning Respect the UI5 Control Aggregation Rules
-The builder is intentionally permissive — it lets you nest **any** control
-inside **any** other control, because it never knew what either of them is.
-UI5 itself is not permissive. Every UI5 control defines specific aggregations
-(e.g. `sap.m.Page` has `content`, `headerContent`, `footer`) and each
-aggregation accepts only certain child control types (often a particular
-interface or base class).
+The builder nests **any** control inside **any** other; UI5 does not. Every
+UI5 control defines aggregations (e.g. `sap.m.Page` has `content`,
+`headerContent`, `footer`), and each aggregation accepts only certain child
+control types (often an interface or base class).
 
-Combining controls in a way that violates these rules can break the screen:
-controls are missing or misplaced, the browser console shows runtime errors,
-or a bug appears only on certain devices or themes.
+A violation can break the screen: controls are missing or misplaced, the
+browser console shows runtime errors, or a bug appears only on certain
+devices or themes.
 
-**Always check the [UI5 SDK](https://sapui5.hana.ondemand.com) for each
-control** to confirm:
+**Check the [UI5 SDK](https://ui5.sap.com/) for each control**:
 - which aggregations it exposes,
-- which child types those aggregations accept, and
-- which parent controls are valid for the control you want to use.
+- which child types those aggregations accept,
+- which parent controls are valid for it.
 
-The ABAP compiler cannot catch these mistakes — they are pure UI5 concerns.
-The [abap2UI5 linter](/advanced/linter) catches a large part
-of them before you deploy, and the rest have to be verified against the SDK.
+The ABAP compiler cannot catch these mistakes. The
+[abap2UI5 linter](/advanced/linter) catches a large part of them before you
+deploy; the rest has to be verified against the SDK.
 :::
 
 ## Where to Look for Controls
 
-Because UI5 XML is used 1:1, **the UI5 documentation is your reference** for
-anything visual:
+**The UI5 documentation is the reference** for anything visual:
 
-- [UI5 Demo Kit](https://sapui5.hana.ondemand.com/sdk) — interactive samples for every control
-- [UI5 Control API](https://sapui5.hana.ondemand.com/sdk/#/api) — properties, aggregations, events
+- [UI5 Demo Kit](https://ui5.sap.com/) — interactive samples for every control
+- [UI5 Control API](https://ui5.sap.com/#/api) — properties, aggregations, events
 
-Find a control you like in the UI5 docs, copy its XML, paste it into
-`view_display( )` — done. abap2UI5 has no separate control catalog to learn.
+Copy a control's XML from there into `view_display( )`. abap2UI5 has no
+control catalog of its own.
 
-The SDK does not warn you about one thing while you copy: the control may be
-deprecated. The XML is passed through 1:1, so a deprecated control renders
-exactly like any other until UI5 removes it. That has already happened once:
-the Belize themes were removed in 1.136. Nothing in the framework stops you,
-so leave this question to a tool. The [linter](/advanced/linter) reports a
-deprecated control, member or whole library against the release *your* system
-runs. The always-current list is
+A copied control may be deprecated. The XML is passed through 1:1, so a
+deprecated control renders like any other until UI5 removes it, as it removed
+the Belize themes in 1.136. The framework does not check this; the
+[linter](/advanced/linter) reports a deprecated control, member or whole
+library against the release *your* system runs. The current list is
 [ui5.sap.com/#/api/deprecated](https://ui5.sap.com/#/api/deprecated).
 
-The one trap worth knowing by hand is the *namespace* of a control that exists
-twice. `Avatar` written with no `ns` resolves through the view's default `xmlns`
-to `sap.m.Avatar`, which is the one to use; ``ns = `f` `` produces `<f:Avatar>`
-— `sap.f.Avatar`, deprecated since 1.73. Both `sap.m.Avatar` and the deprecation
-arrived in 1.73, so on 1.71 and 1.72 `sap.f.Avatar` is the only one there is.
-`AvatarGroup` and `AvatarGroupItem` (1.73 too) are the other way round: those
-really do live in `sap.f` and need the prefix. The same happens with whole
-libraries. Half of the controls of `sap.ui.commons` (`Button`, `Label`,
-`Dialog`, `Panel`, …) exist under the same name in `sap.m`. So XML copied from
-an old tutorial can bring a library along that has been dead since 1.38, and
-still render something.
+One trap is the *namespace* of a control that exists twice. `Avatar` with no
+`ns` resolves through the view's default `xmlns` to `sap.m.Avatar`, the one to
+use; ``ns = `f` `` produces `<f:Avatar>` — `sap.f.Avatar`, deprecated since
+1.73. Both `sap.m.Avatar` and the deprecation arrived in 1.73, so on 1.71 and
+1.72 `sap.f.Avatar` is the only one there is. `AvatarGroup` and
+`AvatarGroupItem` (1.73 too) are the other way round: they live in `sap.f` and
+need the prefix. The same happens with whole libraries: half of the controls
+of `sap.ui.commons` (`Button`, `Label`, `Dialog`, `Panel`, …) exist under the
+same name in `sap.m`, so XML copied from an old tutorial can bring along a
+library that has been dead since 1.38 and still render something.
 
 ## Choosing a Control
 
-The UI5 SDK is large. The table below covers the choices that come up in almost
-every abap2UI5 app — use it as a starting point before diving into the SDK.
+The choices that come up in almost every abap2UI5 app:
 
 | Need                              | Use                                                   | Notes                                                                              |
 | --------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Tabular data, columns, sorting    | `sap.m.Table`                                         | Responsive, supports growing/p13n. Default choice for business data.               |
 | Flat list with icons/avatars      | `sap.m.List` with `StandardListItem`                  | Lighter than `Table` when columns are not needed.                                  |
 | Hierarchical data (parent/child)  | `sap.m.Tree` or `sap.ui.table.TreeTable`              | `Tree` is responsive; `TreeTable` shows fixed columns.                             |
-| Form with labels + inputs         | `sap.ui.layout.form.SimpleForm`                       | Use this 90% of the time — auto-layouts labels and fields responsively.            |
+| Form with labels + inputs         | `sap.ui.layout.form.SimpleForm`                       | Default choice: lays out labels and fields responsively.                            |
 | Form with custom grid layout      | `sap.ui.layout.form.Form`                             | When `SimpleForm` is not flexible enough.                                          |
 | App page with title and content   | `sap.m.Page`                                          | The standard container. Wrap in `sap.m.Shell` for the SAP frame.                   |
 | Page with collapsible header      | `sap.f.DynamicPage`                                   | For object pages and analytics screens.                                            |
 | Page with action toolbar          | `sap.f.semantic.SemanticPage`                         | Adds semantic actions (edit, delete, share) in the footer.                         |
 | Vertical / horizontal stack       | `sap.m.VBox` / `sap.m.HBox`                           | Quick layout without a form.                                                       |
-| Tabs                              | `sap.m.IconTabBar`                                    | Use `IconTabFilter` for each tab.                                                  |
+| Tabs                              | `sap.m.IconTabBar`                                    | One `IconTabFilter` per tab, see [Tabs](#tabs).                                    |
 | Single-select dropdown            | `sap.m.Select` (≤ 20 items) / `sap.m.ComboBox`        | `ComboBox` allows typing and filtering.                                            |
 | Multi-select dropdown             | `sap.m.MultiComboBox`                                 | Pills appear inside the field.                                                     |
 | Date / time input                 | `sap.m.DatePicker` / `sap.m.TimePicker` / `sap.m.DateTimePicker` | Needs a formatter — see [Binding → Data-Type Mapping](/cookbook/model/binding#data-type-mapping). |
 | Status indicator                  | `sap.m.ObjectStatus`                                  | Colored text + icon for state.                                                     |
 | Modal dialog                      | `sap.m.Dialog` (inside a `core:FragmentDefinition`)           | See [Popup](/cookbook/popup_popover/popup).                                        |
+| Step-by-step entry                | `sap.m.Wizard` with `WizardStep`                      | `Z2UI5_CL_SMP_APP_202`; the backend picks the next step with `setNextStep`. |
+| Panel beside the content          | `sap.ui.layout.DynamicSideContent`                    | Shown and hidden by a bound `showSideContent`: `Z2UI5_CL_SMP_APP_541`. |
+| List and detail side by side      | `sap.f.FlexibleColumnLayout`                          | See [Nested Views](/cookbook/view/nested_views#master-detail-with-flexiblecolumnlayout). |
+| Several actions behind one button | `sap.m.MenuButton` with `Menu`                        | See [Popover](/cookbook/popup_popover/popover#a-menu-on-a-button). |
+| List of messages                  | `sap.m.MessageView`                                   | See [Message](/cookbook/translation_messages/message#more-than-one-message-at-a-time). |
+| Chart                             | `sap.viz.ui5.controls.VizFrame`                       | SAPUI5 only, not in OpenUI5: `Z2UI5_CL_SMPC_SAPUI5_012` in samples-controls. |
 
 When two controls fit, prefer the simpler one: `Table` over `TreeTable`,
-`SimpleForm` over `Form`, `Select` over `ComboBox`. Switch to the richer variant
-only when a concrete requirement justifies it.
+`SimpleForm` over `Form`, `Select` over `ComboBox`.
+
+### Tabs
+
+An `IconTabBar` holds one `IconTabFilter` per tab, and the content goes into
+the filter. Switching needs no event. Bind `selectedKey`, and the app knows
+the open tab and shows it again after the next `view_display( )`:
+
+```abap
+)->ele( `IconTabBar`
+    )->a( n = `selectedKey` v = client->_bind( mv_tab )
+    )->ele( `items`
+        )->ele( `IconTabFilter`
+            )->a( n = `key`  v = `general`
+            )->a( n = `text` v = `General`
+            )->tag( `Text`
+                )->a( n = `text` v = `General data`
+        )->end(
+        )->ele( `IconTabFilter`
+            )->a( n = `key`  v = `items`
+            )->a( n = `text` v = `Items`
+            )->tag( `Text`
+                )->a( n = `text` v = `Item data` )
+```
+
+To open a tab from ABAP, set `mv_tab` to its key. `select` is the event for
+loading a tab's data when it is opened.
 
 ## Next Steps
 This produces a static view. [Binding](/cookbook/model/binding) walks through

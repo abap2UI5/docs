@@ -4,9 +4,9 @@ description: A typo-tolerant search over an ABAP table with SAP HANA's fuzzy CON
 ---
 # Fuzzy Search
 
-SAP HANA can match strings tolerantly: it finds typos, missing letters and transposed characters. This is done with the `CONTAINS` predicate in fuzzy mode. The score is a value between `0.0` (no match) and `1.0` (exact match), and `FUZZY( )` takes the threshold below which a row is filtered out. Both `CONTAINS` and `SCORE( )` are HANA SQL, not ABAP SQL, so an ABAP program reaches them through an AMDP. Here the AMDP is a CDS table function, which a plain `SELECT` then reads like any view.
+SAP HANA's `CONTAINS` predicate in fuzzy mode matches strings tolerantly: it finds typos, missing letters and transposed characters. The score is a value between `0.0` (no match) and `1.0` (exact match), and `FUZZY( )` takes the threshold below which a row is filtered out. `CONTAINS` and `SCORE( )` are HANA SQL, not ABAP SQL, so an ABAP program reaches them through an AMDP. Here the AMDP is a CDS table function, which a plain `SELECT` reads like any view.
 
-Bound to a UI5 `SearchField` in the table toolbar, that gives an ALV-style search that forgives the user's typing.
+Bound to a UI5 `SearchField` in the table toolbar, this gives a typo-tolerant search.
 
 ## What It Needs
 
@@ -65,7 +65,7 @@ ENDCLASS.
 
 ## The App
 
-The app is an ordinary abap2UI5 class: the table function is read with ABAP SQL, the rows are bound to a `Table`, and the `SearchField` re-reads them. An empty search string would match nothing in `contains( )`, so the app reads the table directly in that case:
+The app reads the table function with ABAP SQL, binds the rows to a `Table`, and re-reads them on every search. An empty search string would match nothing in `contains( )`, so the app reads the table directly in that case:
 
 <!-- playground: no Run button — reads a CDS table function over KNA1 with a HANA fuzzy search, and the browser has neither -->
 ```abap
@@ -80,7 +80,7 @@ CLASS zcl_sample_fuzzy DEFINITION PUBLIC.
         ort01 TYPE kna1-ort01,
       END OF ty_customer.
     DATA mt_customers TYPE STANDARD TABLE OF ty_customer WITH EMPTY KEY.
-    DATA mv_search    TYPE string.
+    DATA mv_search    TYPE c LENGTH 100.   " like P_SEARCH
 
   PROTECTED SECTION.
     DATA client TYPE REF TO z2ui5_if_client.
@@ -188,7 +188,7 @@ CLASS zcl_sample_fuzzy IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Typing `Muller` matches `Müller`, `Hambrug` matches `Hamburg` — the lower the threshold, the more lenient (and the noisier) the result. The `SEARCH` handler only reloads the bound table; the view stays as it is and the rows follow the model.
+`Muller` matches `Müller`, `Hambrug` matches `Hamburg` — the lower the threshold, the more lenient (and the noisier) the result. The `SEARCH` handler only reloads the bound table; the view stays and the rows follow the model.
 
 ## Tuning the Threshold
 
@@ -200,8 +200,8 @@ Typing `Muller` matches `Müller`, `Hambrug` matches `Hamburg` — the lower the
 | `0.7`     | Lenient — short words start matching unrelated rows    |
 | `< 0.7`   | Mostly noise on real data                              |
 
-The threshold is written into the table function above; to let the app choose it, add a second parameter and pass it to `fuzzy( )`.
+The threshold is fixed in the table function above; to let the app choose it, add a second parameter and pass it to `fuzzy( )`.
 
 ::: tip
-For the full set of options — `textsearch`, `similarcalculationmode`, `spellcheck` — see the [SAP HANA fuzzy search guide](https://help.sap.com/docs/SAP_HANA_PLATFORM/691cb949c1034198800afde3e5be6570/ee08fb15621c4cb98ce8acaef8b3a48d.html).
+For the full set of options — `textsearch`, `similarcalculationmode`, `spellcheck` — see the [SAP HANA fuzzy search guide](https://help.sap.com/docs/SAP_HANA_PLATFORM/691cb949c1034198800afde3e5be6570/ce619608bb5710148a42ebb92208b5cd.html).
 :::

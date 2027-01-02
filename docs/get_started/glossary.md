@@ -4,22 +4,22 @@ description: The words this manual uses for one thing each - roundtrip, app inst
 ---
 # Glossary
 
-The manual uses one word for one thing. This page says what each word means,
-in two sentences, and links the page that explains it in full.
+The manual uses one word for one thing. This page says what each word means
+and links the page that explains it in full.
 
 ## The Words
 
 | Word | What it means |
 | --- | --- |
 | **App** | One ABAP class that implements `z2ui5_if_app`. It has one method, `main`. → [Hello World](/get_started/hello_world) |
-| **`main`** | The one method of an app. The framework calls it once for every click. → [Life Cycle](/cookbook/event_navigation/life_cycle) |
+| **`main`** | The one method of an app. The framework calls it when the app starts, for every event, and when a sub-app returns. → [App Structure](/cookbook/event_navigation/life_cycle) |
 | **`client`** | The object `main` receives. Every call an app makes to the framework goes through it: show a view, bind a field, read the event. → [Client API](/resources/api) |
-| **Roundtrip** | One click, from start to end: the browser sends a request, `main` runs once, the answer comes back. One click is one roundtrip is one HTTP request. |
-| **App instance** | The object of your app class while `main` runs. It lives for one roundtrip only. |
+| **Roundtrip** | One click, from start to end, in one HTTP request: the browser sends it, `main` runs, the answer comes back. |
+| **App instance** | The object of your app class while `main` runs. In the stateless mode it lives for one roundtrip only. |
 | **App draft** | The saved copy of the app instance. After every roundtrip the framework writes the instance to the table `z2ui5_t_01` (a timer tick that changed nothing is the one roundtrip that writes none), and reads it back before the next one, so the attributes keep their values. Often just "the draft". **It is not a RAP draft**: it holds no business data model, and it has nothing to do with `with draft` in a behavior definition. → [RAP draft handling](/cookbook/eml_cds_sql/draft_handling) is the other meaning |
 | **Stateless** | The normal mode: no ABAP session waits between two clicks, the app draft carries the state. **Stateful** is the exception, where one session stays open for one user. → [Statefulness](/cookbook/expert_more/statefulness) |
-| **View** | The screen, written as a UI5 XML view. The app builds it as a string and hands it to `client->view_display( )`. → [View Definition](/cookbook/view/definition) |
-| **View builder** | The class `z2ui5_cl_ui5_view_builder` that writes the XML for you. Four methods: `ele( )` adds a control and moves into it, `tag( )` adds a control and stays, `a( )` sets one attribute (`n` = name, `v` = value), `end( )` moves back up. |
+| **View** | The screen, written as a UI5 XML view. The app builds it as a string and hands it to `client->view_display( )`. → [Building a View](/cookbook/view/definition) |
+| **View builder** | The class `z2ui5_cl_ui5_view_builder` that writes the XML for you. Five methods: `ele( )` adds a control and moves into it, `tag( )` adds a control and stays, `a( )` sets one attribute (`n` = name, `v` = value), `end( )` moves back up, `stringify( )` returns the XML. |
 | **Model** | The data the view shows, sent to the browser as JSON. It is made of the attributes the app has bound. |
 | **Binding** | The link between a public attribute of the class and a property of a control. `_bind( )` shows the value and, for an input control, brings back what the user typed. → [Data Binding](/cookbook/model/binding) |
 | **Event** | What the user did, sent to `main`: a button press, a row click. `_event( )` attaches an event name to a control, `check_on_event( )` asks for it. → [Backend events](/cookbook/event_navigation/backend) |

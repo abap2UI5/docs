@@ -1,16 +1,14 @@
 ---
 outline: [2, 4]
-description: What one abap2UI5 roundtrip costs - draft, main( ), serialization, model delta - the figures the framework documents, and what an app does about it - view_display( ) once, small instances, paged tables, events without a roundtrip, keystroke events, stateful sessions, the draft table - and how to measure with the roundtrip monitor.
+description: What one abap2UI5 roundtrip costs, what an app does to keep it small, and how to measure it with the roundtrip monitor.
 ---
 # Performance
 
-Almost all processing of an abap2UI5 app runs in ABAP; the browser renders
-what the backend sends. So the time a user waits is mostly the time of a
-[roundtrip](/get_started/glossary), and an app decides most of what one
-costs. This page goes through the parts of a roundtrip, the figures the
-framework documents for them, and what an app does to keep each part small.
-What a roundtrip costs the system - work processes and table rows - is on
-[Sizing](/configuration/sizing).
+An abap2UI5 app runs in ABAP; the browser renders what the backend sends. The
+time a user waits is mostly the time of a [roundtrip](/get_started/glossary),
+and the app decides most of what one costs. [Measure](#measuring-it) before you
+change anything. What a roundtrip costs the system - work processes and table
+rows - is on [Sizing](/configuration/sizing).
 
 | I want to… | Section |
 | --- | --- |
@@ -32,21 +30,18 @@ reports each of them:
 | Phase | What happens | What makes it expensive | Monitor field |
 | --- | --- | --- | --- |
 | load | the request is parsed, the draft row is read and the app instance deserialized from it | a large instance: every attribute is in the draft | `ms_load` |
-| main | your `main( )` runs | your code - a `SELECT` per click, a loop over a large table | `ms_main` |
-| render | the view and the model are serialized, the new draft row is written | a large view sent again, a large bound model, a large instance | `ms_render` |
+| main | your `main( )` runs, including a hop to another app in the same roundtrip | your code - a `SELECT` per click, a loop over a large table | `ms_main` |
+| render | the view and the model are serialized, the new draft row is written and committed | a large view sent again, a large bound model, a large instance | `ms_render` |
 
 Between the phases the framework keeps the model small on the wire, in both
 directions:
 
 - **Browser to backend.** The browser sends only the paths the user changed
   (a delta), so read-only and untouched fields cost nothing on the way back.
-- **Backend to browser.** The framework takes a copy of the bound values
-  before `main( )` and compares after it. An event that changes nothing bound
-  sends no model; an event that changes a bound value sends the model of the
-  open view slots. From 1.149.0 on the copy is a copy of the values, not a
-  digest of the serialized model, so a roundtrip no longer serializes the
-  whole model before `main( )` runs, and an event without a display
-  serializes it only when it is sent.
+- **Backend to browser.** The framework takes a copy of the bound values before
+  `main( )` and compares after it. An event that changes nothing bound sends no
+  model; an event that changes a bound value sends the model of the open views,
+  popups and popovers.
 - **Compression.** The handler asks the ICF to gzip the page and the JSON
   where the browser accepts it ([Sizing](/configuration/sizing#model-size)).
 
@@ -57,11 +52,9 @@ The release notes document measured effects of this work:
 | 1.147.0 | a bound table of flat rows and a flat structure are written to JSON directly | a start roundtrip with 4000 bound rows: 1.1 s to 0.6 s |
 | 1.147.0 | the developer tools are a second bundle, loaded the first time they open | the page the browser loads first is about a fifth smaller |
 | 1.151.0 | the frontend is a cached, smaller bundle that loads while UI5 boots | the first view is on screen about 0.5 s earlier |
-| 1.151.0 | the custom controls are a bundle of their own, loaded when a view uses one | not measured |
-| 1.151.0 | a draft holds only the rows it needs and no type descriptors, and a chain is pruned on every save | not measured |
 
 The figures are the framework's own, each from one setup. Your system has
-others; the monitor below gives them.
+others: [measure them](#measuring-it).
 
 ## Call `view_display( )` Once
 
@@ -104,9 +97,9 @@ METHOD z2ui5_if_app~main.
 ENDMETHOD.
 ```
 
-There is no call that pushes the model: bound data travels by itself. An older
-app may still call one of the model-update methods. They do nothing and can be
-deleted ([Deprecations](/resources/deprecations)).
+There is no call that pushes the model: bound data travels by itself. The
+model-update methods an older app still calls were removed in 1.151.0; delete
+the calls ([Deprecations](/resources/deprecations)).
 
 A value the view shows belongs in a bound attribute, not written into the
 view. A button text built with `COND #( )` while the view is built is fixed
@@ -134,27 +127,27 @@ model sent to the browser holds only what is bound. So:
 
 ## Large Tables
 
-A table bound with `_bind( )` travels whole and is serialized into the draft
-on every roundtrip. For a few hundred rows that is fine. For thousands, two
-other tools exist:
+A table bound with `_bind( )` is serialized into the draft on every roundtrip,
+and travels whole whenever the model is sent. For a few hundred rows that is
+fine. For thousands, page in the app:
 
-- **The size limit.** A UI5 JSON model exposes 100 rows per list binding.
-  Raising it with `cs_event-set_size_limit`
-  ([More than 100 Rows](/cookbook/model/size_limit)) shows more, but every row
-  is still sent, parsed and held by the browser.
-- **Paging in the app.** Bind only the rows on screen and read the next
+- **The size limit does not help.** A UI5 JSON model exposes 100 rows per list
+  binding; only a table or list with `growing` and a `sap.ui.table.Table` are
+  not cut there. Raising the limit with `cs_event-set_size_limit`
+  ([More than 100 Rows](/cookbook/model/size_limit)) shows more rows, but every
+  row is still sent, parsed and held by the browser.
+- **Paging in the app does.** Bind only the rows on screen and read the next
   page on an event - a *More* button, or *Previous* and *Next*
   ([Paging in the App](/cookbook/model/tables#paging-in-the-app)). The app
   reads a page from the database the way an OData service does, so neither
   the model nor the draft holds more than the rows the user has seen.
 
-For a list the user has to search rather than scroll, a filtered read per
-search is still the cheapest table of all: the rows that match, and no
-others.
+For a list the user searches rather than scrolls, a filtered read per search is
+the cheapest table: the rows that match, and no others.
 
 ## Events Without a Roundtrip
 
-Not every click needs the backend. Three things run in the browser alone:
+Three things run in the browser alone:
 
 - **A frontend action in the view.** `client->follow_up_action( )` as the
   value of an event attribute runs when the user clicks, and `main( )` is not
@@ -170,9 +163,9 @@ Not every click needs the backend. Three things run in the browser alone:
 
 ## Keystroke Events
 
-`liveChange`, `liveSearch` and similar events fire on every keystroke. Each is
-a roundtrip, and while one runs the busy guard drops the next. Two flags of
-`_event( )` fix that
+`liveChange` and similar events fire on every keystroke. Each is a roundtrip,
+and while one runs the busy guard drops the next. Two flags of `_event( )` fix
+that
 ([Handling Events in ABAP](/cookbook/event_navigation/backend#the-per-wire-options-s-ctrl)):
 
 ```abap
@@ -195,7 +188,7 @@ instead of `liveChange` needs neither and costs one roundtrip per search.
 `client->set_session_stateful( )` keeps the app in one ABAP session, so what
 it does not serialize - an enqueue lock, an open RFC connection - survives
 between clicks. It is not a speed-up for ordinary apps: the price is one
-reserved dialog work process per active user for as long as the session lives
+open ABAP session with its memory per active user for as long as it lives
 ([Sizing](/configuration/sizing#stateful-sessions)). Use it when a resource is
 expensive to rebuild on every request or has to stay open, for a few internal
 apps with few users, and switch it off on every exit path. On ABAP Cloud it
@@ -203,14 +196,12 @@ does not exist ([Statefulness](/cookbook/expert_more/statefulness)).
 
 ## The Draft Table
 
-Every roundtrip of a stateless app that changed something inserts a row into
-`Z2UI5_T_01`. A chain of roundtrips keeps its two newest rows, and rows older
-than `draft_exp_time_in_hours` (4 by default) are deleted on every app start.
-How large the table gets from that is on
-[Sizing](/configuration/sizing#draft-table-growth). The size of a row is the
-size of the instance, which is why the section above matters twice. The table
-has no secondary index, on purpose: an index would cost time on every write. The
-expiry, the cleanup and what to watch are on the
+Every roundtrip of a stateless app inserts a row into `Z2UI5_T_01` (a timer
+tick that changed nothing does not), and the size of a row is the size of the
+instance
+([above](#keep-the-instance-small)). How the table grows and is pruned is on
+[Sizing](/configuration/sizing#draft-table-growth); the expiry, the cleanup and
+what to watch are on the
 [Basis Runbook](/configuration/runbook#the-draft-table-z2ui5-t-01).
 
 ## Work That Outlasts a Roundtrip
@@ -221,10 +212,10 @@ system limits how long a request may run
 large import, a month of forms - belongs in a background job: the handler
 schedules it and returns, and the app shows the result when the job is done.
 
-The dialog for scheduling one exists: `z2ui5_cl_utk_pop_job` of the
-[ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) schedules a job as the current user, at once or at
-a date and time, once or repeated. What a job is depends on the platform, so
-the popup takes both:
+`z2ui5_cl_utk_pop_job` of the
+[ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) schedules a
+job as the current user, at once or at a date and time, once or repeated. What a
+job is depends on the platform, so the popup takes both:
 
 ```abap
 client->nav_app_call( z2ui5_cl_utk_pop_job=>factory(
@@ -245,22 +236,26 @@ client->nav_app_call( z2ui5_cl_utk_pop_job=>factory(
   scheduled another way is not in that list.
 
 To look at the jobs afterwards, the
-[basis tools add-on](https://github.com/abap2UI5-addons/app-basis-tools) has a Background Jobs tool
-(`?app_start=z2ui5_cl_asc_app_job`): on Standard ABAP the jobs of a name,
-user, status and time span with their job log, as in SM37; on ABAP Cloud the
-application jobs scheduled through the popup, with their status. Both add-ons
-are installed separately with abapGit; the call above is taken from the README
-of ui-toolkit.
+[basis tools add-on](https://github.com/abap2UI5-addons/app-basis-tools) has a
+Background Jobs tool (`?app_start=z2ui5_cl_asc_app_job`): on Standard ABAP the
+jobs of a name, user, status and time span with their job log, as in SM37; on
+ABAP Cloud the application jobs scheduled through the popup, with their status.
+Both add-ons are installed separately with abapGit.
 
 ## Measuring It
 
-Measure before changing anything. The
-[roundtrip monitor](/configuration/monitoring#the-roundtrip-monitor) is the
-interface `z2ui5_if_ui5_monitor`: implement it in a class of your own and
+**In your own browser, without any setup:** press `Ctrl+F12` in the app (it does
+not open where `check_hide_error_details` is on). The
+*Roundtrips* tab of the
+[developer tools](/configuration/debugging#developer-tools) lists per roundtrip
+the total time, the time of network and backend, the render time and the size of
+the request and the response.
+
+**For all users, with the phases:** the
+[roundtrip monitor](/configuration/monitoring#the-roundtrip-monitor), from
+abap2UI5 1.147.0 on. Implement `z2ui5_if_ui5_monitor` in a class of your own and
 switch it on with `check_monitor_active` in the user exit. abap2UI5 then calls
-it once per roundtrip with the app, the event, the three phases in
-milliseconds, the sizes of the request, the response and the model, and the
-browser's own measure of the previous roundtrip. *From abap2UI5 1.147.0 on.*
+it once per roundtrip with the app, the event, the three phases and the sizes.
 
 Read the phases against the table at the top: a long `ms_load` with a long
 `ms_render` points at the instance, a long `ms_main` at your code, a large

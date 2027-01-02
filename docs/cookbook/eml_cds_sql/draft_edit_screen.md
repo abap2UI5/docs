@@ -8,28 +8,27 @@ This page continues [Draft Handling](/cookbook/eml_cds_sql/draft_handling),
 which explains what a RAP draft is and shows the four EML calls and a minimal
 app. Read that page first.
 
-The minimal app always opens a draft on startup, which isn't ideal: it locks the record the moment anyone looks at it. A production app needs a few more behaviors:
+The minimal app opens a draft on startup, so it locks the record the moment anyone looks at it. A production app needs more:
 
-- **Start read-only.** Show the active record first; only lock when the user clicks *Edit*.
-- **Two modes.** *VIEW* (read-only, no draft) and *EDIT* (draft open, inputs editable).
-- **Handle an existing draft.** What if the user (or someone else) already has a draft open for this record?
-- **Confirm before discarding.** Don't silently throw away work the user typed.
+- **Start read-only.** Show the active record first; lock only when the user clicks *Edit*.
+- **Handle an existing draft.** The user, or someone else, may already have a draft open for this record.
+- **Confirm before discarding.** Do not silently throw away what the user typed.
 
-The rest of this page builds that app step by step. It uses two modes:
+The app built here has two modes:
 
 - **VIEW mode** — read-only display of the active database record. No lock, no draft.
 - **EDIT mode** — a draft is open; inputs are editable. The RAP framework holds the lock.
 
-Toggling between the modes drives the entire draft lifecycle (acquire, resume, save, activate, discard).
+Toggling between the modes drives the draft lifecycle (acquire, resume, save, activate, discard).
 
 ## 1. App Startup — Always Begin in View Mode
-On `on_init` the app reads the **active** record and renders it read-only. No draft is touched yet, so other users can still edit the same record.
+On `on_init` the app reads the **active** record and renders it read-only. No draft is touched, so other users can still edit the record.
 ```abap
 METHOD on_init.
   mode       = `VIEW`.
   draft_open = abap_false.
   read_active( ).
-  status_text = `View mode — click Edit to make changes.`.
+  status_text = `View mode — press Switch to Edit Mode to change the data.`.
   view_display( ).
 ENDMETHOD.
 
@@ -50,7 +49,7 @@ ENDMETHOD.
 `%is_draft = if_abap_behv=>mk-off` makes the read return the **active** row, not any open draft.
 
 ## 2. Entering Edit Mode — Check for an Existing Draft
-When the user clicks **Switch to Edit Mode**, the app first finds out whether a draft already exists for this key, and who owns it. It reads the BO's draft-shadow table (here `cabnk_bank_d`) joined with `sdraft_admin`. The snippet here is simplified; the full class at the end of the page also reads the draft's timestamp.
+When the user clicks **Switch to Edit Mode**, the app first checks whether a draft exists for this key, and who owns it. It reads the BO's draft table (here `cabnk_bank_d`) joined with `sdraft_admin`. The full class at the end of the page also shows when the draft was last changed.
 ```abap
 METHOD check_existing_draft.
   SELECT SINGLE a~created_by, a~last_changed_at
@@ -64,8 +63,10 @@ METHOD check_existing_draft.
   IF sy-subrc <> 0.
     " No existing draft — create a fresh one and switch to EDIT
     draft_acquire( ).
-    draft_read( ).
-    mode = `EDIT`.
+    IF draft_open = abap_true.
+      draft_read( ).
+      mode = `EDIT`.
+    ENDIF.
     view_display( ).
     RETURN.
   ENDIF.
@@ -87,39 +88,54 @@ METHOD check_existing_draft.
 ENDMETHOD.
 ```
 Three branches:
-- **no draft** — call `draft_acquire( )` and go straight to EDIT,
+- **no draft** — call `draft_acquire( )` and, when the draft could be opened, go straight to EDIT,
 - **same user** — ask, with a confirm box, whether to resume or throw the draft away,
-- **other user** — refuse and stay in VIEW with an explanatory status text.
+- **other user** — refuse and stay in VIEW with a status text.
 
 ::: tip
-The shadow-table name (`cabnk_bank_d`) is BO-specific. To find it for your own BO, check the `draft table` keyword in its behavior definition.
+The name `cabnk_bank_d` is BO-specific. For your own BO, it follows the `draft table` keyword in the behavior definition. To find out only whether a draft exists, no table is needed: `READ ENTITIES` with `%is_draft = if_abap_behv=>mk-on` returns a row when there is one.
 :::
 
 ## 3. Acquiring a Fresh Draft
-A new draft is created by the `Edit` action. `%param-preserve_changes = abap_true` tells RAP to keep any existing draft instead of overwriting it — defensive even though we already checked.
+The `Edit` action creates a new draft. `%param-preserve_changes = abap_true` tells RAP to keep an existing draft instead of overwriting it — defensive, since step 2 already checked.
 ```abap
 METHOD draft_acquire.
-  CLEAR messages.
   MODIFY ENTITIES OF i_banktp
     ENTITY Bank
     EXECUTE Edit
-      FROM VALUE #( ( %cid                    = 'EDIT_BANK'
+      FROM VALUE #( ( %cid                    = `EDIT_BANK`
                       %key-BankCountry        = bank_country
                       %key-BankInternalID     = bank_internal_id
                       %param-preserve_changes = abap_true ) )
     FAILED   DATA(failed)
     REPORTED DATA(reported).
-  " ...collect messages from reported-bank / reported-%other...
+
   IF failed IS NOT INITIAL.
-    draft_open  = abap_false.
-    status_text = `Could not open draft — see messages below.`.
+    ROLLBACK ENTITIES.
+    client->message_box_display( text = reported
+                                 type = `error` ).
     RETURN.
   ENDIF.
-  COMMIT ENTITIES.
-  draft_open = abap_true.
+  draft_open = draft_commit( ).
 ENDMETHOD.
 ```
-After a successful `Edit`, the lock is held by the RAP framework and a row exists in the draft-shadow table. `draft_open = abap_true` switches the view's inputs from read-only to editable.
+Every step that changes something ends in `draft_commit( )`. A commit can fail like any other EML statement, so the method checks its answer and shows the messages:
+```abap
+METHOD draft_commit.
+  COMMIT ENTITIES RESPONSE OF i_banktp
+    FAILED   DATA(failed)
+    REPORTED DATA(reported).
+
+  IF failed IS INITIAL.
+    rv_success = abap_true.
+  ELSE.
+    ROLLBACK ENTITIES.
+    client->message_box_display( text = reported
+                                 type = `error` ).
+  ENDIF.
+ENDMETHOD.
+```
+After a successful `Edit`, the RAP framework holds the lock and a row exists in the draft table. `draft_open = abap_true` switches the view's inputs from read-only to editable.
 
 ## 4. Resuming an Existing Draft
 If the user picks **Resume Draft**, the `Resume` action re-takes the lock on the existing draft without overwriting its contents.
@@ -132,15 +148,19 @@ METHOD draft_resume.
                       %key-BankInternalID = bank_internal_id ) )
     FAILED   DATA(failed)
     REPORTED DATA(reported).
-  IF failed IS INITIAL.
-    COMMIT ENTITIES.
-    draft_open = abap_true.
+
+  IF failed IS NOT INITIAL.
+    ROLLBACK ENTITIES.
+    client->message_box_display( text = reported
+                                 type = `error` ).
+    RETURN.
   ENDIF.
+  draft_open = draft_commit( ).
 ENDMETHOD.
 ```
 
 ## 5. Reading the Draft into the App's Fields
-Once a draft is open, read it with `%is_draft = if_abap_behv=>mk-on` so the inputs bind to draft values rather than the active record.
+Once a draft is open, read it with `%is_draft = if_abap_behv=>mk-on` so the inputs show the draft values, not the active record.
 ```abap
 METHOD draft_read.
   IF draft_open = abap_false.
@@ -161,31 +181,33 @@ ENDMETHOD.
 ```
 
 ## 6. Saving Typed Values Back to the Draft
-The fields are bound (`client->_bind( … )`), so user input lives in ABAP variables on the next roundtrip. To persist them in the draft, push them back with `UPDATE FIELDS`.
+The fields are bound (`client->_bind( … )`), so user input is in the ABAP variables on the next roundtrip. To persist it in the draft, push it there with `UPDATE FIELDS`.
 ```abap
 METHOD save_current_to_draft.
   MODIFY ENTITIES OF i_banktp
     ENTITY Bank
     UPDATE FIELDS ( SWIFTCode LongBankName )
-    WITH VALUE #( ( %key-BankCountry      = bank_country
-                    %key-BankInternalID   = bank_internal_id
-                    %is_draft             = if_abap_behv=>mk-on
-                    SWIFTCode             = swift_code
-                    LongBankName          = long_bank_name
-                    %control-SWIFTCode    = if_abap_behv=>mk-on
-                    %control-LongBankName = if_abap_behv=>mk-on ) )
+    WITH VALUE #( ( %key-BankCountry    = bank_country
+                    %key-BankInternalID = bank_internal_id
+                    %is_draft           = if_abap_behv=>mk-on
+                    SWIFTCode           = swift_code
+                    LongBankName        = long_bank_name ) )
     FAILED   DATA(failed)
     REPORTED DATA(reported).
-  IF failed IS INITIAL.
-    COMMIT ENTITIES.
-    rv_success = abap_true.
+
+  IF failed IS NOT INITIAL.
+    ROLLBACK ENTITIES.
+    client->message_box_display( text = reported
+                                 type = `error` ).
+    RETURN.
   ENDIF.
+  rv_success = draft_commit( ).
 ENDMETHOD.
 ```
-This helper is called before **Activate** and before exiting edit mode with **Keep Draft**, so nothing the user typed is silently dropped.
+This helper is called before **Activate** and before exiting edit mode with **Keep Draft**, so nothing the user typed is dropped.
 
 ## 7. Exiting Edit Mode — Compare Draft vs Active
-Switching back to VIEW asks: did the user actually change anything? If not, just discard the draft silently. If yes, show a popup so the user explicitly chooses Keep or Discard.
+Switching back to VIEW compares the two input fields with the active record. Without a difference, the draft is discarded without a question. With one, a popup lets the user choose Keep or Discard. Compare every field the draft can change: a change in a field you leave out is discarded unasked.
 ```abap
 METHOD has_changes_vs_active.
   READ ENTITIES OF i_banktp
@@ -203,35 +225,36 @@ METHOD has_changes_vs_active.
                      OR long_bank_name <> actives[ 1 ]-LongBankName ).
 ENDMETHOD.
 ```
-`on_event_edit_toggle` uses this to decide between a silent discard and the **Keep Draft / Discard Draft** popup. Picking **Keep Draft** runs `save_current_to_draft( )` and leaves the draft on the server for later. Picking **Discard Draft** executes the `Discard` action, releasing the lock and reverting the inputs to the active record.
+**Keep Draft** runs `save_current_to_draft( )` and leaves the draft on the server for later. **Discard Draft** runs `draft_discard( )`, in the full class below: the `Discard` action, which releases the lock and reverts the inputs to the active record.
 
 ## 8. Activating — Promote the Draft to Active
-Activation is two steps: first save the currently typed values into the draft, then run the `Activate` action. On success the database row is updated and the app returns to VIEW mode.
+Activation is two steps: save the typed values into the draft, then run the `Activate` action. On success the database row is updated and the app returns to VIEW mode. When the activation fails, for example on a validation, the draft stays open with what the user typed.
 ```abap
 METHOD on_event_activate.
   IF save_current_to_draft( ) = abap_false.
-    status_text = `Could not save draft before activation — see messages below.`.
-    view_display( ).
     RETURN.
   ENDIF.
 
   MODIFY ENTITIES OF i_banktp
     ENTITY Bank
     EXECUTE Activate
-      FROM VALUE #( ( %cid                = 'ACT_BANK'
-                      %key-BankCountry    = bank_country
+      FROM VALUE #( ( %key-BankCountry    = bank_country
                       %key-BankInternalID = bank_internal_id ) )
     FAILED   DATA(failed)
     REPORTED DATA(reported).
 
-  IF failed IS INITIAL.
-    COMMIT ENTITIES.
-    mode       = `VIEW`.
-    draft_open = abap_false.
-    read_active( ).
-    client->message_toast_display( `Bank activated successfully.` ).
+  IF failed IS NOT INITIAL.
+    ROLLBACK ENTITIES.
+    client->message_box_display( text = reported
+                                 type = `error` ).
+    RETURN.
   ENDIF.
-  view_display( ).
+
+  IF draft_commit( ) = abap_true.
+    exit_edit_mode( ).
+    client->message_toast_display( `Bank activated.` ).
+    view_display( ).
+  ENDIF.
 ENDMETHOD.
 ```
 
@@ -245,20 +268,24 @@ ELSEIF client->check_on_event( `EDIT_TOGGLE` ).
 ELSEIF client->check_on_event( `ACTIVATE` ).
   on_event_activate( ).
 ELSEIF client->check_on_event( `STARTUP_ANSWERED` ).
-  IF client->get_event_arg( ) = `Resume Draft`.
-    on_event_startup_resume( ).
-  ELSE.
-    on_event_startup_discard( ).
-  ENDIF.
+  CASE client->get_event_arg( ).
+    WHEN `Resume Draft`.
+      on_event_startup_resume( ).
+    WHEN `Discard & Start New`.
+      on_event_startup_discard( ).
+  ENDCASE.
 ELSEIF client->check_on_event( `EXIT_ANSWERED` ).
-  IF client->get_event_arg( ) = `Keep Draft`.
-    on_event_exit_keep( ).
-  ELSE.
-    on_event_exit_discard( ).
-  ENDIF.
+  CASE client->get_event_arg( ).
+    WHEN `Keep Draft`.
+      on_event_exit_keep( ).
+    WHEN `Discard Draft`.
+      on_event_exit_discard( ).
+  ENDCASE.
 ENDIF.
 ```
-The view itself is a single `SimpleForm` whose `editable` and per-input `enabled` flags follow `draft_open`. The primary button label and type flip between **Switch to Edit Mode** and **Switch to View Mode** based on `mode`, and **Activate** is only enabled while a draft is open.
+Name both answers: the user can also close the box with the Escape key, and an `ELSE` branch would then throw the draft away.
+
+The view is a single `SimpleForm` whose `editable` and per-input `enabled` flags follow `draft_open`. The primary button's label and type flip between **Switch to Edit Mode** and **Switch to View Mode** based on `mode`, and **Activate** is enabled only while a draft is open.
 
 ## Full Snippet
 
@@ -275,7 +302,6 @@ CLASS zcl_sample_draft DEFINITION PUBLIC.
     DATA draft_open       TYPE abap_bool.
     DATA mode             TYPE string VALUE `VIEW`.   " VIEW or EDIT
     DATA status_text      TYPE string.
-    DATA messages         TYPE string.
   PROTECTED SECTION.
     DATA client TYPE REF TO z2ui5_if_client.
     METHODS on_init.
@@ -285,11 +311,14 @@ CLASS zcl_sample_draft DEFINITION PUBLIC.
     METHODS on_event_startup_discard.
     METHODS on_event_exit_keep.
     METHODS on_event_exit_discard.
-    METHODS on_event_leave_app.
     METHODS check_existing_draft.
     METHODS draft_acquire.
     METHODS draft_resume.
     METHODS draft_read.
+    METHODS draft_discard
+      RETURNING VALUE(rv_success) TYPE abap_bool.
+    METHODS draft_commit
+      RETURNING VALUE(rv_success) TYPE abap_bool.
     METHODS save_current_to_draft
       RETURNING VALUE(rv_success) TYPE abap_bool.
     METHODS has_changes_vs_active
@@ -311,19 +340,19 @@ CLASS zcl_sample_draft IMPLEMENTATION.
     ELSEIF client->check_on_event( `ACTIVATE` ).
       on_event_activate( ).
     ELSEIF client->check_on_event( `STARTUP_ANSWERED` ).
-      IF client->get_event_arg( ) = `Resume Draft`.
-        on_event_startup_resume( ).
-      ELSE.
-        on_event_startup_discard( ).
-      ENDIF.
+      CASE client->get_event_arg( ).
+        WHEN `Resume Draft`.
+          on_event_startup_resume( ).
+        WHEN `Discard & Start New`.
+          on_event_startup_discard( ).
+      ENDCASE.
     ELSEIF client->check_on_event( `EXIT_ANSWERED` ).
-      IF client->get_event_arg( ) = `Keep Draft`.
-        on_event_exit_keep( ).
-      ELSE.
-        on_event_exit_discard( ).
-      ENDIF.
-    ELSEIF client->check_on_event( `LEAVE_APP` ).
-      on_event_leave_app( ).
+      CASE client->get_event_arg( ).
+        WHEN `Keep Draft`.
+          on_event_exit_keep( ).
+        WHEN `Discard Draft`.
+          on_event_exit_discard( ).
+      ENDCASE.
     ENDIF.
   ENDMETHOD.
 
@@ -332,7 +361,7 @@ CLASS zcl_sample_draft IMPLEMENTATION.
     mode       = `VIEW`.
     draft_open = abap_false.
     read_active( ).
-    status_text = `View mode — click Edit to make changes.`.
+    status_text = `View mode — press Switch to Edit Mode to change the data.`.
     view_display( ).
   ENDMETHOD.
 
@@ -343,26 +372,12 @@ CLASS zcl_sample_draft IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    " EDIT → VIEW
+    " EDIT → VIEW: without a change there is nothing to ask
     IF has_changes_vs_active( ) = abap_false.
-      " No changes vs active record — just discard the draft silently
-      CLEAR messages.
-      MODIFY ENTITIES OF i_banktp
-        ENTITY Bank
-        EXECUTE Discard
-          FROM VALUE #( ( %key-BankCountry    = bank_country
-                          %key-BankInternalID = bank_internal_id ) )
-        FAILED   DATA(failed)
-        REPORTED DATA(reported).
-      COMMIT ENTITIES.
-
-      exit_edit_mode( ).
-      client->message_toast_display( `No changes — exited edit mode.` ).
-      view_display( ).
+      on_event_exit_discard( ).
       RETURN.
     ENDIF.
 
-    " Changes detected — ask whether to keep or discard
     client->message_box_display(
         type             = `confirm`
         title            = `Exit Edit Mode`
@@ -386,19 +401,13 @@ CLASS zcl_sample_draft IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    IF swift_code     = actives[ 1 ]-SWIFTCode AND
-       long_bank_name = actives[ 1 ]-LongBankName.
-      rv_changed = abap_false.
-    ELSE.
-      rv_changed = abap_true.
-    ENDIF.
+    rv_changed = xsdbool( swift_code     <> actives[ 1 ]-SWIFTCode
+                       OR long_bank_name <> actives[ 1 ]-LongBankName ).
   ENDMETHOD.
 
   METHOD on_event_exit_keep.
-    " Persist any unsaved typed values, then exit edit mode (draft stays server-side)
+    " The draft stays on the server, with what the user typed
     IF save_current_to_draft( ) = abap_false.
-      status_text = `Could not save draft on exit — see messages below.`.
-      view_display( ).
       RETURN.
     ENDIF.
     exit_edit_mode( ).
@@ -407,36 +416,10 @@ CLASS zcl_sample_draft IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD on_event_exit_discard.
-    " Discard the draft, then exit edit mode
-    CLEAR messages.
-    MODIFY ENTITIES OF i_banktp
-      ENTITY Bank
-      EXECUTE Discard
-        FROM VALUE #( ( %key-BankCountry    = bank_country
-                        %key-BankInternalID = bank_internal_id ) )
-      FAILED   DATA(failed)
-      REPORTED DATA(reported).
-
-    LOOP AT reported-bank ASSIGNING FIELD-SYMBOL(<bank>).
-      IF <bank>-%msg IS BOUND.
-        messages = |{ messages }• { <bank>-%msg->if_message~get_text( ) }\n|.
-      ENDIF.
-    ENDLOOP.
-    LOOP AT reported-%other ASSIGNING FIELD-SYMBOL(<other>).
-      IF <other> IS BOUND.
-        messages = |{ messages }• { <other>->if_message~get_text( ) }\n|.
-      ENDIF.
-    ENDLOOP.
-
-    IF failed IS NOT INITIAL.
-      status_text = `Discard failed — see messages below.`.
-      view_display( ).
+    IF draft_discard( ) = abap_false.
       RETURN.
     ENDIF.
-    COMMIT ENTITIES.
-
     exit_edit_mode( ).
-    status_text = `Draft discarded — original values restored. View mode.`.
     client->message_toast_display( `Draft discarded.` ).
     view_display( ).
   ENDMETHOD.
@@ -445,7 +428,7 @@ CLASS zcl_sample_draft IMPLEMENTATION.
     mode       = `VIEW`.
     draft_open = abap_false.
     read_active( ).
-    status_text = `View mode — click Edit to make changes.`.
+    status_text = `View mode — press Switch to Edit Mode to change the data.`.
   ENDMETHOD.
 
   METHOD read_active.
@@ -474,8 +457,10 @@ CLASS zcl_sample_draft IMPLEMENTATION.
     IF sy-subrc <> 0.
       " No existing draft — create a fresh one and switch to EDIT
       draft_acquire( ).
-      draft_read( ).
-      mode = `EDIT`.
+      IF draft_open = abap_true.
+        draft_read( ).
+        mode = `EDIT`.
+      ENDIF.
       view_display( ).
       RETURN.
     ENDIF.
@@ -496,8 +481,6 @@ CLASS zcl_sample_draft IMPLEMENTATION.
           onclose          = `STARTUP_ANSWERED` ).
     ELSE.
       " Different user holds the draft — stay in VIEW mode
-      mode        = `VIEW`.
-      draft_open  = abap_false.
       status_text = |Draft locked by user { lv_owner } since { lv_time_text }. | &
                     |Cannot enter edit mode.|.
       view_display( ).
@@ -506,64 +489,50 @@ CLASS zcl_sample_draft IMPLEMENTATION.
 
   METHOD on_event_startup_resume.
     draft_resume( ).
-    draft_read( ).
-    mode = `EDIT`.
-    client->message_toast_display( `Edit mode — resumed existing draft.` ).
+    IF draft_open = abap_true.
+      draft_read( ).
+      mode = `EDIT`.
+      client->message_toast_display( `Edit mode — resumed existing draft.` ).
+    ENDIF.
     view_display( ).
   ENDMETHOD.
 
   METHOD on_event_startup_discard.
-    MODIFY ENTITIES OF i_banktp
-      ENTITY Bank
-      EXECUTE Discard
-        FROM VALUE #( ( %key-BankCountry    = bank_country
-                        %key-BankInternalID = bank_internal_id ) )
-      FAILED   DATA(failed)
-      REPORTED DATA(reported).
-    COMMIT ENTITIES.
-
-    client->message_toast_display( `Old draft discarded — starting fresh.` ).
+    IF draft_discard( ) = abap_false.
+      RETURN.
+    ENDIF.
     draft_acquire( ).
-    draft_read( ).
-    mode = `EDIT`.
+    IF draft_open = abap_true.
+      draft_read( ).
+      mode = `EDIT`.
+    ENDIF.
     view_display( ).
   ENDMETHOD.
 
   METHOD draft_acquire.
-    CLEAR messages.
     MODIFY ENTITIES OF i_banktp
       ENTITY Bank
       EXECUTE Edit
-        FROM VALUE #( ( %cid                    = 'EDIT_BANK'
+        FROM VALUE #( ( %cid                    = `EDIT_BANK`
                         %key-BankCountry        = bank_country
                         %key-BankInternalID     = bank_internal_id
                         %param-preserve_changes = abap_true ) )
       FAILED   DATA(failed)
       REPORTED DATA(reported).
 
-    LOOP AT reported-bank ASSIGNING FIELD-SYMBOL(<bank>).
-      IF <bank>-%msg IS BOUND.
-        messages = |{ messages }• { <bank>-%msg->if_message~get_text( ) }\n|.
-      ENDIF.
-    ENDLOOP.
-    LOOP AT reported-%other ASSIGNING FIELD-SYMBOL(<other>).
-      IF <other> IS BOUND.
-        messages = |{ messages }• { <other>->if_message~get_text( ) }\n|.
-      ENDIF.
-    ENDLOOP.
-
     IF failed IS NOT INITIAL.
-      draft_open  = abap_false.
-      status_text = `Could not open draft — see messages below.`.
+      ROLLBACK ENTITIES.
+      client->message_box_display( text = reported
+                                   type = `error` ).
       RETURN.
     ENDIF.
-    COMMIT ENTITIES.
-    draft_open  = abap_true.
-    status_text = `Edit mode — new draft open. Save or Activate to commit.`.
+    draft_open = draft_commit( ).
+    IF draft_open = abap_true.
+      status_text = `Edit mode — new draft open. Press Activate to save.`.
+    ENDIF.
   ENDMETHOD.
 
   METHOD draft_resume.
-    CLEAR messages.
     MODIFY ENTITIES OF i_banktp
       ENTITY Bank
       EXECUTE Resume
@@ -572,25 +541,16 @@ CLASS zcl_sample_draft IMPLEMENTATION.
       FAILED   DATA(failed)
       REPORTED DATA(reported).
 
-    LOOP AT reported-bank ASSIGNING FIELD-SYMBOL(<bank>).
-      IF <bank>-%msg IS BOUND.
-        messages = |{ messages }• { <bank>-%msg->if_message~get_text( ) }\n|.
-      ENDIF.
-    ENDLOOP.
-    LOOP AT reported-%other ASSIGNING FIELD-SYMBOL(<other>).
-      IF <other> IS BOUND.
-        messages = |{ messages }• { <other>->if_message~get_text( ) }\n|.
-      ENDIF.
-    ENDLOOP.
-
     IF failed IS NOT INITIAL.
-      draft_open  = abap_false.
-      status_text = `Could not resume draft — see messages below.`.
+      ROLLBACK ENTITIES.
+      client->message_box_display( text = reported
+                                   type = `error` ).
       RETURN.
     ENDIF.
-    COMMIT ENTITIES.
-    draft_open  = abap_true.
-    status_text = `Edit mode — resumed existing draft.`.
+    draft_open = draft_commit( ).
+    IF draft_open = abap_true.
+      status_text = `Edit mode — existing draft resumed. Press Activate to save.`.
+    ENDIF.
   ENDMETHOD.
 
   METHOD draft_read.
@@ -610,86 +570,84 @@ CLASS zcl_sample_draft IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
-  METHOD save_current_to_draft.
-    CLEAR messages.
+  METHOD draft_discard.
     MODIFY ENTITIES OF i_banktp
       ENTITY Bank
-      UPDATE FIELDS ( SWIFTCode LongBankName )
-      WITH VALUE #( ( %key-BankCountry      = bank_country
-                      %key-BankInternalID   = bank_internal_id
-                      %is_draft             = if_abap_behv=>mk-on
-                      SWIFTCode             = swift_code
-                      LongBankName          = long_bank_name
-                      %control-SWIFTCode    = if_abap_behv=>mk-on
-                      %control-LongBankName = if_abap_behv=>mk-on ) )
+      EXECUTE Discard
+        FROM VALUE #( ( %key-BankCountry    = bank_country
+                        %key-BankInternalID = bank_internal_id ) )
       FAILED   DATA(failed)
       REPORTED DATA(reported).
 
-    LOOP AT reported-bank ASSIGNING FIELD-SYMBOL(<bank>).
-      IF <bank>-%msg IS BOUND.
-        messages = |{ messages }• { <bank>-%msg->if_message~get_text( ) }\n|.
-      ENDIF.
-    ENDLOOP.
-    LOOP AT reported-%other ASSIGNING FIELD-SYMBOL(<other>).
-      IF <other> IS BOUND.
-        messages = |{ messages }• { <other>->if_message~get_text( ) }\n|.
-      ENDIF.
-    ENDLOOP.
-
     IF failed IS NOT INITIAL.
-      rv_success = abap_false.
+      ROLLBACK ENTITIES.
+      client->message_box_display( text = reported
+                                   type = `error` ).
       RETURN.
     ENDIF.
-    COMMIT ENTITIES.
-    rv_success = abap_true.
+    rv_success = draft_commit( ).
+  ENDMETHOD.
+
+  METHOD draft_commit.
+    COMMIT ENTITIES RESPONSE OF i_banktp
+      FAILED   DATA(failed)
+      REPORTED DATA(reported).
+
+    IF failed IS INITIAL.
+      rv_success = abap_true.
+    ELSE.
+      ROLLBACK ENTITIES.
+      client->message_box_display( text = reported
+                                   type = `error` ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD save_current_to_draft.
+    MODIFY ENTITIES OF i_banktp
+      ENTITY Bank
+      UPDATE FIELDS ( SWIFTCode LongBankName )
+      WITH VALUE #( ( %key-BankCountry    = bank_country
+                      %key-BankInternalID = bank_internal_id
+                      %is_draft           = if_abap_behv=>mk-on
+                      SWIFTCode           = swift_code
+                      LongBankName        = long_bank_name ) )
+      FAILED   DATA(failed)
+      REPORTED DATA(reported).
+
+    IF failed IS NOT INITIAL.
+      ROLLBACK ENTITIES.
+      client->message_box_display( text = reported
+                                   type = `error` ).
+      RETURN.
+    ENDIF.
+    rv_success = draft_commit( ).
   ENDMETHOD.
 
   METHOD on_event_activate.
-    " First persist any unsaved typed values to the draft
     IF save_current_to_draft( ) = abap_false.
-      status_text = `Could not save draft before activation — see messages below.`.
-      view_display( ).
       RETURN.
     ENDIF.
 
     MODIFY ENTITIES OF i_banktp
       ENTITY Bank
       EXECUTE Activate
-        FROM VALUE #( ( %cid                = 'ACT_BANK'
-                        %key-BankCountry    = bank_country
+        FROM VALUE #( ( %key-BankCountry    = bank_country
                         %key-BankInternalID = bank_internal_id ) )
       FAILED   DATA(failed)
       REPORTED DATA(reported).
 
-    LOOP AT reported-bank ASSIGNING FIELD-SYMBOL(<bank>).
-      IF <bank>-%msg IS BOUND.
-        messages = |{ messages }• { <bank>-%msg->if_message~get_text( ) }\n|.
-      ENDIF.
-    ENDLOOP.
-    LOOP AT reported-%other ASSIGNING FIELD-SYMBOL(<other>).
-      IF <other> IS BOUND.
-        messages = |{ messages }• { <other>->if_message~get_text( ) }\n|.
-      ENDIF.
-    ENDLOOP.
-
     IF failed IS NOT INITIAL.
-      status_text = `Activation failed — see messages below.`.
-      view_display( ).
+      ROLLBACK ENTITIES.
+      client->message_box_display( text = reported
+                                   type = `error` ).
       RETURN.
     ENDIF.
-    COMMIT ENTITIES.
 
-    " Switch back to VIEW mode and show success
-    mode        = `VIEW`.
-    draft_open  = abap_false.
-    read_active( ).
-    status_text = `Bank activated successfully — your changes are now in the database. View mode.`.
-    client->message_toast_display( `Bank activated successfully.` ).
-    view_display( ).
-  ENDMETHOD.
-
-  METHOD on_event_leave_app.
-    client->nav_app_leave( ).
+    IF draft_commit( ) = abap_true.
+      exit_edit_mode( ).
+      client->message_toast_display( `Bank activated.` ).
+      view_display( ).
+    ENDIF.
   ENDMETHOD.
 
   METHOD view_display.
@@ -712,7 +670,7 @@ CLASS zcl_sample_draft IMPLEMENTATION.
             )->ele( `Shell`
                 )->ele( `Page`
                     )->a( n = `title`          v = `Edit Bank — Standard BO Draft via EML`
-                    )->a( n = `navButtonPress` v = client->_event( `LEAVE_APP` )
+                    )->a( n = `navButtonPress` v = client->_event_nav_app_leave( )
                     )->a( n = `showNavButton`  b = client->check_app_prev_stack( )
 
                     )->ele( n = `SimpleForm` ns = `form`
@@ -723,12 +681,12 @@ CLASS zcl_sample_draft IMPLEMENTATION.
                             )->tag( `Label`
                                 )->a( n = `text` v = `Bank Country`
                             )->tag( `Input`
-                                )->a( n = `value`   v = CONV #( bank_country )
+                                )->a( n = `value`   t = CONV #( bank_country )
                                 )->a( n = `enabled` b = abap_false
                             )->tag( `Label`
                                 )->a( n = `text` v = `Bank Key`
                             )->tag( `Input`
-                                )->a( n = `value`   v = CONV #( bank_internal_id )
+                                )->a( n = `value`   t = CONV #( bank_internal_id )
                                 )->a( n = `enabled` b = abap_false
                             )->tag( `Label`
                                 )->a( n = `text` v = `Bank Name`
@@ -743,14 +701,8 @@ CLASS zcl_sample_draft IMPLEMENTATION.
                             )->tag( `Label`
                                 )->a( n = `text` v = `Status`
                             )->tag( `Input`
-                                )->a( n = `value`   v = status_text
+                                )->a( n = `value`   t = status_text
                                 )->a( n = `enabled` b = abap_false
-                            )->tag( `Label`
-                                )->a( n = `text` v = `Messages`
-                            )->tag( `TextArea`
-                                )->a( n = `value`    v = messages
-                                )->a( n = `rows`     v = `6`
-                                )->a( n = `editable` b = abap_false
                             )->tag( `Button`
                                 )->a( n = `text`  v = lv_edit_button_text
                                 )->a( n = `type`  v = lv_edit_button_type

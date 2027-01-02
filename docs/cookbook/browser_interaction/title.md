@@ -9,14 +9,14 @@ description: Set the title of the browser tab and of the Fiori Launchpad shell w
 
 Set the text the browser shows in the tab and window title bar, and the launchpad shell in its own.
 
-The running app is the only place this is decided. The page abap2UI5 generates
-always carries `<title>abap2UI5</title>` — that is what the tab says while UI5
-boots, before any app can speak — and from the first roundtrip on it says
-whatever the app last set.
+The page abap2UI5 generates always carries `<title>abap2UI5</title>`, which
+the tab shows until an app sets another. A title stays until the next
+`set_title`, also across a navigation to another app, so set it in the
+`check_on_navigated( )` branch of every app that has one.
 
 ## Standalone
 
-To change the title after the app is running — for example, to reflect the current record — call the `set_title` frontend action from the backend:
+Call the `set_title` frontend action from the backend, for example to show the current record:
 
 ```abap
 CLASS zcl_sample_title DEFINITION PUBLIC.
@@ -55,9 +55,9 @@ ENDCLASS.
 
 ## Launchpad
 
-Inside an SAP Fiori Launchpad shell `set_title` titles the shell as well: it sets `document.title` and forwards the same text to the shell's `ShellUIService`. One call titles the app in both environments, so an app that runs standalone and in the launchpad needs nothing else.
+Inside an SAP Fiori Launchpad shell `set_title` titles the shell as well: it sets `document.title` and forwards the same text to the shell's `ShellUIService`. An app that runs standalone and in the launchpad needs this one call only.
 
-`set_title_launchpad` is the variant that writes the shell title only and leaves the tab alone:
+`set_title_launchpad` writes the shell title only and leaves the tab alone:
 
 ```abap
 client->follow_up_action(
@@ -65,19 +65,23 @@ client->follow_up_action(
     t_arg = VALUE #( ( `Invoice 4711` ) ) ).
 ```
 
-Outside the launchpad it does nothing — silently, there is no shell to tell.
+Outside the launchpad it does nothing, silently.
 
 ## Favicon
 
 The icon in the browser tab is set the same way, with `set_favicon` and the URL of the image as the first argument — an ICF path on the system, or a `data:` URL:
 
 ```abap
+DATA(lv_icon) = `data:image/svg+xml,` &&
+                `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>` &&
+                `<circle cx='8' cy='8' r='7' fill='%23f60'/></svg>`.
+
 client->follow_up_action(
     val   = client->cs_event-set_favicon
-    t_arg = VALUE #( ( `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23f60'/></svg>` ) ) ).
+    t_arg = VALUE #( ( lv_icon ) ) ).
 ```
 
-The frontend reuses the `<link rel="icon">` the page already has rather than appending a second one, so an app that switches its icon leaves nothing behind. A URL with a scheme other than `http`, `https`, `data` or `blob` is refused and logged.
+The frontend reuses the `<link rel="icon">` the page already has and appends no second one. A URL with a scheme other than `http`, `https`, `data` or `blob` is refused and logged. An image on another host passes that check, and the browser then blocks it unless the host is in `img-src` of the [Content Security Policy](/configuration/security#default-csp).
 
 ## Embedded
 

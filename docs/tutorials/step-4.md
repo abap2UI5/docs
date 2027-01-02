@@ -6,9 +6,8 @@ samples:
 ---
 # Step 4: Data Binding
 
-So far the app only talks. Now the user answers: an input field replaces the
-text, and whatever is typed into it arrives in your class — without a single
-line of transfer code:
+An input field replaces the text, and whatever is typed into it arrives in
+your class without transfer code:
 
 ```abap
 CLASS zcl_app_walkthrough DEFINITION PUBLIC.
@@ -66,17 +65,20 @@ typed.
   every roundtrip the framework saves the whole app instance on the server and
   restores it before the next one. That saved copy is the
   [app draft](/get_started/glossary), and it is why your class keeps its state
-  without any session handling. Attributes you `_bind( )` must be in the
+  without session handling. Attributes you `_bind( )` must be in the
   `PUBLIC SECTION` — the framework reaches them dynamically, and a private or
   protected one fails the roundtrip with `BINDING_ERROR`. (Everything else may
   stay protected; it is serialized either way. Full rules on the
   [Binding](/cookbook/model/binding) page.)
 - **`client->_bind( recipient )`** connects the attribute to the `value`
-  property of the input. When the button fires, the browser sends the current
-  screen state along with the event — by the time your `ELSEIF` branch runs,
+  property of the input. When the button fires, the browser sends what the
+  user edited along with the event — by the time your `ELSEIF` branch runs,
   `recipient` already holds what the user typed.
-- **Type it, press the button** — the toast greets whatever name is in the
-  field. Both directions, and you wrote no transfer code.
+- **The start value** is an ordinary assignment in the `check_on_navigated( )`
+  branch: the binding works in both directions, so the field opens with
+  `World` in it. That branch runs again when the user navigates back to the
+  app, and would reset the name; a default to set only once belongs under
+  `check_on_init( )` (see [Step 3](/tutorials/step-3#the-lifecycle)).
 
 Next, the same binding moves a whole internal table into a list.
 

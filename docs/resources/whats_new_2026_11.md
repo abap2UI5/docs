@@ -66,8 +66,8 @@ first three items.
   the browser's requests arrive as the app's event with
   `z2ui5_if_client=>ty_s_window_request` in `get( )-r_event_data`
   (`cs_window_reason` MORE / SORT / FILTER). `t_sort`, `t_filter` and
-  `window_get_row( )` are removed. The release after 1.152.0 removes
-  windowed tables altogether - see [Deprecations](/resources/deprecations).
+  `window_get_row( )` are removed. 1.153.0 removes windowed
+  tables altogether - see [Deprecations](/resources/deprecations).
 - [ ] **Offline queue removed.** The experimental offline queue of 1.149.0
   and 1.150.0 is gone; delete the call. An event that cannot reach the backend
   ends in the error dialog with *Retry*.
@@ -191,7 +191,7 @@ first three items.
 
 ### popups
 
-[abap2UI5-addons/popups](https://github.com/abap2UI5-addons/popups)
+[abap2UI5-addons/popups](https://github.com/abap2UI5-addons/legacy-popups)
 
 - Every popup implements `z2ui5_if_popup_result`: read the result the same
   way for each popup with `check_confirmed( )`, `value( )` and
@@ -211,7 +211,7 @@ first three items.
 
 ### layout-management
 
-[abap2UI5-addons/layout-management](https://github.com/abap2UI5-addons/layout-management)
+[abap2UI5-addons/layout-management](https://github.com/abap2UI5-addons/legacy-layout-management)
 
 - **Breaking:** `xml_build_table( )` and `xml_build_simple_form( )` of
   `z2ui5_cl_layo_xml_builder` take and write into a node of
@@ -230,7 +230,7 @@ first three items.
 
 ### table-maintenance
 
-[abap2UI5-addons/table-maintenance](https://github.com/abap2UI5-addons/table-maintenance)
+[abap2UI5-addons/table-maintenance](https://github.com/abap2UI5-addons/legacy-table-maintenance)
 
 - A factory, `z2ui5_cl_tm_001=>factory( )`, with a read-only mode and a key
   of its own for the saved column layouts.
