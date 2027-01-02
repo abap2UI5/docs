@@ -10,8 +10,9 @@ Render an existing Adobe Form - an invoice, a delivery note - into a PDF, and
 let the user download it, mail it or print it from the browser. The form itself
 does not change.
 
-You need Standard ABAP and Adobe Document Services (ADS), see
-[What the System Needs](#what-the-system-needs). The worked example is
+You need Standard ABAP, for the sample 7.50 or later, and Adobe Document
+Services (ADS), see [What the System Needs](#what-the-system-needs). The worked
+example is
 `Z2UI5_CL_SMPS_APP_024` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
 `14`). It renders the forms whose names the user types in, as long as their
@@ -94,6 +95,11 @@ ENDIF.
 `output-pdf` is the file. Do not leave the method on an error here: the job is
 still open.
 
+A function module that fails can leave the reason in `sy-msgid` and `sy-msgno`.
+Add its text to `error`. One that fails without a message leaves the fields as
+they were, so they may still hold the message of the form before. The sample
+resets them before each call, in its method `message_reset( )`.
+
 The sample does not know the form in advance, so it passes a `PARAMETER-TABLE`
 with only those two parameters. A form that requires more raises
 `cx_sy_dyn_call_error`; the sample shows its text in the result list.
@@ -125,11 +131,14 @@ Several files go into one ZIP, as one download:
 ```abap
 DATA(zip) = NEW cl_abap_zip( ).
 LOOP AT t_pdf INTO DATA(s_pdf).
-  zip->add( name    = |{ to_lower( s_pdf-form ) }.pdf|
+  zip->add( name    = |{ to_lower( replace( val = s_pdf-form sub = `/` with = `_` occ = 0 ) ) }.pdf|
             content = s_pdf-pdf ).
 ENDLOOP.
 DATA(zip_file) = zip->save( ).
 ```
+
+The `replace( )` is for forms in a namespace: in a ZIP file the slashes of
+`/ABC/INVOICE` are folders.
 
 `zip_file` goes to the browser with the same action, as
 `data:application/zip;base64,…` and with a name ending in `.zip`.

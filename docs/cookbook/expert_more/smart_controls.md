@@ -74,6 +74,11 @@ A page variant is one `SmartVariantManagement` that stores the variants of the w
         )->a( n = `persistencyKey`         v = `SmartTablePKey` ).
 ```
 
+Two requirements fail without a message:
+
+- **`persistencyKey`.** A SmartTable without it ignores `useVariantManagement` and shows no variant management, also when it stands alone.
+- **The layered repository.** Variants are stored through `sap.ui.fl`, which calls `/sap/bc/lrep` unless the UI5 bootstrap names another storage. When this `SICF` node is not active, no variant can be saved.
+
 Without an annotated `UI.LineItem` the SmartTable starts with no columns: name the columns to show in `initiallyVisibleFields`.
 
 ### The `SMART_VARIANT_INIT` Handshake

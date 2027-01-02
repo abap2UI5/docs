@@ -28,7 +28,8 @@ here if you come from classic reports.
 
 ### With a RAP Business Object
 
-These six need RAP. The *Needs* column names the release each one starts from.
+These six need RAP. The *Needs* column names the release each technique starts
+from. The sample of a guide can need a newer one, which the guide names.
 
 | Guide | The job | Needs |
 |---|---|---|
@@ -37,7 +38,7 @@ These six need RAP. The *Needs* column names the release each one starts from.
 | [Approval Worklist](/tutorials/everyday/approval_worklist) | Show what waits for a decision, accept or reject several items at once through the business object's actions | a RAP business object with actions (1909 and later) |
 | [Concurrent Editing](/tutorials/everyday/concurrent_editing) | Let two users edit the same instance without a lock while typing, and refuse a save over a change the user has not seen | a RAP business object with an ETag field (1909 and later) |
 | [File Attachments](/tutorials/everyday/file_attachments) | Store files in a business object, list them without their content, download and delete by key | a deep action parameter (ABAP Platform 2025 or ABAP Cloud) |
-| [React to Changes](/tutorials/everyday/react_to_changes) | Log, notify or follow up whenever a business object changes, whoever changed it | RAP business events (ABAP Platform 2021 or ABAP Cloud) |
+| [React to Changes](/tutorials/everyday/react_to_changes) | Log, notify or follow up whenever a business object changes, whoever changed it | RAP business events (on-premise 2023 and later, or ABAP Cloud) |
 
 ## Getting the Sample
 
@@ -53,7 +54,8 @@ the package number (`03-rap`, `05-business-events`, …).
 3. For a sample on travels (branches `03-rap` and `13-excel-email`), create
    the demo data: start the overview app `?app_start=z2ui5_cl_smps_app_000` and
    press *Regenerate Demo Data*. Until then the travel list is empty. The
-   button deletes every travel first, yours included.
+   button first deletes every travel, every draft and every request that is not
+   approved, yours included.
 4. Start the sample class with `?app_start=<class>`, as on the
    [Hello World](/get_started/hello_world#starting-an-app-by-url) page.
 

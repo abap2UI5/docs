@@ -33,6 +33,8 @@ METHOD if_apc_wsp_extension~on_start.
 ENDMETHOD.
 ```
 
+   Redefine `if_apc_wsp_extension~on_message` as well. It receives what a client sends; for a feed that only goes from the server to the browser, leave it empty. If you do read the message, catch `cx_apc_error` around `get_text( )`: a binary frame has no text, and any client can send one.
+
 3. In `SAPC`, create an application (here also `Z2UI5_SAMPLE`) with that handler class.
 4. In `SICF`, activate the node of the application, `/sap/bc/apc/sap/<application>`.
 

@@ -96,14 +96,14 @@ SELECT FROM z2ui5_r_smps_fil
 
 The row's button sends the key with the event,
 `` client->_event( val = `DOWNLOAD` arg = `${FILE_UUID}` ) ``. The handler
-reads that one file with its content and hands it back the way it came:
+reads that one file with its content and hands it back as a data URL:
 
 ```abap
 DATA(file_uuid) = CONV z2ui5_t_smps_fil-file_uuid( client->get_event_arg( ) ).
 
 READ ENTITIES OF z2ui5_r_smps_fil
   ENTITY file
-    FIELDS ( filename mimetype content )
+    FIELDS ( filename content )
     WITH VALUE #( ( fileuuid = file_uuid ) )
   RESULT DATA(t_result).
 
@@ -115,14 +115,17 @@ ENDIF.
 DATA(s_file) = t_result[ 1 ].
 client->follow_up_action(
     val   = client->cs_event-download_b64_file
-    t_arg = VALUE #( ( |data:{ s_file-mimetype };base64,{ cl_web_http_utility=>encode_x_base64( s_file-content ) }| )
+    t_arg = VALUE #( ( |data:application/octet-stream;base64,{ cl_web_http_utility=>encode_x_base64( s_file-content ) }| )
                      ( |{ s_file-filename }| ) ) ).
 ```
 
-The frontend refuses to download an active type: HTML, SVG, and XML sent as
-`text/xml`. Nothing happens on the screen, and the refusal is only logged. So
-refuse HTML and SVG files at the upload, and send an XML file as
-`application/octet-stream` - see
+The type in the data URL is `application/octet-stream`, not the stored one. The
+frontend refuses an active type such as `text/xml`, and the file name already
+decides what the saved file is.
+
+A file whose name ends in `.html`, `.svg` or another active extension is refused
+all the same. Nothing happens on the screen, and the refusal is only logged, so
+refuse such files at the upload - see
 [Upload, Download](/cookbook/device_capabilities/upload_download#download).
 
 ## Step 5: Delete

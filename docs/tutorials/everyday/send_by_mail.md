@@ -39,7 +39,9 @@ IF client->check_on_init( ).
 
 Do not let the user choose the sender. Most mail setups accept only addresses of
 their own domain, or one fixed sender per system. Fill it from a customizing
-table or a constant, and show it read only. The sample leaves it editable.
+table or a constant, and show it read only. Check the recipient too, for example
+against the domains you send to: otherwise every user of the app can write to
+anybody from your system. The sample leaves both editable, to stay short.
 
 Set `type` to `Email` on the address inputs, so a phone shows the keyboard with
 the `@`.
