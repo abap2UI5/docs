@@ -13,36 +13,43 @@ manage the browser history.
 
 ## Read URL Parameters
 
-`client->get_start_param( )` answers one start parameter by name, whichever
-way the app was started:
+`client->get_start_param( )` returns one start parameter by name, however the
+app was started:
 ```abap
 DATA(lv_order) = client->get_start_param( `SalesOrder` ).
 ```
 
-It asks three sources in order and the first that has the parameter with a
-value answers: the query string of the page (`?SalesOrder=4711`), the startup
-parameters a launchpad target mapping hands over, and the query of the
-launchpad intent in the hash (`#SalesOrder-display?SalesOrder=4711`). The
-name is matched without regard to case; the value comes back as the source
-carries it, in the URL not percent-decoded, and empty when no source has the
-parameter. The parameters belong to the page, so the call answers the same on
-every later roundtrip and in every app the user navigates to.
+The first of these sources that has a value wins:
 
-The sources themselves are in the config object. `s_config-search` is the raw
-query string of the page (`?app_start=…&sap-client=…`), and
-`s_config-origin`, `-pathname` and `-hash` are the other parts of the browser
-location. The startup parameters are parsed once per roundtrip into
-`client->get( )-t_comp_params`, a name/value table, which is where a
-parameter with several values has all of them. The same table carries the
-`--param` entries of the
-[Excel add-in's manifest](/integration/excel#the-manifest):
+1. the query string of the page: `?SalesOrder=4711`
+2. the startup parameters of a launchpad target mapping
+3. the query of the launchpad intent in the hash:
+   `#SalesOrder-display?SalesOrder=4711`
+
+- The name is not case-sensitive.
+- A value from the URL is not percent-decoded.
+- The result is empty when no source has the parameter.
+- The result is the same on every roundtrip and in every app the user navigates
+  to.
+- An app embedded in a page of another app gets only the startup parameters its
+  host passes.
+
+The sources themselves are in `client->get( )`:
+
+- `s_config-search` is the raw query string of the page
+  (`?app_start=…&sap-client=…`). `s_config-origin`, `-pathname` and `-hash` are
+  the other parts of the browser location.
+- `t_comp_params` is a name/value table of the startup parameters, with all
+  values of a parameter that has several. It also holds the `--param` entries
+  of the [Excel add-in's manifest](/integration/excel#the-manifest).
+
 ```abap
 DATA(lv_search) = client->get( )-s_config-search.
 DATA(lt_params) = client->get( )-t_comp_params.
 ```
 
 ## Open a New Tab
-Open a URL in a new browser tab via a frontend action:
+Use the frontend action `open_new_tab`:
 ```abap
 DATA(lv_url) = `/sap/bc/z2ui5?app_start=z2ui5_cl_my_report`.
 client->follow_up_action(
@@ -50,8 +57,8 @@ client->follow_up_action(
     t_arg = VALUE #( ( lv_url ) ) ).
 ```
 
-The URL has to be on the app's own origin: the frontend refuses any other with
-an error message, and so does `location_reload`. An external site goes through
+The URL has to be on the app's own origin. The frontend refuses any other with
+an error message; the same holds for `location_reload`. For an external site use
 `urlhelper` with `REDIRECT`, which accepts any `http` or `https` address:
 ```abap
 client->follow_up_action(
@@ -62,11 +69,10 @@ client->follow_up_action(
 
 ## Mail, SMS and Phone Links
 
-`urlhelper` is `sap.m.URLHelper`, and `REDIRECT` is one of its four methods.
-The other three open the device's mail client, messaging app or phone app with
-the fields filled in. The second argument is always one structure whose
-upper-case components name the fields — as JSON, or as the binding of a bound
-structure, which works in a view attribute and in a handler alike:
+Three more methods of `urlhelper` open the device's mail client, messaging app
+or phone app with the fields filled in. The second argument is one structure
+with the fields as upper-case components. Pass it as JSON or as the binding of a
+bound structure:
 
 | Method | Fields |
 |---|---|
@@ -91,18 +97,16 @@ client->follow_up_action(
                      ( |${ client->_bind( ms_mail ) }| ) ) ).
 ```
 
-A line break in a recipient, a subject, a number or a URL refuses the whole
-call — a CR or LF there can inject headers in some mail clients. `BODY` and
-`TEXT` may span lines. Nothing is sent from the server here; to send a mail
-from ABAP, see [E-Mail](/cookbook/expert_more/email).
+A line break is allowed in `BODY` and `TEXT` only; in any other field the
+frontend refuses the call. To send a mail from ABAP, see
+[E-Mail](/cookbook/expert_more/email).
 
 ## Browser History
 
-`client->hash_set( )` (UI5's `HashChanger#setHash`) writes the app's URL hash
-as a pushed entry into the browser history, so a state inside your app becomes
-bookmarkable and the Back button steps through the states you pushed. The app
-has to own the hash first: it registers a listener with
-`cs_event-hash_attach_changed`, and the value is the whole app hash:
+`client->hash_set( )` pushes a new URL hash into the browser history. The state
+becomes bookmarkable, and the Back button steps through the pushed states. The
+app first has to register a listener with `cs_event-hash_attach_changed`. The
+value is the whole app hash:
 
 ```abap
 client->follow_up_action( val   = client->cs_event-hash_attach_changed
@@ -110,11 +114,10 @@ client->follow_up_action( val   = client->cs_event-hash_attach_changed
 client->hash_set( `/detail` ).
 ```
 
-Without the listener nothing is written, and the frontend says so in its log.
-The listener, `hash_replace( )`, which writes *without* a history entry,
-`cs_event-hash_back` for stepping back from ABAP, and the two other things
-that can own the hash are all on
-[URL Hash and Routing](/cookbook/event_navigation/navigation/hash#app-owned-routing).
+Without the listener nothing is written, and the browser console says so.
+[URL Hash and Routing](/cookbook/event_navigation/navigation/hash#app-owned-routing)
+also covers `hash_replace( )`, which writes *without* a history entry, and
+`cs_event-hash_back`, which steps back from ABAP.
 
 ## All Three in One App
 
@@ -185,17 +188,15 @@ CLASS zcl_sample_url IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The *open a new tab* button needs no roundtrip: the call sits in the view
-attribute, so the browser runs it on the press. The *push* button needs one,
-because the backend decides what to push. A browser Back after it fires
+The button for the new tab needs no roundtrip, because the call is in the view
+attribute. After *push a history entry*, the browser's Back button fires
 `HASH_CHANGED`, and the app shows the hash it is back on.
 
 ## Logout
 
-`cs_event-system_logout` ends the sessions the app holds and navigates to the
-logoff page — the launchpad's own logout inside the shell, the ICF logoff
-otherwise, or a same-origin URL passed as the first argument. Which sessions
-exist for a given start and what the argument replaces is on
+`cs_event-system_logout` logs the user off: with the launchpad's own logout
+inside the shell, with the ICF logoff otherwise. A same-origin URL as the first
+argument replaces both and has to end the session itself, see
 [Logout](/configuration/logout).
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->

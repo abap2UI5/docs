@@ -8,11 +8,11 @@ description: Upload a file into a bound attribute as a base64 data URL with the 
 ---
 # Upload, Download
 
-Files travel as base64-encoded data: an upload over the binding, a download as the argument of a frontend action.
+Upload a file into a bound attribute, or let the browser save one that ABAP created. Both travel base64-encoded in the roundtrip.
 
 ## Upload
 
-The custom control `z2ui5:FileUploader` wraps `sap.ui.unified.FileUploader` with an *Upload* button next to it. The chosen file is read in the browser as a base64 data URL (`data:<mime>;base64,…`) into `value`, its name into `path`, and the `upload` event carries both to the backend:
+The custom control `z2ui5:FileUploader` wraps `sap.ui.unified.FileUploader` with an *Upload* button next to it. The browser reads the chosen file as a base64 data URL (`data:<mime>;base64,…`) into `value` and its name into `path`, then fires `upload`:
 
 ```abap
 CLASS zcl_sample_upload DEFINITION PUBLIC.
@@ -56,29 +56,30 @@ CLASS zcl_sample_upload IMPLEMENTATION.
 ENDCLASS.
 ```
 
-To get the binary file in the `UPLOAD` branch, split the data URL at the comma and decode the payload:
+To get the binary file in the `UPLOAD` branch, take the part after the comma of the data URL and decode it:
 
 ```abap
-SPLIT mv_value AT `,` INTO DATA(lv_type) DATA(lv_base64).
+DATA(lv_base64) = substring_after( val = mv_value sub = `,` ).
 DATA(lv_xstring) = cl_web_http_utility=>decode_x_base64( lv_base64 ).
 CLEAR mv_value.
 ```
 
-`mv_value` holds the whole file, so a large upload is a large roundtrip. The `CLEAR` keeps the file out of the [app draft](/get_started/glossary) once it is processed.
+The whole file travels in the roundtrip: limit it with `maximumFileSize`. The `CLEAR` keeps the processed file out of the [app draft](/get_started/glossary). The field still shows the name of the uploaded file; `CLEAR mv_path` empties it.
 
 ### Properties and Events
 
 | Property | |
 |---|---|
 | `value` | the file as a base64 data URL, written by the control |
-| `path` | the file name. With `multiple` it holds the names of all picked files, each in quotes and separated by blanks |
+| `path` | the file name. With `multiple`, the names of all picked files, each in quotes and separated by blanks |
 | `fileType` | the extensions the picker accepts, comma-separated (`xlsx,csv`); empty accepts everything |
 | `placeholder` | the text in the empty path field |
-| `buttonText` | the text of the browse button; `icon` (default `sap-icon://browse-folder`), `iconOnly` and `buttonOnly` shape it the way they do on `sap.ui.unified.FileUploader` |
+| `buttonText` | the text of the browse button |
+| `icon`, `iconOnly`, `buttonOnly` | the look of the browse button, as on `sap.ui.unified.FileUploader`; default icon `sap-icon://browse-folder` |
 | `uploadButtonText` | the text of the *Upload* button, default `Upload` |
-| `style` | the button type of the browse button, as `sap.ui.unified.FileUploader` takes it (`Emphasized`, `Transparent`, …) |
+| `style` | the button type of the browse button (`Emphasized`, `Transparent`, …) |
 | `checkDirectUpload` | `true` sends the file right after it was picked and renders no *Upload* button |
-| `multiple` | let the user pick several files; each one arrives in its own `upload` event, in order. The event does not say which of the names in `path` it carries: to get the name with each file, use the [`UploadSet`](#several-files-uploadset) |
+| `multiple` | `true` lets the user pick several files; each one arrives in its own `upload` event, in order, without its own name. To get the name with each file, use the [`UploadSet`](#several-files-uploadset) |
 | `maximumFileSize` | the largest file that is read, in megabytes; `0`, the default, reads every file |
 | `enabled`, `visible`, `tooltip` | as on any control |
 
@@ -86,15 +87,15 @@ The control has three events:
 
 - `upload`: the file arrives.
 - `typeMissmatch`, spelled as on `sap.ui.unified.FileUploader`: fires for a picked file that `fileType` does not accept, with the parameters `fileName`, `fileType` and `mimeType`.
-- `fileSizeExceed`: fires for a picked file over `maximumFileSize`, with the parameters `fileName` and `fileSize` (in megabytes), so the backend can tell the user which file was refused: `client->_event( val = `TOO_LARGE` t_arg = VALUE #( ( `${$parameters>/fileName}` ) ) )`.
+- `fileSizeExceed`: fires for a picked file over `maximumFileSize`, with the parameters `fileName` and `fileSize` (in megabytes).
 
-A refused file is not read. With `multiple`, one refused file discards the whole selection, and only the first refused file is reported.
+A refused file is not read, and the user sees no message: bind both events and show one, with the file name from ``client->_event( val = `TOO_LARGE` arg = `${$parameters>/fileName}` )``. With `multiple`, one refused file discards the whole selection, and only the first refused file is reported.
 
-There is no `change` event to bind. To react to the pick itself, set `checkDirectUpload`: the pick is then the upload.
+There is no `change` event. To react to the pick itself, set `checkDirectUpload`.
 
 ### Several Files: `UploadSet`
 
-`sap.m.upload.UploadSet` takes several files and drag and drop, but posts them to an upload endpoint. The invisible companion `z2ui5:UploadSetExt` reads each added file into bound properties instead:
+`sap.m.upload.UploadSet` takes several files and drag and drop, but posts them to an upload endpoint. The invisible control `z2ui5:UploadSetExt` next to it reads each added file into bound properties instead:
 
 ```abap
 page->tag( n = `UploadSetExt` ns = `z2ui5`
@@ -113,9 +114,10 @@ page->ele( n = `UploadSet` ns = `upload`
 ```
 
 - `page` is the `Page` element of the view, which declares `xmlns:upload="sap.m.upload"` and `xmlns:z2ui5="z2ui5.cc"`; `uploadSetId` is the `id` of the `UploadSet`.
-- `change` fires once per file: several files picked at once arrive in one roundtrip each. `fileData` is a base64 data URL, as above.
-- `remove` carries the name in `removedFileName`. It needs UI5 1.83.
-- `instantUpload = false` keeps the files as pending items, so nothing is posted. `uploadEnabled` stays `true`, or no file can be added.
+- `change` fires once per file, each in a roundtrip of its own. `fileData` is a base64 data URL, as above.
+- A file over the `maxFileSize` of the `UploadSet` (in megabytes) is not read.
+- `remove` needs UI5 1.83. The name is in `removedFileName`.
+- `instantUpload = false` keeps the files as pending items, so nothing is posted. Leave `uploadEnabled` at `true`, or no file can be added.
 
 ## Download
 
@@ -172,6 +174,41 @@ The frontend refuses and logs, instead of downloading:
 - a file name with an active extension, whatever type the data URL names: `.htm`, `.html`, `.shtml`, `.xht`, `.xhtml`, `.svg`, `.svgz`, `.hta`, `.mht` or `.mhtml`
 
 Path separators, control characters and `: * ? " < > |` in the file name are replaced by `_`.
+
+## CSV
+
+A CSV file is text. After an upload, remove the byte order mark that Excel writes, then convert:
+
+```abap
+DATA(lv_xstring) = cl_web_http_utility=>decode_x_base64( substring_after( val = mv_value sub = `,` ) ).
+CLEAR mv_value.
+
+IF xstrlen( lv_xstring ) >= 3 AND lv_xstring(3) = cl_abap_char_utilities=>byte_order_mark_utf8.
+  lv_xstring = lv_xstring+3.
+ENDIF.
+
+DATA(lo_conv) = cl_abap_conv_codepage=>create_in( ).
+DATA(lv_text) = lo_conv->convert( lv_xstring ).
+```
+
+- `convert( )` raises an exception for a file that is not UTF-8. Catch it and show a message.
+- Split the text at the line breaks and each line at the separator. A field in quotes may contain both, so a file with quoted fields needs a parser that reads character by character.
+- On an older release without `cl_abap_conv_codepage`, use `cl_abap_codepage`.
+
+For the download, put the byte order mark in front, or Excel shows umlauts wrong:
+
+```abap
+DATA(lo_conv) = cl_abap_conv_codepage=>create_out( ).
+DATA(lv_out) = lo_conv->convert( lv_csv ).
+DATA lv_bom TYPE xstring.
+lv_bom = cl_abap_char_utilities=>byte_order_mark_utf8.
+CONCATENATE lv_bom lv_out INTO lv_out IN BYTE MODE.
+
+client->follow_up_action(
+    val   = client->cs_event-download_b64_file
+    t_arg = VALUE #( ( `data:text/csv;base64,` && cl_web_http_utility=>encode_x_base64( lv_out ) )
+                     ( `rows.csv` ) ) ).
+```
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

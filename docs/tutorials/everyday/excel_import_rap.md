@@ -6,12 +6,12 @@ description: Import an Excel file into a RAP business object - upload with the F
 ---
 # Excel Import into RAP
 
-The rows of a spreadsheet belong in a RAP business object, so its validations
-and determinations must run for every row as they do for a row typed in by
-hand. This guide builds that import as one abap2UI5 app: no OData service, no
-action parameter, no frontend project. The business object stays as it is.
+Import the rows of an `.xlsx` file into a RAP business object, so its
+validations and determinations run for every row. The import is one abap2UI5
+app, without an OData service; the business object stays as it is.
 
-The finished app is `Z2UI5_CL_SMPS_APP_028` in
+You need a RAP business object and the XCO XLSX library (ABAP Cloud, or
+on-premise 2023 and later). The finished app is `Z2UI5_CL_SMPS_APP_028` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
 `13`). It imports travels into the business object `Z2UI5_R_SMPS_TRV` of
 package `03`, which the branch `13-excel-email` brings along; the snippets
@@ -28,10 +28,9 @@ Three steps in two roundtrips - the preview is the answer to the upload:
 | **Preview** | The table shows every row with a status: ready, or what is wrong with it | not touched |
 | **Import** | One `MODIFY ENTITIES` creates all ready rows, `COMMIT ENTITIES` saves them, every answer goes back to its row | does all the deciding |
 
-Upload and import are split on purpose: a file with a date in the wrong
-format is fixed before anything is created, and a wrong column shows in the
-preview. The preview only checks what the app can check on its own; the
-business object decides in the end.
+The preview shows a wrong date format or a wrong column before anything is
+created. It checks only what the app can check on its own; the business object
+decides at the import.
 
 ## Step 1: Bring the File to the Backend
 
@@ -47,8 +46,8 @@ page->tag( n = `FileUploader` ns = `z2ui5`
 ```
 
 Everything after the comma is the file. Decode it, and clear the attribute
-right away: the app keeps its attributes between roundtrips, and the file
-would travel along with each of them.
+right away. Otherwise the file stays in the app draft and is written again with
+every roundtrip.
 
 ```abap
 DATA(xlsx) = cl_web_http_utility=>decode_x_base64( substring_after( val = file sub = `,` ) ).
@@ -61,8 +60,7 @@ property of the control.
 
 ## Step 2: Read the Worksheet
 
-The XCO XLSX library is released for ABAP Cloud and available on-premise from
-2023. It maps a range of cells onto an internal table; with the string value
+XCO maps a range of cells onto an internal table. With the string value
 transformation every cell arrives as text, so one row type serves any sheet:
 
 ```abap
@@ -82,15 +80,15 @@ worksheet->select( pattern )->row_stream(
 ```
 
 `t_cells` is a table with one string component per column, `a` to `f`. A file
-that is no `.xlsx` at all raises an exception here; catch it and show its text
-instead of ending the roundtrip with a dump. On a release without XCO, the
+that is no `.xlsx`, or a damaged one, raises an exception here. The sample
+catches `cx_root` and shows its text. On a release without XCO, the
 [Spreadsheet](/cookbook/device_capabilities/spreadsheet) chapter shows the
 same step with `cl_fdt_xl_spreadsheet`.
 
 ## Step 3: Convert and Check Every Row
 
-Row 1 is the header. For every row below it the app converts each cell into
-the type of its field and collects what does not fit:
+Row 1 is the header. For every row below it, skip an empty row, convert each
+cell into the type of its field, and collect what does not fit:
 
 - **Numbers with leading zeros** - an ID column formatted as a number arrives
   as `70001`, not `070001`. Check the digits, and let the assignment to the
@@ -105,10 +103,8 @@ the type of its field and collects what does not fit:
   `cx_sy_conversion_error`, so `20,00` becomes a message on the row and not a
   dump.
 
-The app does **not** check what the business object decides: here, that a
-customer is given and that the end date is not before the begin date. A
-second check would be a second place to keep in step, and the business
-object's answer is the one that counts.
+Do **not** repeat the checks of the business object: here, that a customer is
+given and that the end date is not before the begin date.
 
 The row type of the preview carries the original cells, a `state` and a
 `status` text. The state is a `sap.ui.core.ValueState` name, so an
@@ -122,9 +118,8 @@ The row type of the preview carries the original cells, a `state` and a
 
 ## Step 4: Create All Rows at Once
 
-One `MODIFY ENTITIES` with every ready row, not one statement per row. The
-`%cid` is chosen by the caller, and the sample uses the Excel row number for
-it:
+Send every ready row in one `MODIFY ENTITIES`. You choose the `%cid`; build it
+from the Excel row number, so every answer leads back to its row:
 
 ```abap
 MODIFY ENTITIES OF z2ui5_r_smps_trv
@@ -144,11 +139,8 @@ MODIFY ENTITIES OF z2ui5_r_smps_trv
   REPORTED DATA(s_reported).
 ```
 
-The `%cid` is the one thing the business object hands back with an instance
-before the instance has a key. Built from the row number, it leads every
-answer back to its row. A refusal of the CREATE itself, such as a
-missing authorization, carries the `%cid` in `FAILED` and its messages in
-`REPORTED`:
+A refusal of the CREATE itself, such as a missing authorization, carries the
+`%cid` in `FAILED` and its messages in `REPORTED`:
 
 ```abap
 LOOP AT s_failed-travel INTO DATA(failed).
@@ -161,8 +153,8 @@ ENDLOOP.
 
 ## Step 5: Save, and Map the Answers Back
 
-Validations run at `COMMIT ENTITIES`, not at the CREATE, so a CREATE that
-came back clean can still be refused here:
+Validations run at `COMMIT ENTITIES`, so a CREATE without errors can still be
+refused here:
 
 ```abap
 COMMIT ENTITIES RESPONSE OF z2ui5_r_smps_trv
@@ -181,59 +173,57 @@ LOOP AT s_failed_commit-travel INTO DATA(failed_commit).
 ENDLOOP.
 ```
 
-That works because the travel business object uses early numbering: the key
-exists from the CREATE on. With late numbering the final key only exists after
-the save; map by the preliminary `%pid` there, which `MAPPED` carries next to
-the `%cid`.
+The travel business object uses early numbering, so the key exists from the
+CREATE on. With late numbering the final key only exists after the save; map by
+the preliminary `%pid` there, which `MAPPED` carries next to the `%cid`.
 
-After a refused save, call `ROLLBACK ENTITIES`. The instances stay in the
-transactional buffer otherwise, and the next EML statement runs into them.
+After a refused CREATE or save, call `ROLLBACK ENTITIES`. Otherwise the
+instances stay in the transactional buffer, and the next EML statement runs
+into them.
 
 ## All or Nothing, or Row by Row
 
 A COMMIT saves everything or nothing: one refused row, and none of the others
-is saved either. Which behavior is right depends on the data.
+is saved either.
 
 - **All or nothing** fits rows that belong together: the lines of one price
   list, the positions of one order. The user fixes the file and uploads it
   again. The sample marks the refused rows as errors and the others as "not
-  saved".
+  saved". It does not start the import while a row has an error from Step 3.
 - **Row by row** fits rows that stand alone, like the travels here. The sample
-  offers it as *Skip refused rows*: after a refused save it rolls back, drops
-  the refused rows and runs the same CREATE once more with the rest. One retry
-  is enough, because the same rows give the same answers.
+  offers it as *Skip refused rows*: it leaves out the rows with an error, and
+  after a refused save it rolls back, drops the refused rows and runs the same
+  CREATE once more with the rest.
 
 Rows that already have a key are left out of the next import, so pressing
 Import twice does not create them twice.
 
 ## Limits and Variants
 
-- **File size.** The file travels base64-encoded inside the JSON of one
-  roundtrip, about a third larger than the file, and sits in the memory of one
-  work process. A few thousand rows are no problem; for files the ICF request
-  limit refuses, upload in parts or let a background job do the import
+- **File size.** The file travels base64-encoded in one roundtrip, about a third
+  larger than the file. A few thousand rows are no problem. For files the ICF
+  request limit refuses, upload in parts or let a background job do the import
   ([Performance](/configuration/performance#work-that-outlasts-a-roundtrip)).
+- **More than 100 rows in the preview.** A table without `growing` shows only
+  its first 100 rows, so refused rows below them stay hidden. Set `growing` -
+  see [More than 100 Rows](/cookbook/model/size_limit).
 - **Upload and preview as a popup.** The popup `z2ui5_cl_utk_pop_import` of
   the [ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) does
-  Steps 1 to 3 for any internal table, with an `.xlsx` or a `.csv` file: it
-  reads the file, maps its columns, converts every cell and shows each row
-  with its messages. It hands back the good rows and writes nothing; Steps 4
-  and 5, the business object's part, stay the app's. The call is on
+  Steps 1 to 3 for any internal table, with an `.xlsx` or a `.csv` file. It
+  hands back the good rows and writes nothing; Steps 4 and 5 stay in your app.
+  The call is on
   [Spreadsheet](/cookbook/device_capabilities/spreadsheet#import-popup).
 - **Many rows.** For tens of thousands of rows, create in packages of a few
-  hundred per COMMIT, so one refused row does not cost the whole file and the
-  transactional buffer stays small.
+  hundred per COMMIT. One refused row then refuses only its own package.
 - **Draft instead of active.** If the business object is draft-enabled, create
   the instances with `%is_draft = if_abap_behv=>mk-on` and let the user check
   and activate them in the app that already edits that business object. See
   [Draft Handling](/cookbook/eml_cds_sql/draft_handling).
-- **A template for the user.** Offer the empty sheet as a download, written
-  with XCO the same way it is read, so the columns are in the order the
-  import expects. The sample's *Download Example File* does that, with one row
-  the business object refuses on purpose.
-- **A file inside the business object.** When the file itself has to be
-  stored, not its rows, the business object takes it as an action parameter -
-  package `11` of samples-stack shows that route.
+- **A template for the user.** Offer a sheet with the expected columns as a
+  download. The sample's *Download Example File* does that, with one row the
+  business object refuses on purpose.
+- **A file inside the business object.** To store the file itself and not its
+  rows, see [File Attachments](/tutorials/everyday/file_attachments).
 
 ## Related
 

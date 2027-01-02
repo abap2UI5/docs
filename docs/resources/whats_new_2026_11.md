@@ -4,22 +4,20 @@ description: What changes for abap2UI5 users and add-on users with 1.151.0 - the
 ---
 # What Changed in November 2026
 
-In November 2026 the abap2UI5 repositories were reorganized, and the work is
-released as 1.151.0. Two things make it matter for every installation: one
-abapGit pull of abap2UI5 is now a running installation, with the ICF node, its
-handler and the launchpad BSP included, and the legacy objects the core no
-longer ships live in one place,
-[abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext). On top of that
-come a declarative timer, new navigation helpers, a test harness for apps,
-smaller drafts and a faster first page load - and new features in the popups,
-layout-management, table-maintenance and custom-controls add-ons. The
-[Release Notes](/resources/changelog#_1-151-0) list the release, 1.151.0 of
-2026-11-25; this page is the overview for the update.
+What to do when you update to 1.151.0 (2026-11-25), and what the release
+brought. Two changes matter for every installation:
+
+- One abapGit pull of abap2UI5 is a running installation, with the ICF node, its
+  handler and the launchpad BSP included.
+- The legacy objects the core no longer ships live in one place,
+  [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext).
+
+Later releases changed some of it again; this page says where. The
+[Release Notes](/resources/changelog#_1-151-0) list every release.
 
 ## Do This When You Update
 
-Breaking changes and required actions first. Most installations need only the
-first three items.
+Most installations need only the first three items.
 
 - [ ] **Pull abap2UI5 alone.** The ICF node `/sap/bc/z2ui5`, its handler and
   the BSP `Z2UI5` for the launchpad are part of abap2UI5 now (package
@@ -33,10 +31,11 @@ first three items.
   its objects**, then pull abap2UI5. The old handler `Z2UI5_CL_LP_HANDLER` is
   named by nothing afterwards and can be deleted. See
   [Fiori Launchpad](/configuration/installation#frontend-branches).
-- [ ] **ABAP Cloud: pull the branch `cloud`.** It is generated from `main` on
-  every push and carries the HTTP service, its handler, the IAM objects and the
-  app as a Fiori project in `app/`. It replaces the branch `cloud_new` of the
-  frontend repository. See [S/4 Public Cloud](/configuration/s4_public_cloud).
+- [ ] **ABAP Cloud: pull the branch `cloud`**, or from 1.153.0 on the release
+  tag `X.Y.Z-cloud`. It carries the HTTP service, its handler, the IAM objects
+  and the app as a Fiori project in `app/`, and replaces the branch `cloud_new`
+  of the frontend repository. See
+  [S/4 Public Cloud](/configuration/s4_public_cloud).
 - [ ] **Still using legacy objects? Install abap2UI5-ext.** The old view
   builder, the built-in popups, the old types interface, the utility classes,
   their exception class and their table are no longer part of the core. They
@@ -61,13 +60,11 @@ first three items.
   `popover_model_update( )` call. The methods are removed; the model is sent
   whenever `main( )` changed it. The [linter](/advanced/linter) fixes both
   with `--fix`.
-- [ ] **Windowed tables are app-driven.** `window_bind_tab( val total event
-  window )`: the app loads, sorts, filters and counts the rows itself, and
-  the browser's requests arrive as the app's event with
-  `z2ui5_if_client=>ty_s_window_request` in `get( )-r_event_data`
-  (`cs_window_reason` MORE / SORT / FILTER). `t_sort`, `t_filter` and
-  `window_get_row( )` are removed. 1.153.0 removes windowed
-  tables altogether - see [Deprecations](/resources/deprecations).
+- [ ] **Windowed tables.** In 1.151.0 the app loads, sorts, filters and counts
+  the rows of `window_bind_tab( val total event window )` itself; `t_sort`,
+  `t_filter` and `window_get_row( )` are removed. 1.153.0 removes windowed
+  tables altogether: page in the app instead, see
+  [Deprecations](/resources/deprecations#windowed-tables).
 - [ ] **Offline queue removed.** The experimental offline queue of 1.149.0
   and 1.150.0 is gone; delete the call. An event that cannot reach the backend
   ends in the error dialog with *Retry*.
@@ -154,13 +151,12 @@ first three items.
 
 ### Testing
 
-- `z2ui5_cl_ui5_test` is a public test harness for apps: a `FOR TESTING`
-  class that drives a `z2ui5_if_app` class from ABAP Unit through the real
-  framework, one roundtrip per call, without a test double of the client.
-  `start( )`, `set_model( )`, `event( )`, `timer( )`, `leave( )` and
-  `restore( )` act; `view_xml( )`, `popup_xml( )`, `model( )`, `messages( )`
-  and `nav_called( )` read what the app shows. Drafts stay in memory. Runs on
-  the transpiled runtime, NetWeaver 7.02 and ABAP Cloud.
+- `z2ui5_cl_ui5_test` is a public test harness for apps: a `FOR TESTING` class
+  drives a `z2ui5_if_app` class from ABAP Unit through the real framework, one
+  roundtrip per call, without a test double of the client. It runs on NetWeaver
+  7.02, on ABAP Cloud and on the transpiled runtime. **Deprecated with
+  1.153.0**: the successor is `z2ui5_cl_frontend_sim`, see
+  [App test harness](/resources/deprecations#ui5-test).
 
 ### Binding and the View Builder
 
@@ -188,6 +184,11 @@ first three items.
   frontend work, without a rebuild.
 
 ## Add-ons
+
+`popups`, `layout-management` and `table-maintenance` carry the prefix `legacy-`
+today. [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) replaces
+`popups` and `layout-management`; write new code against it, see
+[Deprecations](/resources/deprecations#moved-to-abap2ui5-ext).
 
 ### popups
 
@@ -262,7 +263,7 @@ first three items.
 | custom-controls `z2ui5_cl_cci_barcode_scanner` | renamed `z2ui5_cl_cci_barcode_scan` (room for a namespace rename) | change the apps that call it, delete the old class after the pull |
 | custom-controls `z2ui5_cl_cci_network_status` | renamed `z2ui5_cl_cci_net_status` (room for a namespace rename) | change the apps that call it, delete the old class after the pull |
 | custom-controls `z2ui5_cl_cci_signature_pad` | renamed `z2ui5_cl_cci_signature` (room for a namespace rename) | change the apps that call it, delete the old class after the pull |
-| cloud HTTP service and app | abap2UI5, branch `cloud` | pull the branch `cloud` |
+| cloud HTTP service and app | abap2UI5, branch `cloud` | pull the branch `cloud`, from 1.153.0 on the tag `X.Y.Z-cloud` |
 | abap2UI5/frontend | retired | remove it from abapGit without deleting its objects |
 | old view builder, built-in popups, old types interface | abap2UI5-ext | install it next to abap2UI5 |
 | utility classes, their exception class and table | abap2UI5-ext | install it next to abap2UI5 |

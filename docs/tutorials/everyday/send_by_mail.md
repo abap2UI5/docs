@@ -6,22 +6,21 @@ description: Send what the app shows by mail - the attachment written in the bac
 ---
 # Send by Mail
 
-The job: a button next to the data, a small form for the recipient, the data
-as an attachment, and a clear answer whether the mail left the system. Only
-the form is specific to abap2UI5 - the rest is the mail API of the system and
-its configuration, which is where most of the trouble is.
+Send the data of an app as a mail attachment: a button next to the data, a small
+form for the recipient, and a clear answer whether the mail left the system.
 
-The worked example is `Z2UI5_CL_SMPS_APP_023` in
+You need `cl_bcs_mail_message` (ABAP Cloud, or on-premise 2023 and later) and
+[outbound mail configured](#what-the-system-needs). The worked example is
+`Z2UI5_CL_SMPS_APP_023` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
-`13`). It sends a table as an `.xlsx` attachment with `cl_bcs_mail_message`.
-To install it, see
+`13`). It sends a table as an `.xlsx` attachment. To install it, see
 [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Shape of the App
 
 | Part | What it does |
 |---|---|
-| **Form** | Sender, recipient, subject, text - bound attributes, filled in where the app knows the answer |
+| **Form** | Sender, recipient, subject, text - bound attributes |
 | **Attachment** | Written in the backend at the moment of sending, from the data the app holds |
 | **Send** | `cl_bcs_mail_message`: sender, recipient, subject, body, attachment, `send( )` |
 | **Answer** | The status the mail system returns, or the text of the exception |
@@ -38,32 +37,32 @@ IF client->check_on_init( ).
   view_display( ).
 ```
 
-The sender is a configuration question, not a user's choice. Most mail
-setups accept only addresses of the own domain, or one fixed sender per
-system. Fill it from a customizing table or a constant, and show it read
-only.
+Do not let the user choose the sender. Most mail setups accept only addresses of
+their own domain, or one fixed sender per system. Fill it from a customizing
+table or a constant, and show it read only. The sample leaves it editable.
 
-Use `type` `Email` on the address inputs, so a phone shows the keyboard with
+Set `type` to `Email` on the address inputs, so a phone shows the keyboard with
 the `@`.
 
 ## Step 2: Build the Attachment When Sending
 
-Write the file in the handler of the Send button, from the rows the app has,
-not from a file the browser kept. The attachment then shows the data the user
-saw, and nothing large travels through the roundtrips before it is needed:
+Write the file in the handler of the Send button, from the rows the app holds.
+The attachment then shows the data the user saw, and no file travels through the
+roundtrips:
 
 ```abap
 DATA(xlsx) = z2ui5_cl_smps_xlsx=>write( t_cells ).
 ```
 
-The same works for any format: a PDF from a form (see
+`z2ui5_cl_smps_xlsx` is the helper from
+[Report and Export](/tutorials/everyday/report_export#step-4-export-what-the-user-sees).
+Other formats work the same way: a PDF from a form (see
 [Print Forms as PDF](/tutorials/everyday/print_forms)), a CSV built with
 `concat_lines_of( )`, a ZIP of several files with `cl_abap_zip`.
 
 ## Step 3: Send
 
-`cl_bcs_mail_message` is the mail API of ABAP Cloud, and available on
-on-premise releases from 2023 on:
+Check that sender and recipient are filled, then send:
 
 ```abap
 TRY.
@@ -83,9 +82,8 @@ TRY.
 ENDTRY.
 ```
 
-Errors arrive as `cx_bcs_mail`, for example an address that is not one or a
-system without outbound mail. Show its text, so the user can pass it on to the
-person who runs the system.
+An invalid address or a system without outbound mail raises `cx_bcs_mail`. Show
+its text, so the user can pass it on to the system administrator.
 
 On older on-premise releases the API is `cl_bcs` with `cl_document_bcs` -
 [E-Mail](/cookbook/expert_more/email) shows that variant, attachment
@@ -94,9 +92,8 @@ included.
 ## Step 4: Say What Happened
 
 `send( )` hands the mail to the outbound queue of the system. The status it
-returns says whether the mail left already or is waiting there. A queued
-mail is not an error, but not delivered either, so show the status instead
-of a plain "sent":
+returns says whether the mail left already or is waiting there. Show this status
+instead of a plain "sent":
 
 ```abap
 client->message_box_display( text = |Mail handed over to the mail system, status { status }| type = `success` ).
@@ -104,26 +101,24 @@ client->message_box_display( text = |Mail handed over to the mail system, status
 
 ## What the System Needs
 
-A mail only leaves the system when outbound mail is configured:
+Outbound mail has to be configured:
 
 | Stack | Configuration | Where to look when nothing arrives |
 |---|---|---|
 | ABAP Cloud | A communication arrangement for the scenario `SAP_COM_0548` | The communication arrangement and the mail monitoring app of the launchpad |
 | On-premise | SMTP in transaction `SCOT` | Transaction `SOST` |
 
-Agree on the sender address with whoever runs the mail server before the
-first test. Most failures that look like a bug in the app are a sender the
-server does not accept.
+Agree on the sender address with the administrator of the mail server before the
+first test. A sender the server does not accept is a common cause of failure.
 
 ## Testing
 
 - Send to yourself first, and open the attachment: a file that downloads
   fine can still be refused by a mail client if its MIME type is wrong.
-- On a development system without a real mail server, an SMTP sink such as
-  a local test server shows the mail as it would be sent.
-- Large attachments are the mail server's limit, not the app's. Several
-  megabytes are usually fine; beyond that, send a link to the record
-  instead.
+- On a development system without a real mail server, use an SMTP test server
+  that shows the mail instead of delivering it.
+- The mail server limits the size of an attachment. Several megabytes are
+  usually fine; beyond that, send a link to the record instead.
 
 ## Related
 

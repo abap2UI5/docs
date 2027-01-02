@@ -10,13 +10,14 @@ description: Backend events in abap2UI5 - client->_event( ) attaches an event na
 An event is what the user did: a button press, a row click, a changed field.
 `client->_event( )` attaches an event name to a control, and
 `client->check_on_event( )` asks for that name in `main`. Each event is one
-roundtrip.
+roundtrip. For an action that needs no backend, see
+[Frontend Actions](/cookbook/event_navigation/frontend).
 
 ## Basic
 
-Assign the result of ``client->_event( `MY_EVENT_NAME` )`` to the event
-property of the control, here the `press` of a button. When the user presses
-it, `main` runs and the branch with the same name is taken:
+Assign the result of `client->_event( )` to the event property of the control,
+here the `press` of a button. When the user presses it, `main` runs the branch
+with the same name:
 
 ```abap
 METHOD z2ui5_if_app~main.
@@ -45,9 +46,9 @@ ENDMETHOD.
 
 ## Sending a Value with the Event {#source}
 
-The parameter `arg` sends one value with the event - which row, which text,
-which key - and `client->get_event_arg( )` reads it in the handler. Two lines
-of the example above change:
+The parameter `arg` sends one value with the event, and
+`client->get_event_arg( )` reads it in the handler. Two lines of the example
+above change:
 
 ```abap
 )->a( n = `press` v = client->_event(
@@ -72,9 +73,10 @@ What `arg` contains decides where the value comes from:
 
 ### Parameters
 
-`${$parameters>/id}` reads the parameter `id` of the event. Every UI5 control
-documents the parameters of its events in the UI5 API reference; a `press`
-has the `id` of the control, with a prefix in front, for example
+`${$parameters>/id}` reads the parameter `id` of the event. The UI5 API
+reference lists the parameters of every event.
+
+The `id` of a control arrives with a prefix in front, for example
 `__component0---mainView--button_id`. The prefix is not stable: `mainView` and
 `mainView2` alternate when the main view is replaced. Compare only the part
 behind the last `--`.
@@ -82,12 +84,11 @@ behind the last `--`.
 ### Event
 
 `$event>sId` reads the attribute `sId` of the UI5 event object, the name of
-the event (`press`). `$event` has no `${...}` around it and no leading `/`,
-because it names the event object itself.
+the event (`press`). `$event` has no `${...}` around it and no leading `/`.
 
 ::: warning
-You can read any attribute of the event object, but use only public and
-released ones. Others can change with the next UI5 version.
+Use only public, released attributes of the event object. Others can change
+with the next UI5 version.
 :::
 
 For details, see the
@@ -109,13 +110,25 @@ value is already in the bound attribute when the handler runs:
 keystroke. For Enter or another key anywhere on the page, register a
 [keyboard shortcut](/cookbook/browser_interaction/keyboard_shortcuts).
 
+::: warning `change` and a button on the same screen
+A user who types and then clicks *Save* fires two events: `change` when the
+field loses the focus, then `press`. The `press` meets the running roundtrip and
+is dropped, so the first click does nothing. Either leave `change` out and check
+the values in the `SAVE` branch, where the typed values have already arrived, or
+keep the click with `check_queue_last`:
+
+```abap
+)->a( n = `press` v = client->_event( val    = `SAVE`
+                                      s_ctrl = VALUE #( check_queue_last = abap_true ) )
+```
+:::
+
 ## More Than One Argument
 
-`t_arg` sends two or more values as a table. `arg = x` is the short form of
-``t_arg = VALUE #( ( x ) )``. In the handler, `get_event_arg( )` reads the
-first value and `get_event_arg( n )` reads the value at position `n`. A
-position that does not exist returns an empty string. The whole list is in
-`client->get( )-t_event_arg`:
+`t_arg` sends two or more values as a table; `arg = x` is short for
+``t_arg = VALUE #( ( x ) )``. In the handler, `get_event_arg( n )` reads the
+value at position `n`, the first one by default. A position that does not exist
+returns an empty string. The whole list is in `client->get( )-t_event_arg`:
 
 ```abap
 )->a( n = `press` v = client->_event(
@@ -134,26 +147,24 @@ ENDIF.
 ```
 
 An argument that starts with `$` or `{` is written into the view **raw**, as a
-live UI5 expression. That is how `${$source>/KEY}` reaches the handler as the
-row's value. Plain data that starts with one of those characters - a text a
-user typed, a key from a foreign system - is *evaluated* instead of passed. An
-event that sends data, not bindings, sets `s_ctrl-check_arg_literal`. It
-quotes every argument of that event as a string; see the next section.
+live UI5 expression. So plain data that starts with one of those characters - a
+text a user typed, a key from a foreign system - is *evaluated*, not passed. An
+event that sends data, not bindings, sets `s_ctrl-check_arg_literal`; see the
+next section.
 
 ## Options per Event: `s_ctrl` {#the-per-wire-options-s-ctrl}
 
-`_event( )` takes a further parameter, `s_ctrl`. It is a structure of options
-that belong to this one `_event( )` call, the *event binding*, and are fixed
-when the view is built:
+The parameter `s_ctrl` of `_event( )` is a structure of options for this one
+event binding. They are fixed when the view is built:
 
 | Option | What it decides |
 |---|---|
-| `check_queue_last` | While a roundtrip is in flight, the **last** event fired by this event binding is kept and dispatched once the response has landed, instead of being dropped. One roundtrip at a time, order preserved, and the backend ends on the control's current value. For an event that fires on every keystroke — `liveChange`, `liveSearch`, `sliderChange` — which without it loses every keystroke typed while a roundtrip runs, the last one included |
-| `check_no_busy` | Keeps the global busy indicator down for this event. The roundtrip, the busy *state* and the guard are unchanged; only the full-screen overlay is not shown. For an event on every keystroke, where the overlay flashes over the field from the second character on. Pair it with `check_queue_last`: nothing is lost and nothing blinks |
-| `check_prevent_default` | Cancels the control's built-in default for this event before the roundtrip (`oEvent.preventDefault( )`) — a `sap.tnt` `NavigationListItem` press that must not select the item, a `Link` that must not follow its `href`. The event is still sent, so the backend decides what happens instead |
-| `prevent_default_expr` | The same veto decided **each time the event fires**, not once for the event binding: a client expression that cancels the default only when it is truthy, e.g. `${$parameters>/column}.getId().indexOf('COL_DATE') >= 0` — one event binding protects one column and lets the rest through. Wins over the flag when both are set |
+| `check_queue_last` | The **last** event this event binding fires while a roundtrip runs is kept and sent after the response, instead of being dropped. For an event that fires on every keystroke — `liveChange`, `liveSearch`, `sliderChange` — so the backend ends on the control's current value |
+| `check_no_busy` | Keeps the full-screen busy indicator down for this event. For an event on every keystroke, where the overlay flashes over the field. Pair it with `check_queue_last`: an event fired during a roundtrip is still dropped without it |
+| `check_prevent_default` | Cancels the control's built-in default for this event (`oEvent.preventDefault( )`) — a `sap.tnt` `NavigationListItem` press that must not select the item, a `Link` that must not follow its `href`. The event is still sent |
+| `prevent_default_expr` | The same, decided **each time the event fires**: a client expression that cancels the default only when it is truthy, e.g. `${$parameters>/column}.getId().indexOf('COL_DATE') >= 0` for one column. Wins over `check_prevent_default` when both are set |
 | `check_arg_literal` | Quotes **every** argument of this event as a string, for an event whose arguments are data, not bindings — see [More Than One Argument](#more-than-one-argument) |
-| `debounce_ms` | Waits this many milliseconds after the last firing and sends only that one; every new firing restarts the wait, so a burst of keystrokes is one roundtrip. `0`, the default, sends at once. On `main`, in the release after 1.153.0 |
+| `debounce_ms` | Waits this many milliseconds after the last firing and sends only that one, so a burst of keystrokes is one roundtrip. Includes `check_queue_last`. `0`, the default, sends at once. On `main`, in the release after 1.153.0 |
 
 A live search needs two of them:
 
@@ -171,13 +182,12 @@ complete live search.
 
 ### The Busy Indicator
 
-The framework shows it by itself: when a roundtrip takes longer than a second,
-or at once when the user clicks again while one is running. An app needs no
-code for it. `check_no_busy` keeps it down for one event.
+The framework shows the busy indicator, a spinner, when a roundtrip takes longer
+than a second, or at once when the user clicks again while one is running. An
+app needs no code for it.
 
 For a wait that spans several roundtrips, such as polling a job with a
-[timer](/cookbook/browser_interaction/timer), the app shows it itself,
-in every response:
+[timer](/cookbook/browser_interaction/timer), the app shows it itself:
 
 ```abap
 client->follow_up_action( val   = client->cs_event-control_global
@@ -187,20 +197,14 @@ client->follow_up_action( val   = client->cs_event-control_global
                           t_arg = VALUE #( ( `BUSY_INDICATOR` ) ( `hide` ) ) ).
 ```
 
-It blocks the whole screen, and the framework takes it down at the end of every
-roundtrip. Send `show` again in every response while the wait goes on, each
-timer tick included.
+It blocks the whole screen. The framework takes it down at the end of every
+roundtrip, so send `show` again in every response while the wait goes on.
 
 ## A Control in Another View Slot
 
-The forms above read the control that fired, the event object, or a bound
-model property. None of them reaches a **different** control — an id is local
-to the view or fragment it was written in, and a `${...}` is a binding path,
-so it addresses data and never a control.
-
-`$controller.slotValue( slot, id, getter )` reads what a control in a named
-view slot currently holds, for example a dialog whose value the button that
-closes it has to carry:
+`$controller.slotValue( slot, id, getter )` reads what a **different** control
+currently holds, in the same or in another view slot. Use it for a value that
+is not bound, for example an image editor in a dialog:
 
 ```abap
 )->a( n = `press` v = client->_event(
@@ -215,31 +219,26 @@ IF client->check_on_event( `SAVE` ).
 ENDIF.
 ```
 
-The slot is one of the `cs_view` keys — `MAIN`, `NEST`, `NEST2`, `POPUP`,
-`POPOVER` — and an **empty** slot searches every open one and then the global
-registry, the same resolution `cs_event-control_by_id` uses for
-`cs_view-main`.
+The slot is one of the `cs_view` values — `MAIN`, `NEST`, `NEST2`, `POPUP`,
+`POPOVER`. An **empty** slot searches every open one and then the global
+registry.
 
-The third argument is a getter without arguments: its name starts with `get`,
-`is` or `has`, and no other method is called. To *call* a control, use
+The getter takes no arguments, and its name starts with `get`, `is` or `has`;
+no other method is called. To *call* a control, use
 [`cs_event-control_by_id`](/cookbook/event_navigation/frontend#calling-control-methods-on-the-frontend).
 
 ::: tip It never throws, it logs
 A closed view, an unknown id, a method that is missing or no getter, a getter
 that throws: each case is written to the browser console and sent as the empty
-string, and the event still reaches the backend. An argument expression that
-throws would lose the whole **event**, and the button would do nothing.
+string, and the event still reaches the backend.
 :::
 
-`$controller.slotById( slot, id )` hands the control itself over, for a
-null-tolerant reader such as `$controller.textPath( )`. It answers `null` on a
-miss, and a method call on that `null` is the throw the tip above describes,
-so prefer `slotValue( )` for a value.
+`$controller.slotById( slot, id )` returns the control itself, or `null` when
+it is not found. Use it as the argument of `$controller.textPath( )`: a method
+call on `null` throws, and the whole event is lost.
 
-`$controller.textPath( control )` also addresses the live control tree, not
-data. It returns the titles and labels on the way up from the control that
-fired, so a handler can tell which panel or tab a press came from without an
-id of its own:
+`$controller.textPath( control )` returns the titles and labels on the way up
+from a control, so a handler can tell which panel or tab a press came from:
 ``arg = `$controller.textPath( ${$parameters>/item} )` ``.
 
 ## Model Properties
@@ -288,8 +287,8 @@ ENDCLASS.
 ```
 
 ::: tip
-Demo only. Reading `name` directly is easier — the framework updates it
-automatically.
+Demo only. In a handler, read `name` directly: the framework has already
+updated it.
 :::
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->

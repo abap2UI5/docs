@@ -17,7 +17,7 @@ shipping, and for the full removal list with migration notes.
 - Embedding: an app embedded without `ownsPage` no longer sends the host page's URL; a renamed installation gets a UI5 namespace of its own
 - Performance: a bound `SORTED` or `HASHED` table of flat rows is serialized directly, model roundtrips scan less, bulk table edits, clipboard copies and restored filters need less JavaScript, and every page loads about 17 KB less
 - Binding: row edits of a bound `SORTED` table keep the order, invalid dates and times and texts longer than their field are refused and listed in `t_model_skipped`, values behind a bound reference reach the browser; apps with a typed data reference run on a system again
-- Roundtrip and frontend: a stateful session survives `nav_app_call( )`, a failed stateful roundtrip is rolled back; fixes for `FileUploader`, message boxes, keyboard shortcuts, Ctrl+C on tables without bound items and a click during a view rebuild
+- Roundtrip and frontend: a stateful session survives `nav_app_call( )`, a roundtrip that fails after switching to stateful is rolled back; fixes for `FileUploader`, message boxes, keyboard shortcuts, Ctrl+C on tables without bound items and a click during a view rebuild
 - `@abap2ui5/node-runtime`: `registerClass( )` and `outside( )` for hosts
 
 **Deprecated** - still shipped, removed in a later release ([Deprecations](/resources/deprecations))

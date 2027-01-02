@@ -4,37 +4,36 @@ description: Show an abap2UI5 app in Microsoft Teams as a personal tab - why it 
 ---
 # Microsoft Teams
 
-An abap2UI5 app can open inside Microsoft Teams as a tab of its own, in the
-left rail of the client, next to Chat and Calendar. It is the full app, with
-every roundtrip going to your ABAP system as it does in a browser. It takes
-a Teams app of your own - a manifest, two icons and one small HTML page -
-plus a user exit that lets Teams put the app in a frame.
+An abap2UI5 app can open in Microsoft Teams as a tab of its own, in the left
+rail next to Chat and Calendar. You need a Teams app of your own - a manifest,
+two icons and one small HTML page - and a user exit that lets Teams frame the
+app.
 
 ::: info A recipe, not a shipped feature
 Nothing on this page is part of the framework: it combines the
 [user exit](/advanced/extensibility/user_exits) with what Microsoft documents
-for Teams tabs. If you run it on your system and something differs, an
-[issue](https://github.com/abap2UI5/docs/issues) helps the next reader.
+for Teams tabs. If something differs on your system, please open an
+[issue](https://github.com/abap2UI5/docs/issues).
 :::
 
 ::: tip Ready-made: embed-teams
 [`abap2UI5-addons/embed-teams`](https://github.com/abap2UI5-addons/embed-teams)
 is this integration as an add-on: the tab page as a BSP, a configuration page
 for channel and chat tabs, the Teams theme mapped to the UI5 theme, the
-sign-in in a window of Teams, a manifest generator and a demo app. Its README
-says what it was tested against - a Microsoft 365 tenant was not among it.
+sign-in in a window of Teams, a manifest generator and a demo app. It has not
+been tested in a Microsoft 365 tenant yet.
 :::
 
 ## What Fits Where
 
-Teams has three places a web app could go, and only one of them can carry an
-abap2UI5 app:
+Of the three places Teams has for a web app, only the last can show an abap2UI5
+app:
 
 | | |
 |---|---|
-| A card in a chat | An **Adaptive Card** is JSON that Teams draws itself, with no HTML and no JavaScript in it. A UI5 app cannot run there. A card can carry a button that opens the app (`Action.OpenUrl`), which needs nothing on the ABAP side |
-| The built-in Website tab | Since July 2024 the new Teams client no longer shows a website inside this tab: it opens the address in the browser. It is a bookmark, not an integration |
-| A tab of your own Teams app | Teams loads the page in a frame inside the client. **This is the one that works**, and the rest of this page sets it up |
+| A card in a chat | An **Adaptive Card** is JSON that Teams draws itself, without HTML or JavaScript, so no UI5 app runs in it. It can have a button that opens the app (`Action.OpenUrl`), which needs nothing on the ABAP side |
+| The built-in Website tab | The new Teams client opens the address in the browser, not in the tab |
+| A tab of your own Teams app | Teams loads the page in a frame inside the client. The rest of this page sets it up |
 
 ## How It Fits Together
 
@@ -45,23 +44,21 @@ Teams client
 ```
 
 Teams shows a tab only after the page in it has called `app.initialize( )` of
-the Teams JavaScript library, and abap2UI5 does not load that library. The
-wrapper loads it, calls it, and puts the app into a frame of its own. Nothing
-in your app class changes.
+the Teams JavaScript library, which abap2UI5 does not load. The wrapper page
+loads and calls it, and shows the app in a frame. Your app class does not
+change.
 
-The [Excel add-in](/integration/excel) goes one step further: its page embeds
-the app as a UI5 component with the embed control instead of a frame, so
-abap2UI5's own node never has to be framed. The tab page of embed-teams is
-built the same way; the recipe on this page uses the frame.
+The tab page of embed-teams and the [Excel add-in](/integration/excel) embed the
+app as a UI5 component instead. abap2UI5's own node is then not framed and needs
+no user exit; the headers of the tab page have to allow Teams instead.
 
 ## Step 1: Let Teams Frame the App
 
-Every abap2UI5 response carries `X-Frame-Options: SAMEORIGIN`, and with it a
-browser refuses to show the app inside Teams: the tab stays blank. Replace it
-in the method `set_config_http_get` of your user exit with a
-`frame-ancestors` policy naming the hosts that may frame the app. Only one user
-exit is active per system: if you have one already, add the method's content
-there.
+Every abap2UI5 response carries `X-Frame-Options: SAMEORIGIN`, so the tab stays
+blank in Teams. Replace it in the method `set_config_http_get` of your user
+exit with a `frame-ancestors` policy naming the hosts that may frame the app.
+Only one user exit is active per system: if you have one already, add the
+method's content there.
 
 ```abap
 CLASS zcl_a2ui5_user_exit DEFINITION PUBLIC.
@@ -97,20 +94,19 @@ CLASS zcl_a2ui5_user_exit IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The hosts are the ones Microsoft lists for Teams and the other Microsoft 365
-apps that can show a tab. `'self'` is the wrapper page when it is served by the
-same SAP system. If it lives on another host, add that origin to the list. A
-browser checks every frame around the app, not only the outermost.
-
-The header only adds `frame-ancestors`. The rest of the policy abap2UI5 sends
-stays as it is, so scripts and styles are as restricted as before.
+- The hosts are the ones Microsoft lists for Teams and the other Microsoft 365
+  apps that can show a tab.
+- `'self'` covers a wrapper page on the same SAP system. If the page is on
+  another host, add that origin: a browser checks every frame around the app,
+  not only the outermost.
+- The header only adds `frame-ancestors`. The rest of the policy abap2UI5 sends
+  stays as it is.
 
 ## Step 2: The Wrapper Page
 
-One static HTML page per app, served over HTTPS. Teams does not load a page
-from a server with a self-signed certificate, and it does not load plain HTTP
-at all. Teams has to be able to frame this page too: its server must not send
-`X-Frame-Options: DENY` or `SAMEORIGIN` for it.
+Write one static HTML page per app. Serve it over HTTPS, not with a self-signed
+certificate, and without `X-Frame-Options: DENY` or `SAMEORIGIN`, because Teams
+frames this page too.
 
 ```html
 <!DOCTYPE html>
@@ -137,17 +133,16 @@ at all. Teams has to be able to frame this page too: its server must not send
 </html>
 ```
 
-The Teams JavaScript library is the npm package `@microsoft/teams-js`; take
-it from a CDN as above, from Microsoft's own CDN, or serve the file yourself
-next to the page. Where the page lives is up to you. On the SAP system itself
-(a BSP application, for example) it is on the same origin as the app, which
-keeps the frame policy short: `'self'` covers it.
+The Teams JavaScript library is the npm package `@microsoft/teams-js`. Take it
+from a CDN as above, from Microsoft's own CDN, or serve the file next to the
+page. The page can be on any host; on the SAP system itself, for example as a
+BSP application, `'self'` in the frame policy covers it.
 
 ## Step 3: The App Manifest
 
 A Teams app is a zip file with three files in it: `manifest.json`, a color
 icon of 192 × 192 pixels and an outline icon of 32 × 32 pixels (white on a
-transparent background). A personal tab needs no more than this:
+transparent background). The manifest of a personal tab:
 
 ```json
 {
@@ -195,9 +190,8 @@ transparent background). A personal tab needs no more than this:
 | `websiteUrl` | Where **Open in browser** in the tab's menu goes: the app itself, without the wrapper |
 | `validDomains` | Every host the tab loads a page from - the wrapper's and the SAP system's, without `https://` |
 
-Version 1.17 of the schema is enough for a static tab; a newer one works the
-same way. One manifest can carry several entries under `staticTabs`, one per
-app.
+Version 1.17 of the schema or a newer one works. One manifest can have several
+entries under `staticTabs`, one per app.
 
 ## Step 4: Upload the App
 
@@ -217,29 +211,25 @@ The app then appears under **Apps**, and **Pin** puts it in the left rail.
 
 The tab shows whatever the SAP system answers, including its sign-in:
 
-- **A logon that redirects fails in the frame.** A SAML logon sends the frame
-  to the identity provider, and identity providers refuse to be framed, for the
-  same clickjacking reason abap2UI5 does: Microsoft Entra ID answers with
-  `X-Frame-Options: DENY`, and the tab stays blank. Without a redirect, the
-  client decides whether it shows a basic authentication prompt inside a
-  frame.
+- **A logon that redirects fails in the frame.** A SAML logon sends the frame to
+  the identity provider, which refuses to be framed: Microsoft Entra ID answers
+  with `X-Frame-Options: DENY`, and the tab stays blank. For basic
+  authentication, the client decides whether it shows a prompt inside a frame.
 - **The way around it is a window.** `authentication.authenticate( )` of the
   Teams JavaScript library opens a page in a top-level window of Teams, where
-  SAML, Kerberos or a password logon work as in a browser. embed-teams does
-  this: its tab page asks the abap2UI5 service whether there is a session, and
-  shows **Sign in** when there is none. The tab page and the logon page then
-  need different logon settings in SICF; its README has them.
-- **The session cookie has to be allowed in a frame.** The tab is a frame inside
-  a Teams page, so the SAP session cookie is a third-party cookie there,
-  wherever the wrapper page lives. A browser sends it only with
-  `SameSite=None; Secure`; how the ABAP side sets it depends on the kernel,
-  see SAP Notes 2893546 and 2887651. With a sign-in window it must not be
-  `Partitioned`, or the frame does not get the cookie of the window. A browser
-  that blocks third-party cookies altogether loses the session.
+  SAML, Kerberos or a password logon work. embed-teams does this: its tab page
+  shows **Sign in** when the abap2UI5 service has no session. The tab page and
+  the logon page then need different logon settings in SICF; its README has
+  them.
+- **The session cookie has to be allowed in a frame.** In the tab the SAP
+  session cookie is a third-party cookie, whatever host the wrapper page is on.
+  A browser sends it only with `SameSite=None; Secure`. How the ABAP side sets
+  that depends on the kernel: see SAP Notes 2893546 and 2887651. With a sign-in
+  window the cookie must not be `Partitioned`, or the frame does not get it. A
+  browser that blocks third-party cookies altogether loses the session.
 
-Which cookie rules apply depends on the client: the Teams desktop client on
-Windows runs the tab in the Edge webview, the web client in whatever browser
-it is open in.
+The cookie rules are those of the client: Edge webview for the Teams desktop
+client on Windows, your browser for the web client.
 
 ## Troubleshooting
 
@@ -250,6 +240,5 @@ it is open in.
 | The tab turns blank at the logon | The identity provider refuses to be framed - see [Sign-In](#sign-in) |
 | A login form in a loop, or a timeout after the first click | The session cookie does not survive the frame - see [Sign-In](#sign-in) |
 
-To see the console of the desktop client, open the tab in the web client
-(`teams.microsoft.com`) with the browser's developer tools, which shows the
-same messages.
+To read the console messages, open the tab in the web client
+(`teams.microsoft.com`) with the browser's developer tools.

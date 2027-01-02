@@ -4,13 +4,9 @@ description: The logo, the brand colors and the illustrations of the abap2UI5 pr
 ---
 # Logo & Brand
 
-Everything the project signs — the documentation, the repositories, a talk
-slide, a link shared on LinkedIn — uses the same red mark and the same three
-animals. This page collects every asset the project puts its name on, the
-colors behind them, and what may be done with them.
-
-The files are the originals. Download them from the links rather than taking a
-screenshot or a copy out of a slide deck: those drift in color and lose their
+Every logo, color and illustration of abap2UI5 for a talk, a post or a readme,
+and what may be done with them. Download the original files from the links: a
+screenshot or a copy out of a slide deck drifts in color and loses its
 transparency.
 
 ## The Mark
@@ -26,9 +22,8 @@ circle. This is the primary asset — where only one image fits, use this one.
 | Size | 1064 × 1042, PNG, transparent background |
 | Used by | the nav bar and the home page hero of this site |
 
-The background is transparent, so the mark sits on whatever is behind it. On a
-dark surface the white letters stay readable, because they are knocked out of
-the red rather than printed on it.
+The background is transparent, so the mark sits on whatever is behind it. The
+white letters stay readable on a dark surface.
 
 ## The Mark on White
 
@@ -80,9 +75,8 @@ shared link names the page it points at.
 
 ## Code Cover
 
-The project in three lines of ABAP: a `main` method that displays a message
-box. A cover image where a mark alone says too little — an article header, a
-slide, a repository social preview.
+A `main` method that displays a message box: a cover image for an article
+header, a slide or a repository social preview.
 
 ![Three lines of ABAP: a main method displaying a Hello World message box](/code_cover.png)
 
@@ -93,17 +87,11 @@ slide, a repository social preview.
 
 ## Profile Banners
 
-The claim of the home page, set in the site's own face and the mark's red:
-the cover image of the project's LinkedIn page and its Bluesky profile. Both
-platforms lay the round profile picture over the lower left of the cover, so
-the text sits to the right of it, centered in the space that remains.
-
-Both carry a faint tint of the red behind the text, fading to white towards the
-mark. LinkedIn puts every logo on a white tile with a few pixels of white around
-it, and a tint under the tile shows it as a frame: the banner is white where the
-tile sits and has color only where the text is. Bluesky crops the profile
-picture to a circle with no tile and would not need the fade, but the two
-profiles are meant to look alike.
+The cover image of the project's LinkedIn page and of its Bluesky profile. Both
+platforms lay the round profile picture over the lower left of the cover, so the
+text sits to the right of it. The background is white on the left, where
+LinkedIn puts the logo on a white tile, and has a faint red tint behind the
+text.
 
 ![The LinkedIn cover: UI5 apps for ABAP, built by the team you already have](/banner_linkedin.png)
 
@@ -194,10 +182,9 @@ site, the [playground](https://abap2ui5.github.io/browser-playground/) and the
 | <span style="display:inline-block;width:1.15em;height:1.15em;vertical-align:-0.2em;border-radius:3px;background:#D03C4A"></span> Red | `#D03C4A` | the circle in the mark, the red ink of the mascots, and the accent of the site — links, buttons; `#F0606D` in dark |
 | <span style="display:inline-block;width:1.15em;height:1.15em;vertical-align:-0.2em;border:1px solid var(--vp-c-divider);border-radius:3px;background:#FFFFFF"></span> White | `#FFFFFF` | the wordmark knocked out of the circle |
 
-The site's tokens are in `docs/.vitepress/theme/style.css`. Take the hex
-values from this table, not from a screenshot with a color dropper: a PNG
-scaled in a browser hands you an interpolated pixel, a color that appears
-nowhere in the brand.
+The site's tokens are in `docs/.vitepress/theme/style.css`. Take the hex values
+from this table, not from a screenshot with a color dropper: a scaled PNG has
+interpolated pixels.
 
 ## Using the Mark
 

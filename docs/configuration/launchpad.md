@@ -9,7 +9,7 @@ description: Embed abap2UI5 apps as tiles in the SAP Fiori Launchpad on S/4HANA 
 ---
 # Fiori Launchpad
 
-Embed your abap2UI5 apps into the SAP Fiori Launchpad (FLP) on S/4 On-Premise or Private Cloud. Each app appears as a regular tile; inside the Launchpad shell, abap2UI5 apps can set their title, read startup parameters, and participate in cross-app navigation like any other Fiori app.
+Start your abap2UI5 apps from tiles in the SAP Fiori Launchpad (FLP) on S/4 On-Premise or Private Cloud. Inside the Launchpad, an app can set the shell title, read startup parameters and navigate to other Fiori apps.
 
 ## Installation
 
@@ -21,12 +21,12 @@ After the pull:
 2. Update the app index ([Troubleshooting](#troubleshooting)).
 3. Create a target mapping and a tile (next section).
 
-The BSP carries no copy of the frontend. It loads it from the node (`?z2ui5-bundle`) at run time, so it needs nothing after an abap2UI5 update. The browser asks the node on every page load whether its cached copy is still current and downloads the frontend again only when it changed.
+After an abap2UI5 update the BSP needs nothing: it loads the frontend from the node at run time. The browser checks on every page load whether its cached copy is still current.
 
 If an abapGit repository on your system still points at abap2UI5/frontend, where the BSP came from before 1.151.0, see [Coming from the frontend repository](/configuration/installation#frontend-branches).
 
 ## Target Mapping
-The BSP ships one inbound of its own, `z2ui5-display` (semantic object `z2ui5`, action `display`), which opens the start page of abap2UI5. To give one app a tile of its own, create a target mapping for it. The parameter `app_start` decides which app starts — replace `Z2UI5_CL_MY_APP` with your app class. The semantic object is yours to choose; the name of the app class keeps the targets apart:
+The BSP ships one inbound of its own, `z2ui5-display` (semantic object `z2ui5`, action `display`), which opens the start page of abap2UI5. To give one app a tile of its own, create a target mapping for it. Replace `Z2UI5_CL_MY_APP` with your app class. Only `app_start` decides which app starts; the semantic object is yours to choose, and the class name keeps the targets apart:
 - Semantic Object: `Z2UI5_CL_MY_APP`
 - Action: `display`
 - URL: `/sap/bc/ui5_ui5/sap/z2ui5`
@@ -37,7 +37,7 @@ Maintain the target mapping and its tile in a catalog, with the Launchpad Design
 
 ## Launchpad Features
 
-The [samples](#working-samples) at the end of this page show each feature in a runnable class.
+The [samples](#working-samples) at the end of this page show the title, the startup parameters and the navigation in runnable classes.
 
 ### Detect the Launchpad Context
 `client->get( )-check_launchpad_active` tells whether the app runs inside a Launchpad — to hide your own page header or to guard Launchpad-only features:
@@ -60,13 +60,13 @@ client->follow_up_action(
 `cs_event-set_title_launchpad` sets the shell title only. [Title](/cookbook/browser_interaction/title) has both in detail.
 
 ### Read Startup Parameters
-`client->get_start_param( )` (from 1.151.0 on) reads one start parameter, whichever way the app was started: the URL query first, then the launchpad's startup parameters from the target mapping, then the query of the launchpad intent in the hash. The name is matched in any case; the value comes back as the source carries it, and empty when no source has the parameter:
+`client->get_start_param( )` (from 1.151.0 on) reads one start parameter. It takes the first source that has it: the URL query, the startup parameters of the target mapping, the query of the launchpad intent in the hash. Upper and lower case of the name do not matter. The value comes back unchanged, and empty when no source has the parameter:
 
 ```abap
 DATA(lv_product) = client->get_start_param( `PRODUCT` ).
 ```
 
-The parameters stay readable on every later roundtrip and in every app the user navigates to. To list all startup parameters of the launchpad, read the name/value pairs in `client->get( )-t_comp_params`; here the name keeps the spelling of the target mapping:
+The parameters stay readable on every later roundtrip and in every app the user navigates to. `client->get( )-t_comp_params` lists all startup parameters of the launchpad; here the names keep the spelling of the target mapping:
 
 ```abap
 LOOP AT client->get( )-t_comp_params INTO DATA(ls_param).
@@ -76,13 +76,11 @@ ENDLOOP.
 
 ### Cross App Navigation
 
-Navigating between Fiori apps goes through the Launchpad's own cross-app
-navigation rather than through an abap2UI5 roundtrip, so the shell's history
-and back button keep working. The intent, the parameters and the way back are
-on [Launchpad Navigation](/cookbook/event_navigation/navigation/cross_app).
+The intent, the parameters and the way back are on
+[Launchpad Navigation](/cookbook/event_navigation/navigation/cross_app).
 
 ## Troubleshooting
-When a tile does not open, first check that the three nodes from [Installation](#installation) are active. An installation via abapGit can also leave stale caches. To clear them:
+When a tile does not open, for example with `Failed to load component for navigation intent …`, first check that the three nodes from [Installation](#installation) are active. Then clear the caches, which an installation with abapGit can leave stale.
 
 ### Cache Management
 
@@ -102,14 +100,14 @@ When a tile does not open, first check that the three nodes from [Installation](
 ### Manual Deployment
 If clearing caches doesn't fix it, push the frontend app manually:
 
-1. Build the app the BSP is written from: the folder `app_source` of abap2UI5, with `npm install` and `npm run build`. Its `dist` folder is what to push. If `npm install` finds no matching version of `@abap2ui5/embed-control`, see the note on [S/4 Public Cloud](/configuration/s4_public_cloud#_4-deploy-the-ui5-app-optional) and use the folder `app_source` in place of `app`.
+1. In the folder `app_source` of abap2UI5, run `npm install` and `npm run build`. If `npm install` finds no matching version of `@abap2ui5/embed-control`, see the note on [S/4 Public Cloud](/configuration/s4_public_cloud#_4-deploy-the-ui5-app-optional) and use the folder `app_source` in place of `app`.
 
-2. Use the SAP program `/UI5/UI5_REPOSITORY_LOAD` to push the app to the server, as `Z2UI5`.
+2. Push the resulting `dist` folder to the server as `Z2UI5`, with the SAP program `/UI5/UI5_REPOSITORY_LOAD`.
 <img width="942" height="858" alt="UI5 Repository Load program for manual frontend deployment" src="https://github.com/user-attachments/assets/2eac29f4-596e-4bab-8a17-7a8f86630b95">
 
 ## Launchpad KPIs
 
-The launchpad-kpi add-on shows a number of your app, such as its open items, on the Launchpad tile. It is Standard ABAP only. Pull its branch `standard` with abapGit, or `702` below 7.50.
+The launchpad-kpi add-on shows a number of your app, such as its open items, on the Launchpad tile. It runs on Standard ABAP only. Pull its branch `standard` with abapGit, or `702` below 7.50.
 
 <svg class="a2ui5-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg> [Repository](https://github.com/abap2UI5-addons/launchpad-kpi)
 
@@ -133,7 +131,7 @@ INTERFACE z2ui5_if_lp_kpi
 
 ENDINTERFACE.
 ```
-(2/3) Implement the interface in your app class next to `z2ui5_if_app`. The `count` method holds the KPI logic (e.g., counting open items from the database):
+(2/3) Implement the interface in your app class next to `z2ui5_if_app`:
 <!-- playground: no Run button — z2ui5_if_lp_kpi lives in abap2UI5-addons, which the playground does not carry -->
 ```abap
 CLASS zcl_my_kpi_app DEFINITION PUBLIC.
@@ -166,7 +164,7 @@ ENDCLASS.
 To pass a value to `count`, append `and FILTER eq '<value>'`. A call the service cannot answer - no such class, the interface missing, an exception in `count` - gets HTTP 400 with the reason, never a number. To test the service alone, call the URL with the add-on's sample class `z2ui5_cl_lp_kpi_hello`.
 
 ## Background
-The steps above are complete on their own. The article series they come from has a screenshot of every dialog:
+The article series behind this page has a screenshot of every dialog:
 - [Installation & Configuration](https://www.linkedin.com/pulse/copy-abap2ui5-host-your-apps-sap-fiori-launchpad-abap2ui5-ocn2e/)
 - [Features: Title, Parameters, Navigation](https://www.linkedin.com/pulse/abap2ui5-host-your-apps-sap-fiori-launchpad-23-features-abap2ui5-upche/)
 - [Integration of KPIs](https://www.linkedin.com/pulse/abap2ui5-host-your-apps-sap-fiori-launchpad-33-kpis-abap2ui5-uuxxe/)

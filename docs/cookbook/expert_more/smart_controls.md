@@ -13,15 +13,15 @@ description: SmartFilterBar, SmartTable, SmartForm and SmartChart from sap.ui.co
 ---
 # Smart Controls
 
-Smart controls from the `sap.ui.comp` library (SmartFilterBar, SmartTable, SmartForm, SmartField, SmartChart) build their UI from **OData V2 metadata**. Combined with variant management, they give a list report without hand-built columns or filters.
+Smart controls from the `sap.ui.comp` library (SmartFilterBar, SmartTable, SmartForm, SmartField, SmartChart) build their UI from **OData V2 metadata**: a list report with variants needs no hand-built columns or filters.
 
 ::: warning SAPUI5 only
-`sap.ui.comp` ships with SAPUI5 but not with OpenUI5 — apps using smart controls need a SAPUI5 bootstrap. See [UI5 Bootstrapping](/configuration/setup/ui5_bootstrapping).
+`sap.ui.comp` ships with SAPUI5 but not with OpenUI5: an app with smart controls needs a SAPUI5 bootstrap. See [UI5 Bootstrapping](/configuration/setup/ui5_bootstrapping).
 :::
 
 ## Declaring the Namespaces
 
-Smart controls live in `sap.ui.comp` sub-namespaces, so each one needs its `xmlns` on the root `View`, as in a hand-written UI5 view. The three below cover a list report:
+Smart controls live in `sap.ui.comp` sub-namespaces, each with its own `xmlns` on the root `View`. These three cover a list report:
 
 ```abap
     DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
@@ -33,16 +33,25 @@ Smart controls live in `sap.ui.comp` sub-namespaces, so each one needs its `xmln
             )->a( n = `xmlns:smartVariantManagement` v = `sap.ui.comp.smartvariants` ).
 ```
 
-`smartform`, `smartfield`, `smartchart` and `navpopover` are declared the same way. Smart controls are metadata-driven, so the app usually carries no ABAP data — it switches the default model to an OData service instead (see [OData](/cookbook/expert_more/odata)):
+`smartform`, `smartfield`, `smartchart` and `navpopover` are declared the same way. The data comes from an OData service, which becomes the default model of the view (see [OData](/cookbook/expert_more/odata)):
 
 ```abap
 client->view_display( val                       = view->stringify( )
                       switch_default_model_path = `/sap/opu/odata/IWBEP/GWSAMPLE_BASIC/` ).
 ```
 
+When the annotations are not in the metadata of the service, name their file
+as well:
+
+```abap
+client->view_display( val                           = view->stringify( )
+                      switch_default_model_path     = `/sap/opu/odata/sap/UI_PRODUCTLIST`
+                      switch_default_model_anno_uri = `/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Annotations(TechnicalName='UI_PRODUCTLIST_VAN',Version='0001')/$value` ).
+```
+
 ## Page Variant
 
-A page variant is one `SmartVariantManagement` that owns the persistency for the whole page; SmartFilterBar and SmartTable register with it through their `smartVariant` association, each contributing its own `persistencyKey`. `page` holds the `Page` element of the view:
+A page variant is one `SmartVariantManagement` that stores the variants of the whole page. SmartFilterBar and SmartTable register with it through `smartVariant`, each with its own `persistencyKey`. `page` holds the `Page` element of the view:
 
 ```abap
     page->tag( n = `SmartVariantManagement` ns = `smartVariantManagement`
@@ -65,11 +74,11 @@ A page variant is one `SmartVariantManagement` that owns the persistency for the
         )->a( n = `persistencyKey`         v = `SmartTablePKey` ).
 ```
 
-Without an annotated `UI.LineItem` the SmartTable starts with no columns, so set `initiallyVisibleFields` — name the columns the table is meant to show.
+Without an annotated `UI.LineItem` the SmartTable starts with no columns: name the columns to show in `initiallyVisibleFields`.
 
 ### The `SMART_VARIANT_INIT` Handshake
 
-In a hand-written UI5 app, the controller calls `initialise( )` on the variant management once the smart controls have registered. Without it, the page variant never gets a personalizable control — saving a view fails in `sap.ui.fl` and stored views are never loaded. In abap2UI5, the `smart_variant_init` frontend action performs this handshake. Call it right after `view_display( )`, in the same branch:
+A page variant works only after `initialise( )` on the variant management, which a UI5 controller would call. Without it, saving a variant fails in `sap.ui.fl` and stored variants are never loaded. In abap2UI5, the frontend action `smart_variant_init` does this. Call it right after `view_display( )`, in the same branch:
 
 ```abap
 client->follow_up_action( val   = client->cs_event-smart_variant_init
@@ -78,9 +87,50 @@ client->follow_up_action( val   = client->cs_event-smart_variant_init
 
 `t_arg` is positional: the id of the `SmartVariantManagement`, then optionally the id of the personalizable control — here the `SmartFilterBar`; the default is the first control that registers itself. Pass the id: without one the action waits up to five seconds for a registration, which needs the OData metadata, then gives up with an error in the browser console.
 
+### Conditions as an ABAP Range: `SmartMultiInput`
+
+A `SmartMultiInput` with `supportRanges` lets the user enter conditions like a
+selection screen. The invisible control `z2ui5:SmartMultiInputExt` brings them
+into a table, and writes the table back into the field after a rebuild:
+
+```abap
+" PUBLIC SECTION
+TYPES: BEGIN OF ty_s_range,
+         exclude      TYPE abap_bool,
+         operation    TYPE string,
+         value1       TYPE string,
+         value2       TYPE string,
+         keyfield     TYPE string,
+         tokentext    TYPE string,
+         tokenlongkey TYPE string,
+       END OF ty_s_range.
+DATA mt_range TYPE STANDARD TABLE OF ty_s_range WITH EMPTY KEY.
+```
+
+```abap
+)->tag( n = `SmartMultiInputExt` ns = `z2ui5`
+    )->a( n = `multiInputId` v = `productType`
+    )->a( n = `rangeData`    v = client->_bind( val = mt_range switch_default_model = abap_true )
+    )->a( n = `change`       v = client->_event( `RANGE_CHANGED` )
+
+)->tag( n = `SmartMultiInput` ns = `smi`
+    )->a( n = `id`                v = `productType`
+    )->a( n = `value`             v = `{ProductType}`
+    )->a( n = `entitySet`         v = `ProductType_2`
+    )->a( n = `supportRanges`     v = `true`
+    )->a( n = `enableODataSelect` v = `true` )
+```
+
+The view declares `xmlns:z2ui5="z2ui5.cc"` and
+`xmlns:smi="sap.ui.comp.smartmultiinput"`. `operation` is the UI5 name of the
+condition (`EQ`, `BT`, `Contains`, `StartsWith`, …), not an ABAP option:
+`Contains` becomes `CP` with `*` around `value1`. An operation that starts with
+`Not` is the positive one with the sign turned round. `Z2UI5_CL_SMPS_APP_319`
+has the complete mapping.
+
 ## Classic FilterBar with Variants
 
-A **classic** `sap.ui.comp.filterbar.FilterBar` knows nothing about variants: a UI5 controller has to write the callbacks (`registerFetchData` / `registerApplyData` / `registerGetFiltersWithValues`), add a `PersonalizableInfo` and mark the variant dirty on each filter change. The `filter_bar_variant_init` frontend action does this wiring between a classic FilterBar and a `SmartVariantManagement`, with no JavaScript in the app:
+A **classic** `sap.ui.comp.filterbar.FilterBar` does not register with a variant management itself. The frontend action `filter_bar_variant_init` connects the two, including the callbacks a UI5 controller would contain (`registerFetchData`, `registerApplyData`, `registerGetFiltersWithValues`) and the mark for a changed variant:
 
 ```abap
 client->follow_up_action( val   = client->cs_event-filter_bar_variant_init

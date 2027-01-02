@@ -4,7 +4,7 @@ description: Upload an XLSX into an internal table and download an internal tabl
 ---
 # Spreadsheet
 
-Upload an XLSX into an internal table and download an internal table as XLSX:
+Upload an XLSX into an internal table and download an internal table as XLSX, in one of four ways:
 
 | Way | Import | Export | Needs |
 |---|---|---|---|
@@ -14,7 +14,7 @@ Upload an XLSX into an internal table and download an internal table as XLSX:
 | [in the browser](#export-in-the-browser) | no | yes | the custom-controls add-on and SAPUI5 |
 
 ::: tip **Prefer the backend**
-The first three read and write the file in ABAP: they run on every UI5 release, OpenUI5 included, and can be unit tested.
+The first three ways work on the file in ABAP: they run on every UI5 release, OpenUI5 included, and can be unit tested.
 :::
 
 ## Upload
@@ -71,10 +71,8 @@ ENDCLASS.
 ```
 
 ```abap [lcl_help]
-"The helper class converts the uploaded file into an internal table.
-"The file uploader returns a data URI string (e.g. 'data:application/...;base64,<payload>'),
-"so we first split at ';' and ',' to extract the raw Base64 payload.
-"cl_fdt_xl_spreadsheet (from the BRFplus framework) then parses the XLSX binary
+"val is a data URI: 'data:application/...;base64,<payload>'.
+"cl_fdt_xl_spreadsheet (from the BRFplus framework) parses the XLSX binary
 "and returns the first worksheet as a dynamic internal table.
 
 CLASS lcl_help DEFINITION.
@@ -161,11 +159,9 @@ Convert an internal table to an XLSX file and download it:
 ```
 
 ```abap [lcl_help]
-"The helper class converts an internal table to a downloadable XLSX file.
-"It uses cl_salv_table to derive a field catalog from the table structure,
-"then cl_salv_bs_lex exports the data as XLSX into an xstring.
-"Finally the xstring is Base64-encoded and wrapped in a data URI
-"so the browser can trigger the file download.
+"cl_salv_table derives a field catalog from the table structure,
+"cl_salv_bs_lex writes the XLSX into an xstring,
+"and the result is the data URI the browser downloads.
 
 CLASS lcl_help DEFINITION.
 
@@ -221,7 +217,7 @@ ENDCLASS.
 :::
 
 ::: tip **Into a business object**
-To create the uploaded rows in a RAP business object - with a preview, one `MODIFY ENTITIES` for all rows and every refusal shown on its row - see the guide [Excel Import into RAP](/tutorials/everyday/excel_import_rap).
+To create the uploaded rows in a RAP business object, with a preview and every refusal shown on its row, see [Excel Import into RAP](/tutorials/everyday/excel_import_rap).
 :::
 
 ::: tip **ABAP Cloud**
@@ -230,7 +226,7 @@ The snippets above are not ABAP Cloud compatible. For ABAP Cloud, replace the co
 
 ## Export Popup
 
-`z2ui5_cl_utk_pop_export` of the [ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) exports an internal table. The popup shows the table's columns; the user picks the ones the file gets, changes their headers, names the file and the sheet, and the browser downloads the `.xlsx`. The file is written in the backend, so it runs on every UI5 release, OpenUI5 included - a number becomes a number cell, a date a date cell:
+`z2ui5_cl_utk_pop_export` of the [ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) exports an internal table. The user picks the columns, changes their headers, names the file and the sheet, and the browser downloads the `.xlsx`. A number becomes a number cell, a date a date cell:
 
 ```abap
 IF client->check_on_event( `EXPORT` ).
@@ -251,14 +247,18 @@ ENDIF.
 ```
 
 - Without `i_fields` every elementary component is offered, headed by the text of its data element.
-- For a file without the dialog, the popup's static methods give the same workbook: `z2ui5_cl_utk_pop_export=>xlsx_by_columns( tab = mt_order t_column = z2ui5_cl_utk_pop_export=>columns_by_tab( mt_order ) )`.
-- Underneath is `z2ui5_cl_utk_util_xlsx`, an XLSX writer and reader in plain ABAP - no abap2xlsx, no XCO, no SALV - that runs on every release down to 7.02 and on ABAP Cloud (a renamed copy of `zabaputil_cl_util_util_xlsx` from [`abap-util/technical-api`](https://github.com/abap-util/technical-api)).
-- The called popup takes the screen, so the app has to display its view again when it returns. `check_on_navigated( )` is true on that roundtrip as well: keep the `check_on_nav_back( )` branch in an `IF` of its own, before the `IF` that displays the view. An `ELSEIF` below `check_on_navigated( )` is never reached.
-- The add-on is installed separately with abapGit.
+- Without the dialog, static methods give the same workbook as an `xstring`: `z2ui5_cl_utk_pop_export=>xlsx_by_columns( tab = mt_order t_column = z2ui5_cl_utk_pop_export=>columns_by_tab( mt_order ) )`.
+- The file is written by `z2ui5_cl_utk_util_xlsx`, an XLSX writer and reader in plain ABAP. It needs no abap2xlsx, XCO or SALV and runs on every release down to 7.02 and on ABAP Cloud (a renamed copy of `zabaputil_cl_util_util_xlsx` from [`abap-util/technical-api`](https://github.com/abap-util/technical-api)).
+- The popup takes the screen: display the view of the app again when it returns. `check_on_navigated( )` is true on that roundtrip as well, so an `ELSEIF` below it is never reached. Keep the `check_on_nav_back( )` branch in an `IF` of its own, before the `IF` that displays the view.
 
 ## Import Popup
 
-`z2ui5_cl_utk_pop_import` of the [ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) imports an `.xlsx` or `.csv` file into an internal table. The user picks the file; the popup maps the columns to the fields by the header row and lets the user correct the mapping, converts every cell to the type of its field, shows the rows with their state and their messages, and hands back the good ones:
+`z2ui5_cl_utk_pop_import` of the [ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) imports an `.xlsx` or `.csv` file into an internal table. The popup:
+
+1. lets the user pick the file
+2. maps the columns to the fields by the header row; the user can correct the mapping
+3. converts every cell to the type of its field and shows the rows with their state and messages
+4. hands back the good rows
 
 ```abap
 " mt_order - any standard table of a flat structure; only its line type is taken
@@ -282,13 +282,14 @@ ENDIF.
 ```
 
 - Without `i_fields` every elementary component of the line type is imported.
-- The popup neither writes to the database nor checks an authorization: both are up to the app.
+- The popup neither writes to the database nor checks an authorization: both are the app's job.
 - Display the view again on the return, as described for the [Export Popup](#export-popup).
-- The [README of the add-on](https://github.com/abap2UI5-addons/ui-toolkit#import-a-spreadsheet) covers a check of your own per row (the interface `z2ui5_if_utk_pop_import`), an import that is offered only while no row has an error, and the same steps as static methods for a file the app already has.
-- The add-on is installed separately with abapGit.
+- For your own check per row, implement `z2ui5_if_utk_pop_import` and pass the class name as `i_check_class`.
+- `i_all_or_nothing = abap_true` offers the import only while no row has an error.
+- The [README of the add-on](https://github.com/abap2UI5-addons/ui-toolkit#import-a-spreadsheet) has the accepted date and number formats, and the same steps as static methods for a file the app already has.
 
 ## abap2xlsx
-The open-source project [abap2xlsx](https://github.com/abap2xlsx/abap2xlsx) is an alternative to the XLSX APIs above, which can change between releases. The example replaces `lcl_help` of the [download](#download); the handler also catches `zcx_excel`:
+The open-source project [abap2xlsx](https://github.com/abap2xlsx/abap2xlsx) replaces the XLSX APIs of the system, which can change between releases. The example replaces `lcl_help` of the [download](#download); the handler also catches `zcx_excel`:
 ::: code-group
 
 ```abap
@@ -354,4 +355,4 @@ ENDCLASS.
 :::
 
 ## Export in the Browser
-SAPUI5 ships `sap.ui.export.Spreadsheet`, which writes a table's rows to an `.xlsx` in the browser without a roundtrip. The `ExportSpreadsheet` control of the [custom-controls add-on](https://github.com/abap2UI5-addons/custom-controls) (builder class `z2ui5_cl_cci_spreadsheet`) wraps it for an abap2UI5 view. It needs SAPUI5: OpenUI5 does not carry `sap.ui.export`, and the button stays disabled there.
+The `ExportSpreadsheet` control of the [custom-controls add-on](https://github.com/abap2UI5-addons/custom-controls) (builder class `z2ui5_cl_cci_spreadsheet`) is a button that writes a table's rows to an `.xlsx` in the browser, without a roundtrip. It uses `sap.ui.export.Spreadsheet`, which only SAPUI5 has: on OpenUI5 the button stays disabled.

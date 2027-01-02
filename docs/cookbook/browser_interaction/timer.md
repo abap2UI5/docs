@@ -7,7 +7,7 @@ description: Raise a backend event on a timer - timer_set( ) declares a repeatin
 ---
 # Timer
 
-Raise a backend event after a delay, or every few seconds, without user interaction - for dashboards, status monitors, or any delayed or periodic update. There are two ways:
+Raise a backend event after a delay, or every few seconds, without user interaction. There are two ways:
 
 - `client->timer_set( )` **declares** a repeating timer for the app. The framework keeps it running for as long as the app has the screen.
 - The `start_timer` frontend action fires **once** after a delay, or repeats when asked to.
@@ -67,17 +67,17 @@ CLASS zcl_sample_timer IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The counter increments every 2 seconds. The declaration is stored with the app, in its draft, and the framework arms it whenever the app gets the screen: on its first display, when an app it called - a popup app included - leaves again, and on a browser Back/Forward restore or an app-state link. It stops when the app is left with `nav_app_call( )` or `nav_app_leave( )` and runs again when the app comes back, so the `check_on_navigated( )` branch has nothing to re-arm.
+The counter increments every 2 seconds. The declaration is stored with the app. The timer stops when the app is left with `nav_app_call( )` or `nav_app_leave( )` and runs again when the app gets the screen back: after a called app or popup app, a browser Back/Forward restore or an app-state link. The `check_on_navigated( )` branch has nothing to do for it.
 
 - **Stop it** with `client->timer_stop( )`. An empty event or a delay of 0 does the same.
 - **Change it** by calling `timer_set( )` with other values; the new timer runs from this response on.
-- **State it on every roundtrip** if that is simpler, for example from the method that renders the view: an unchanged timer that runs is not sent again, and a tick that leaves the app unchanged writes no new draft.
+- **Calling it again** with the same values is harmless, for example from the method that renders the view: a running timer is not sent again.
 
-A user event between two ticks pauses the timer: the next tick comes the full delay after that event's response. A click that meets a tick in flight is not lost; it is sent once the tick's response is applied.
+A user event between two ticks pauses the timer: the next tick comes the full delay after that event's response. A click during a tick is sent once the tick's response is applied.
 
 ## One-Shot Timer
 
-The `start_timer` frontend action fires once, for a deferred action such as opening a new tab after a short delay. Pass the event name and the delay in milliseconds:
+The `start_timer` frontend action fires once. Pass the event name and the delay in milliseconds:
 
 ```abap
 ELSEIF client->check_on_event( `BUTTON_OPEN_NEW_TAB` ).
@@ -89,22 +89,23 @@ ELSEIF client->check_on_event( `FIRE_OPEN_TAB` ).
                   t_arg = VALUE #( ( `/sap/bc/z2ui5?app_start=z2ui5_cl_my_report` ) ) ).
 ```
 
-There is one timer per app, and **every roundtrip cancels a pending one-shot timer**: a user event within the delay ends it, unless its handler calls `start_timer` again. Calling `start_timer` again before the previous one fires replaces it. A `start_timer` also takes the timer over from a `timer_set( )` declaration and drops the declaration; call `timer_set( )` again to hand it back.
+- **Every roundtrip cancels a pending one-shot timer.** After a user event within the delay, the handler has to call `start_timer` again.
+- **There is one timer per app.** A second `start_timer` replaces the first. Called from a handler, `start_timer` or `stop_timer` also drops a `timer_set( )` declaration; call `timer_set( )` again to restore it.
 
 ## Repeating Without a Declaration
 
-A fourth argument `` `X` `` - the arguments are event, delay, the no-busy flag and the repeat flag - makes `start_timer` repeat: the browser arms the same tick again after every response, and a user event in between pauses it. It keeps running under a popup of the same app and ends with `cs_event-stop_timer`, a new `start_timer`, a navigation to another app or a Back/Forward restore:
+Prefer `timer_set( )` for a poll: it also comes back after a navigation. `start_timer` repeats with a fourth argument `` `X` `` - the arguments are event, delay, no-busy flag and repeat flag. It keeps running under a popup of the same app and ends with `cs_event-stop_timer`, a new `start_timer`, a navigation to another app or a Back/Forward restore:
 
 ```abap
 client->follow_up_action( val   = client->cs_event-start_timer
                           t_arg = VALUE #( ( `TICK` ) ( `5000` ) ( `` ) ( `X` ) ) ).
 ```
 
-`cs_event-stop_timer` cancels the pending tick and ends a repeating timer. Wired to a button, it stops the timer in the browser without a roundtrip. Prefer `timer_set( )` for a poll: it also comes back after a navigation.
+`cs_event-stop_timer` cancels the pending tick and ends a repeating timer. Written into the `press` of a button, it does so without a roundtrip. A timer declared with `timer_set( )` then starts again when the app gets the screen back.
 
 ## Without the Busy Indicator
 
-Each tick is a backend roundtrip, so when the backend takes longer than a second, the full-screen busy indicator comes up. For a tick nobody is waiting on - a background poll, or a carousel or ticker that moves on by itself - keep it down with `no_busy`:
+When a tick takes longer than a second, the full-screen busy indicator comes up. For a tick nobody is waiting for, such as a background poll, keep it down with `no_busy`:
 
 ```abap
 client->timer_set( event    = `TICK`
@@ -119,13 +120,49 @@ client->follow_up_action( val   = client->cs_event-start_timer
                           t_arg = VALUE #( ( `TICK` ) ( `5000` ) ( `X` ) ) ).
 ```
 
-Write it as the string `` `X` ``, not `abap_true`: `t_arg` is a string table, and abaplint's syntax check rejects a `c` value such as `abap_true` as one of its rows.
-
-Only the overlay goes - the flag does for the tick what [`check_no_busy`](/resources/api#event) does for an `_event( )`. Leave it off for a tick the user is waiting for; there the overlay tells them the app is working.
+Write the string `` `X` ``, not `abap_true`: `t_arg` is a string table, and abaplint rejects a `c` value as its row. For an `_event( )` the same flag is [`check_no_busy`](/resources/api#event).
 
 ::: warning
-Each timer tick causes a full backend roundtrip. Use sensible intervals (e.g. 2000 ms or more) to avoid heavy server load.
+Each tick is a full backend roundtrip. Use intervals of 2000 ms or more to keep the server load low. A tick that changes nothing in the app writes no new draft.
 :::
+
+## While the User Is Typing
+
+A tick that only changes data leaves the focus and the typed text where they are. Do not call `view_display( )` in its branch: it builds new controls.
+
+A `SearchField` writes every keystroke into its bound attribute, so a tick can arrive with half a word. If the tick filters too, keep the applied filter in an attribute of its own:
+
+```abap
+ELSEIF client->check_on_event( `SEARCH` ).
+  mv_filter = mv_search.
+  filter_rows( ).
+
+ELSEIF client->check_on_event( `TICK` ).
+  read_jobs( ).
+  filter_rows( ).   " uses mv_filter, not mv_search
+```
+
+## Showing Progress of a Long Step
+
+The browser shows nothing new until `main( )` returns, so a progress bar changed
+inside a loop jumps straight to its last value. Split the work into packages, one
+per roundtrip, and let a one-shot timer start the next:
+
+```abap
+ELSEIF client->check_on_event( `STEP` ).
+
+  process_next_package( ).
+  mv_percent = mv_percent + 25.
+  IF mv_percent < 100.
+    client->follow_up_action( val   = client->cs_event-start_timer
+                              t_arg = VALUE #( ( `STEP` ) ( `0` ) ( `X` ) ) ).
+  ENDIF.
+```
+
+Bind `mv_percent` to `percentValue` of a `ProgressIndicator`; the third argument
+keeps the busy indicator away. Each package is a roundtrip and an LUW of its own.
+Work that must be one LUW, or that has to go on after the user closes the page,
+belongs in a background job. Sample `Z2UI5_CL_SMP_APP_064` is the complete app.
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

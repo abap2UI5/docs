@@ -4,25 +4,20 @@ description: A complete edit screen on a draft-enabled RAP business object - sta
 ---
 # RAP Draft: The Full Edit Screen
 
-This page continues [Draft Handling](/cookbook/eml_cds_sql/draft_handling),
-which explains what a RAP draft is and shows the four EML calls and a minimal
-app. Read that page first.
+This page builds an edit screen that starts read-only and locks the record when
+the user starts to edit. Read
+[Draft Handling](/cookbook/eml_cds_sql/draft_handling) first: it explains what a
+RAP draft is and what the four EML calls do.
 
-The minimal app opens a draft on startup, so it locks the record the moment anyone looks at it. A production app needs more:
+The app has two modes:
 
-- **Start read-only.** Show the active record first; lock only when the user clicks *Edit*.
-- **Handle an existing draft.** The user, or someone else, may already have a draft open for this record.
-- **Confirm before discarding.** Do not silently throw away what the user typed.
+- **VIEW mode** — shows the active record read-only. Opening the app takes no lock and creates no draft.
+- **EDIT mode** — a draft is open, the inputs are editable, and the RAP framework holds the lock.
 
-The app built here has two modes:
-
-- **VIEW mode** — read-only display of the active database record. No lock, no draft.
-- **EDIT mode** — a draft is open; inputs are editable. The RAP framework holds the lock.
-
-Toggling between the modes drives the draft lifecycle (acquire, resume, save, activate, discard).
+It also handles a draft that already exists, and it asks before it discards what the user typed.
 
 ## 1. App Startup — Always Begin in View Mode
-On `on_init` the app reads the **active** record and renders it read-only. No draft is touched, so other users can still edit the record.
+`on_init( )` reads the **active** record and shows it read-only. No draft is touched, so other users can still edit the record.
 ```abap
 METHOD on_init.
   mode       = `VIEW`.
@@ -46,10 +41,9 @@ METHOD read_active.
   ENDIF.
 ENDMETHOD.
 ```
-`%is_draft = if_abap_behv=>mk-off` makes the read return the **active** row, not any open draft.
 
 ## 2. Entering Edit Mode — Check for an Existing Draft
-When the user clicks **Switch to Edit Mode**, the app first checks whether a draft exists for this key, and who owns it. It reads the BO's draft table (here `cabnk_bank_d`) joined with `sdraft_admin`. The full class at the end of the page also shows when the draft was last changed.
+When the user clicks **Switch to Edit Mode**, the app first checks whether a draft exists for this key and who owns it. It reads the draft table of the business object (here `cabnk_bank_d`) joined with `sdraft_admin`. The full class also shows when the draft was last changed.
 ```abap
 METHOD check_existing_draft.
   SELECT SINGLE a~created_by, a~last_changed_at
@@ -87,17 +81,13 @@ METHOD check_existing_draft.
   ENDIF.
 ENDMETHOD.
 ```
-Three branches:
-- **no draft** — call `draft_acquire( )` and, when the draft could be opened, go straight to EDIT,
-- **same user** — ask, with a confirm box, whether to resume or throw the draft away,
-- **other user** — refuse and stay in VIEW with a status text.
 
 ::: tip
-The name `cabnk_bank_d` is BO-specific. For your own BO, it follows the `draft table` keyword in the behavior definition. To find out only whether a draft exists, no table is needed: `READ ENTITIES` with `%is_draft = if_abap_behv=>mk-on` returns a row when there is one.
+`cabnk_bank_d` is the draft table of `I_BankTP` on current S/4HANA; other releases may differ. For another business object, the name follows the `draft table` keyword in the behavior definition. To find out only whether a draft exists, no table is needed: [read the draft](/cookbook/eml_cds_sql/draft_handling#the-four-building-blocks) with EML.
 :::
 
 ## 3. Acquiring a Fresh Draft
-The `Edit` action creates a new draft. `%param-preserve_changes = abap_true` tells RAP to keep an existing draft instead of overwriting it — defensive, since step 2 already checked.
+The `Edit` action creates the draft. `%param-preserve_changes = abap_true` protects a draft that someone opened after the check in step 2: `Edit` then fails instead of overwriting it.
 ```abap
 METHOD draft_acquire.
   MODIFY ENTITIES OF i_banktp
@@ -119,7 +109,7 @@ METHOD draft_acquire.
   draft_open = draft_commit( ).
 ENDMETHOD.
 ```
-Every step that changes something ends in `draft_commit( )`. A commit can fail like any other EML statement, so the method checks its answer and shows the messages:
+Every step that changes something ends in `draft_commit( )`, which checks the answer of the commit and shows the messages:
 ```abap
 METHOD draft_commit.
   COMMIT ENTITIES RESPONSE OF i_banktp
@@ -135,10 +125,10 @@ METHOD draft_commit.
   ENDIF.
 ENDMETHOD.
 ```
-After a successful `Edit`, the RAP framework holds the lock and a row exists in the draft table. `draft_open = abap_true` switches the view's inputs from read-only to editable.
+`draft_open = abap_true` makes the inputs of the view editable.
 
 ## 4. Resuming an Existing Draft
-If the user picks **Resume Draft**, the `Resume` action re-takes the lock on the existing draft without overwriting its contents.
+When the user picks **Resume Draft**, the `Resume` action takes the lock again and leaves the draft as it is.
 ```abap
 METHOD draft_resume.
   MODIFY ENTITIES OF i_banktp
@@ -160,7 +150,7 @@ ENDMETHOD.
 ```
 
 ## 5. Reading the Draft into the App's Fields
-Once a draft is open, read it with `%is_draft = if_abap_behv=>mk-on` so the inputs show the draft values, not the active record.
+Once a draft is open, the inputs show its values, not the active record: the read sets `%is_draft = if_abap_behv=>mk-on`.
 ```abap
 METHOD draft_read.
   IF draft_open = abap_false.
@@ -181,7 +171,7 @@ ENDMETHOD.
 ```
 
 ## 6. Saving Typed Values Back to the Draft
-The fields are bound (`client->_bind( … )`), so user input is in the ABAP variables on the next roundtrip. To persist it in the draft, push it there with `UPDATE FIELDS`.
+The user's input is in the bound ABAP variables, not yet in the draft. `UPDATE FIELDS` writes it there.
 ```abap
 METHOD save_current_to_draft.
   MODIFY ENTITIES OF i_banktp
@@ -204,10 +194,10 @@ METHOD save_current_to_draft.
   rv_success = draft_commit( ).
 ENDMETHOD.
 ```
-This helper is called before **Activate** and before exiting edit mode with **Keep Draft**, so nothing the user typed is dropped.
+The app calls this method before **Activate** and on **Keep Draft**, so nothing the user typed is lost.
 
 ## 7. Exiting Edit Mode — Compare Draft vs Active
-Switching back to VIEW compares the two input fields with the active record. Without a difference, the draft is discarded without a question. With one, a popup lets the user choose Keep or Discard. Compare every field the draft can change: a change in a field you leave out is discarded unasked.
+Switching back to VIEW compares the two input fields with the active record. Without a difference, the draft is discarded without a question. With one, a box asks whether to keep or discard it. Compare every field the draft can change: a change in a field you leave out is discarded unasked.
 ```abap
 METHOD has_changes_vs_active.
   READ ENTITIES OF i_banktp
@@ -225,10 +215,10 @@ METHOD has_changes_vs_active.
                      OR long_bank_name <> actives[ 1 ]-LongBankName ).
 ENDMETHOD.
 ```
-**Keep Draft** runs `save_current_to_draft( )` and leaves the draft on the server for later. **Discard Draft** runs `draft_discard( )`, in the full class below: the `Discard` action, which releases the lock and reverts the inputs to the active record.
+**Keep Draft** runs `save_current_to_draft( )` and leaves the draft on the server. **Discard Draft** runs `draft_discard( )`, which executes the `Discard` action (see the [full class](#full-snippet)). In both cases, the inputs then show the active record again.
 
 ## 8. Activating — Promote the Draft to Active
-Activation is two steps: save the typed values into the draft, then run the `Activate` action. On success the database row is updated and the app returns to VIEW mode. When the activation fails, for example on a validation, the draft stays open with what the user typed.
+The app saves the typed values into the draft, then runs the `Activate` action and returns to VIEW mode. When the activation fails, for example on a validation, the draft stays open with what the user typed.
 ```abap
 METHOD on_event_activate.
   IF save_current_to_draft( ) = abap_false.
@@ -259,7 +249,7 @@ ENDMETHOD.
 ```
 
 ## 9. The Event Map and the View
-The dispatcher in `z2ui5_if_app~main` wires UI events to the methods above:
+`z2ui5_if_app~main` calls the methods above:
 ```abap
 IF client->check_on_navigated( ).
   on_init( ).
@@ -285,7 +275,7 @@ ENDIF.
 ```
 Name both answers: the user can also close the box with the Escape key, and an `ELSE` branch would then throw the draft away.
 
-The view is a single `SimpleForm` whose `editable` and per-input `enabled` flags follow `draft_open`. The primary button's label and type flip between **Switch to Edit Mode** and **Switch to View Mode** based on `mode`, and **Activate** is enabled only while a draft is open.
+The view is a `SimpleForm`. Its `editable`, the `enabled` of both inputs and the **Activate** button follow `draft_open`. The other button reads **Switch to Edit Mode** or **Switch to View Mode**, depending on `mode`.
 
 ## Full Snippet
 
@@ -722,6 +712,5 @@ ENDCLASS.
 
 ## Where Next
 
-[Common Pitfalls](/cookbook/eml_cds_sql/draft_handling#common-pitfalls) on the
-Draft Handling page lists the mistakes made most often, with the step on this
-page that fixes each.
+[Common Pitfalls](/cookbook/eml_cds_sql/draft_handling#common-pitfalls) lists
+symptoms such as *Activate saves the old values*, with cause and fix.

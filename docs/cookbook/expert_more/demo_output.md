@@ -4,7 +4,7 @@ description: Show the HTML that cl_demo_output=>get( ) produces inside an abap2U
 ---
 # Demo Output
 
-An abap2UI5 view can show the HTML output of `CL_DEMO_OUTPUT`: build the HTML with `cl_demo_output=>get( )` and render it, together with a stylesheet, as the content of one `core:HTML` control. The stylesheet is needed because the HTML uses class names (e.g., `heading1`, `header`, `body`) that have no style definitions in the page.
+An abap2UI5 view can show the HTML output of `CL_DEMO_OUTPUT`: build the HTML with `cl_demo_output=>get( )` and render it as the content of one `core:HTML` control. Add a stylesheet: the page has no style definitions for the class names of this HTML, such as `heading1`, `header` and `body`.
 
 ::: tip
 Use this for prototypes and for porting demo programs. For production apps, build UI5 views.
@@ -64,11 +64,11 @@ CLASS zcl_sample_demo_output IMPLEMENTATION.
 ENDCLASS.
 ```
 
-UI5 reads a brace in an attribute value as binding syntax. So the braces of the CSS are written as `\{` and `\}`, and `escape_literal( )` does the same for the braces in the data.
+UI5 reads a brace in an attribute value as binding syntax: write the braces of the CSS as `\{` and `\}`; `escape_literal( )` escapes those in the data.
 
 ## A Whole HTML Document: `z2ui5:HTMLFrame`
 
-`core:HTML` puts markup into the page of the app, so it shares the page's styles. For a complete HTML document with its own stylesheet and with links that talk back — what `cl_gui_html_viewer` and its `SAPEVENT` are in the SAP GUI — use the custom control `z2ui5:HTMLFrame` (from 1.149.0 on): it shows the document in an iframe beside the controls of the view and raises the links and forms of the document as an event.
+`core:HTML` puts markup into the page of the app, so it shares the page's styles. For a complete HTML document with its own stylesheet, use the custom control `z2ui5:HTMLFrame` (from 1.149.0 on). It shows the document in an iframe and raises its `sapevent:` links and forms as an event, like `cl_gui_html_viewer` in the SAP GUI.
 
 ```abap
 " PUBLIC SECTION
@@ -85,10 +85,10 @@ DATA mv_html TYPE string.
                                                               ( `${$parameters>/postdata}` ) ) )
 ```
 
-- **Bind `content`.** Written into the view as a literal, the braces of the document's CSS would be read as binding syntax. A changed value renders the frame anew.
-- **A `sapevent:` link is the event.** A click on `<a href="sapevent:detail?id=4711">` raises `sapevent` with `action` = `detail` and `getdata` = `id=4711`. The submit of a `<form action="sapevent:save">` does the same; a form sent with `method="post"` hands its fields over in `postdata`, URL-encoded.
-- **The control decides nothing.** The app reads the three arguments with `client->get_event_arg( )` and answers with a new `mv_html`.
-- **No script runs in the document.** The frame inherits the Content Security Policy of the page, so an inline `<script>`, an `onclick=` or a `javascript:` URL in the document is refused by the browser.
+- **Bind `content`.** In a literal, UI5 would read the braces of the document's CSS as binding syntax. A changed value renders the frame anew.
+- **A `sapevent:` link is the event.** A click on `<a href="sapevent:detail?id=4711">` raises `sapevent` with `action` = `detail` and `getdata` = `id=4711`. The submit of a `<form action="sapevent:save">` does the same, with its fields URL-encoded in `postdata`, or in `getdata` when the form has `method="get"`. A form with any other action is not sent.
+- **The app answers.** Read the three arguments with `client->get_event_arg( )` and set a new `mv_html`.
+- **No script runs in the document.** The frame inherits the Content Security Policy of the page: the browser refuses an inline `<script>`, an `onclick=` and a `javascript:` URL.
 - **Other links stay in the frame.** A link with `target="_blank"` opens a tab of its own; any other navigates the frame, never the app.
 
 The properties are listed on [Custom Controls](/resources/controls#z2ui5-htmlframe).

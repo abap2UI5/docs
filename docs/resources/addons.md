@@ -1,30 +1,27 @@
 ---
 outline: [2, 4]
-description: The optional add-ons around abap2UI5 - HTTP and RFC connectors, a lock manager, table maintenance, launchpad KPIs - and open-source projects built with it.
+description: The optional add-ons around abap2UI5 - HTTP and RFC connectors, a lock manager, popups and table layouts, launchpad KPIs - and open-source projects built with it.
 ---
 # Add-ons
 
-abap2UI5 focuses on core capabilities — rendering views, handling events, and
-exchanging data. What goes beyond that lives in add-ons: ready-to-use apps,
-building blocks, integration, operations and the developer tools. Each is a
-repository of its own in the
-[abap2UI5-addons](https://github.com/abap2UI5-addons) organization, installed
-with abapGit and versioned on its own.
+Add-ons bring what the framework leaves out: ready-to-use apps, building blocks,
+integration, operations and developer tools. Each is a repository of its own in
+the [abap2UI5-addons](https://github.com/abap2UI5-addons) organization,
+installed with abapGit. In most of them a tag such as `1.153.0` (`1.153.0-702`
+for NetWeaver 7.02 to 7.40) names the abap2UI5 release it belongs to.
 
-**Build an app from the framework alone first.** A view, a dialog, a question,
-a value help or a table is a few lines of your own with the client API, and
-the app then needs nothing installed beside abap2UI5. An add-on is a second
-installation every system of the app has to carry. Look at the catalog when
-a requirement grows into a feature that would be a project of its own: table
-layouts the user saves, select-options with variants, a lock held across
-roundtrips, a classic report with a selection screen, a control UI5 does not
-ship.
+**Build an app from the framework alone first.** A view, a dialog, a value help
+or a table is a few lines of your own, while an add-on is a second installation
+every system of the app has to carry. Look at the catalog when a requirement
+would be a project of its own: table layouts the user saves, select-options with
+variants, a lock held across roundtrips, a classic report with a selection
+screen, a control UI5 does not ship.
 
 **Every add-on is on
-[Addons & Tools](https://abap2ui5-addons.github.io/){target="_self"}**, one
-tile each, leading to its repository — what it does, what it needs, how it is
-installed. This page lists only the add-ons this manual has a chapter about.
-The same catalog is published for tools and AI assistants, as
+[Addons & Tools](https://abap2ui5-addons.github.io/){target="_self"}**, one tile
+each, leading to its repository. This page lists the add-ons this manual has a
+chapter about, and five more that answer frequent questions. The same catalog is
+published for tools and AI assistants, as
 [`llms.txt`](https://abap2ui5-addons.github.io/llms.txt) and
 [`addons.json`](https://abap2ui5-addons.github.io/addons.json): for each add-on
 when to use it, the classes an app calls and what it depends on.
@@ -44,7 +41,7 @@ when to use it, the classes an app calls and what it depends on.
 | [embed-teams](https://github.com/abap2UI5-addons/embed-teams) | [Microsoft Teams](/integration/teams) |
 | [embed-mobile](https://github.com/abap2UI5-addons/embed-mobile) | [Native Mobile Shell](/integration/mobile_shell) |
 
-Five more have no chapter here and answer questions that come up often:
+Without a chapter here:
 
 - [`ui-toolkit`](https://github.com/abap2UI5-addons/ui-toolkit) — popups,
   table layouts and select-options with variants, the import of an `.xlsx` or
@@ -88,6 +85,6 @@ Other open-source projects that use abap2UI5:
 
 ## Contribution
 
-Built a feature or an open-source project with abap2UI5? Contribute to an
-existing repository or start your own, and add your project here so others can
-find it.
+Built an open-source project with abap2UI5? Add it to the table above with a
+pull request against [abap2UI5/docs](https://github.com/abap2UI5/docs), see
+[Contribution](/resources/contribution).

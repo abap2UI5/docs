@@ -9,9 +9,8 @@ The monitor interface ships with abap2UI5 1.147.0 and later. The Admin Cockpit
 add-on is installed from its own repository with abapGit, like every add-on.
 :::
 
-abap2UI5 keeps no record of the roundtrips it serves: what to log, where, for
-how long and under which privacy rules is a decision of the installation. The
-framework offers two things instead:
+abap2UI5 logs no roundtrips by itself. To see usage, response times and errors
+in production, install the Admin Cockpit or write a monitor class of your own:
 
 | You are | You want | Read |
 | --- | --- | --- |
@@ -24,9 +23,8 @@ framework offers two things instead:
 ## Admin Cockpit
 
 [**abap2UI5-addons/app-admin-cockpit**](https://github.com/abap2UI5-addons/app-admin-cockpit)
-answers three questions before abap2UI5 goes to production: *is it used, is it
-fast, is it safely configured?* It is an abap2UI5 app itself: install it with
-abapGit next to the framework and start it like any other app:
+shows whether abap2UI5 is used, fast and safely configured. It is an abap2UI5
+app: install it with abapGit next to the framework and start it with
 
 ```
 ?app_start=z2ui5_cl_cockpit_app
@@ -45,36 +43,31 @@ abapGit next to the framework and start it like any other app:
 | Agents | what AI agents did through the agent add-on's endpoint — shown when that add-on is installed | no; the agent add-on |
 | Settings | monitor mode, slow threshold, retention, privacy mode, administrators, and the change log | no |
 
-The tabs that need no monitor work on any installation: install, open, read
-the traffic light. What most of its security checks look at — the CSRF check,
-the CSP, the response headers — is explained on the
-[Security](/configuration/security) page.
+The tabs without the monitor work right after the installation. The checks
+behind the traffic light (CSRF, CSP, response headers) are explained on
+[Security](/configuration/security).
 
 ### Installation
 
-1. Install the framework first — 1.147.0 or later, the first release with
-   the monitor interface.
+1. Install the framework, 1.147.0 or later.
 2. Install the cockpit with abapGit into a package of its own. It runs on ABAP
    Cloud and on Standard ABAP from 7.50; on 7.02 to 7.40 pull its branch `702`,
    together with the `702` branch of abap2UI5. Its UI needs UI5 1.71 or later.
-3. Start the cockpit right away with `?app_start=z2ui5_cl_cockpit_app`. It shows
-   one button, *Claim the administrator role*: until somebody has claimed it,
-   the cockpit shows nothing else (see [Who may open it](#who-may-open-it)).
-   Press it.
-4. Switch the monitor on in your user exit, as described
-   [below](#switch-it-on) — `cs_config-check_monitor_active = abap_true` in
-   `set_config_http_post`. Do this once the pull is complete and every object
-   is active. Until the exit says so, the usage, error and performance tabs
-   stay empty. After the next click in any app, the Overview tab counts a
-   roundtrip.
+3. Start the cockpit right away with `?app_start=z2ui5_cl_cockpit_app` and press
+   *Claim the administrator role*, so that the administrator is you
+   ([Who may open it](#who-may-open-it)).
+4. Once every object of the package is active, set
+   `cs_config-check_monitor_active = abap_true` in `set_config_http_post` of
+   your user exit ([Switch it on](#switch-it-on)). Until then the usage, error
+   and performance tabs stay empty. After the next click in any app, the
+   Overview tab counts a roundtrip.
 
-Nothing in an HTTP handler changes, so the cockpit works on the node the
-framework ships (`/sap/bc/z2ui5`) and on a node of your own alike.
+The HTTP handler stays as it is: the cockpit works on the shipped node
+(`/sap/bc/z2ui5`) and on a node of your own.
 
-Two settings of the cockpit reach abap2UI5 only through the exit: how many
-steps of a session are kept, and who sees error details. To use them, replace
-the line of step 4 with this call. It also switches the monitor on, unless the
-*Mode* setting is `OFF`:
+Two settings of the cockpit need the exit: how many steps of a session are kept,
+and who sees error details. To use them, replace the line of step 4 with this
+call. It also switches the monitor on, unless the *Mode* setting is `OFF`:
 
 ```abap
 METHOD z2ui5_if_ui5_exit~set_config_http_post.
@@ -83,36 +76,30 @@ ENDMETHOD.
 ```
 
 ::: info The recorder needs the bodies
-The cockpit also records the request and the response of each roundtrip, for
-its session viewer and the screen playback. It reads them from the two body
-fields of the [roundtrip structure](#what-a-roundtrip-reports), which ship
-from abap2UI5 1.153.0 on. On an older abap2UI5 the cockpit counts and
-measures, and the recorder stays empty.
+The cockpit also records the request and the response of each roundtrip, for its
+session viewer and the screen playback. They come from the two body fields of
+the [roundtrip structure](#what-a-roundtrip-reports), which exist from abap2UI5
+1.153.0 on. On an older abap2UI5 the recorder stays empty.
 :::
 
 ### Who may open it
 
 The cockpit shows usage and configuration of the whole system and can delete
-drafts. Like every abap2UI5 app it can be started by anybody who reaches the
-abap2UI5 ICF node, so it checks access itself, at the top of its `main( )`, in
-this order:
+drafts. Everybody who reaches the ICF node can start it, so it checks access at
+the top of its `main( )`, in this order:
 
 1. **A class of your own implementing `z2ui5_if_cockpit_auth`** decides, when
-   the installation has one — the first implementing class by name, found the
-   way the user exit is found. A class that cannot be created denies.
-2. **Otherwise the administrator list** on the Settings tab: only the users on
-   it get in, everybody else sees "No authorization".
-3. **As long as that list is empty, the cockpit shows only the claim screen**
-   — one button, *Claim the administrator role* for the user in front of it,
-   and nothing of the system. The first user who presses it becomes the
-   administrator. The claim is a row with a fixed key, so of two users
-   claiming at the same moment exactly one wins, and it is written to the
-   change log. Until it is claimed, the security traffic light shows the
-   cockpit's own access in red.
+   there is one. Of several, the first by name is used. A class that cannot be
+   created denies.
+2. **Otherwise the administrator list** on the Settings tab: everybody else sees
+   "No authorization".
+3. **As long as that list is empty**, the cockpit shows only the button *Claim
+   the administrator role*. The first user who presses it becomes the
+   administrator. Until then the security traffic light shows the cockpit's own
+   access in red.
 
-Claim it right after the installation, so the administrator is you. More
-administrators are added on the Settings tab, and the last one cannot be
-removed there. A class of your own looks like this:
+Add more administrators on the Settings tab; the last one cannot be removed
+there. A class of your own looks like this:
 
 ```abap
 CLASS zcl_my_cockpit_auth DEFINITION PUBLIC FINAL CREATE PUBLIC.
@@ -141,9 +128,9 @@ ENDCLASS.
 `action` is `DISPLAY` (open the cockpit) or `CHANGE` (delete drafts, purge
 logs, change settings and administrators, reproduce errors).
 
-When the administrator has left, one class method starts over — from a
-two-line report, a console class (`if_oo_adt_classrun`) on ABAP Cloud or the
-class test environment in SE24 or ADT:
+When the administrator has left, appoint a new one from a two-line report, a
+console class (`if_oo_adt_classrun`) on ABAP Cloud or the class test environment
+in SE24 or ADT:
 
 ```abap
 " hand the cockpit to a named user ...
@@ -157,23 +144,21 @@ Both commit, and both are written to the change log.
 ### Privacy
 
 No user names are stored by default. Users are counted under a pseudonym made
-from the user name and a salt that is replaced every day. A pseudonym cannot be
-traced back to a name or linked to the same user on another day, so the cockpit
-shows "users per day" and never "users per month". Counting can be switched off
-entirely, or switched to plain user names.
+from the user name and a salt that is replaced every day. It cannot be traced
+back to a name or linked to another day, so the cockpit shows "users per day"
+and never "users per month". The Settings tab can switch the counting off, or to
+plain user names.
 
 Recording which employee used which application, when and how fast can be
-subject to co-determination by a works council — in Germany under § 87 (1)
-no. 6 BetrVG, whether or not anybody intends to evaluate individuals. The
-default and the "no counting" mode are designed to stay on the side of
-aggregate system monitoring; agree plain user names with your works council and
-your data protection officer before switching them on.
+subject to co-determination by a works council — in Germany under § 87 (1) no. 6
+BetrVG, whether or not anybody intends to evaluate individuals. Agree plain user
+names with your works council and your data protection officer before you switch
+them on.
 
 ### Housekeeping as a job
 
-The Drafts & Housekeeping tab deletes expired drafts and purges the cockpit's
-rows past their retention. One call does both in a background job, and also
-records the alerts for a high error rate or a slow p95:
+One call deletes expired drafts, purges the cockpit's rows past their retention
+and records the alerts for a high error rate or a slow p95:
 
 ```abap
 z2ui5_cl_cockpit_job=>run( ).
@@ -181,27 +166,29 @@ z2ui5_cl_cockpit_job=>run( ).
 
 On Standard ABAP put it into a report and schedule that in SM36; on ABAP Cloud
 it is an application job. Every 15 minutes is a good interval for the alerts.
-Without the job, the Overview tab shows what is exceeded right now but keeps no
-new alert.
+Without the job, the Overview tab shows what is exceeded right now but records
+no alert.
 
 ### The change log
 
-Every change made through the cockpit is recorded with time, user, action and
-details: administrators and roles, settings, deletions and purges, and every
-reproduced error. So is looking into other users' data: sessions opened or
-exported, and searches in the drafts. The Settings tab shows it, newest first.
-It lives in the cockpit's table `Z2UI5_T_24` and is kept as long as the
+The Settings tab lists, newest first and with time and user:
+
+- changes: administrators and roles, settings, deletions, purges, reproduced
+  errors
+- looks into other users' data: sessions opened or exported, searches in the
+  drafts
+
+The entries are in the table `Z2UI5_T_24` and are kept as long as the
 aggregates.
 
 ### Reproducing an error
 
-When the headless frontend from
-[Step 12](/tutorials/step-12#testing-the-roundtrip) of the tutorial is
-installed, the detail of an error group offers **Reproduce…** for the selected
-occurrence. It resumes the draft the failed request came with and fires the same
-event again through the simulator, so the app runs as it ran for the user. The
-cockpit then shows the exception chain, the messages the app showed and the view
-the roundtrip displayed.
+With the headless frontend from
+[Step 12](/tutorials/step-12#testing-the-roundtrip) of the tutorial installed,
+the detail of an error group offers **Reproduce…** for the selected occurrence.
+It resumes the draft of the failed request and fires the same event again. The
+cockpit then shows the exception chain, the messages of the app and the view the
+roundtrip displayed.
 
 ::: warning It re-runs the app logic for real
 Whatever the event writes, posts or sends happens again — as the administrator,
@@ -210,89 +197,84 @@ cockpit therefore offers it to administrators only (the `CHANGE` action), asks
 before it starts and writes every replay to the change log first.
 :::
 
-What can be reproduced, all of it stated in the dialog:
+What can be reproduced:
 
 - **Stateless apps only** — a stateful app keeps no draft to resume.
 - **Only drafts that still exist** — drafts expire, after 4 hours by default.
 - **Only your own drafts** — abap2UI5 binds a draft to its owner. The cockpit
   knows the owner from the user name (user tracking with plain names) or from
-  today's pseudonym (the default, same UTC day only). Without either it still
-  tries, and the simulator reports that there is no draft when the draft is
-  somebody else's.
+  the pseudonym (the default, same UTC day only). Without either it still tries,
+  and reports that there is no draft when it belongs to somebody else.
 - **The event, not the values** — what the user typed in that roundtrip and
   the event's arguments are not recorded, so they are not replayed.
 
-The cockpit names the simulator only at run time: it activates without it and
-does not offer the button.
+Without the headless frontend the cockpit does not offer the button.
 
 ### Agents
 
 When the [agent add-on](/advanced/agents#in-production-the-agent-add-on) is
-installed, the Agents tab reads its audit log and settings — at run time, with
-no dependency in either direction:
+installed, the Agents tab reads its audit log and settings:
 
 - whether the endpoint is enabled, the apps opted in, the app classes allowed
   or denied, and the agent administrators;
-- calls per day, per app and per MCP client. Each number is split into two
-  groups. Calls refused by **policy**: endpoint disabled, app not enabled for
-  agents, event forbidden or reserved for a human. Calls refused or failed
-  otherwise (**validation**): a wrong field or value, an unknown or expired
-  session, an exception in the app;
+- calls per day, per app and per MCP client, each with two counts of calls that
+  did not succeed. **Policy**: endpoint disabled, app not enabled for agents,
+  event forbidden or reserved for a human. **Validation**: a wrong field or
+  value, an unknown or expired session, an exception in the app;
 - the last calls with operation, event, outcome and text — the user only with
   user tracking set to plain names.
 
-The security traffic light gets a line for it. A disabled endpoint is green. An
-enabled one without an agent administrator is red. One that allows every app
-class, or reaches no app at all, is yellow.
+The security traffic light gets a line for the endpoint: green when it is
+disabled, red when it is enabled without an agent administrator, yellow when it
+allows every app class or reaches no app at all.
 
 ### What the cockpit records
 
-The add-on's monitor class maps the roundtrip structure by name and hands it to
-a recorder. The recorder writes aggregates per day, hour, app and event: counts,
-errors, the time of each phase, sizes and a latency histogram the p95 is read
-from. It also writes one raw row for each failed or slow roundtrip. The Settings
-tab decides how much and for how long:
+The cockpit writes aggregates per day, hour, app and event: counts, errors, the
+time of each phase, sizes and a latency histogram for the p95. It also writes
+one raw row for each failed or slow roundtrip. The Settings tab decides how much
+and for how long:
 
 | Setting | Default |
 | --- | --- |
-| Mode: `ALL`, `SAMPLE` (every error and a share of the rest), `ERRORS` or `OFF` | `ALL` |
+| Mode: `ALL`, `SAMPLE` (every error and a share of the rest, 10 percent by default), `ERRORS` or `OFF` | `ALL` |
 | A roundtrip is slow from | 2000 ms |
 | Retention of the raw rows and the users | 30 days |
 | Retention of the aggregates | 400 days |
 | Retention of the recorded bodies | 2 days; 0 stops recording them |
+| Hint for a large response, a large model | 500 KB, 1024 KB |
+| Alert for the error rate, for the p95 | 5 percent, 2000 ms; 0 switches a rule off |
+| Roundtrips an alert needs at least | 20 |
 
 The tables purge themselves once a day.
 
-The two bodies of a roundtrip are stored apart from that, unchanged. For a
-failed roundtrip the error text stands in for the response body.
+The request and the response body are stored unchanged, with every value the
+user saw and typed. For a failed roundtrip the error text stands in for the
+response body.
 
-The recorder follows the
-[LUW rule](#the-rules-an-implementation-lives-by): for a stateful app it
-writes nothing and keeps the entry in the roll area until the first
-roundtrip there that is not stateful. A session that ends while still stateful
-loses those entries.
+Roundtrips of a stateful app are written later, with the first roundtrip of the
+same ABAP session that is not stateful
+([why](#the-rules-an-implementation-lives-by)). A session that ends while still
+stateful loses them.
 
 ## The roundtrip monitor
 
-*For developers who write their own log. An administrator who installs the
-cockpit needs only [Switch it on](#switch-it-on) from this part.*
+*For developers who write their own log. With the cockpit you need only
+[Switch it on](#switch-it-on).*
 
-`z2ui5_if_ui5_monitor` is an interface in the released API. Implement it in a
-class of your own, in a package of your own. abap2UI5 finds the class the way it
-finds the [user exit](/advanced/extensibility/user_exits): it takes the first
-class implementing the interface, sorted by name, and looks it up once per roll
-area. Its one method, `on_roundtrip`, is called once per POST roundtrip, after
-the response is built — on success and on failure alike.
+`z2ui5_if_ui5_monitor` is part of the released API. Implement it in a class of
+your own, in a package of your own: abap2UI5 takes the first class implementing
+the interface, sorted by name. Its one method, `on_roundtrip`, is called once
+per POST roundtrip, after the response is built, on success and on failure
+alike.
 
 It is not called for the page request (GET), for HEAD, or for a POST the
-[CSRF check](/configuration/security#cross-site-request-forgery-csrf) rejected:
-none of them runs an app.
+[CSRF check](/configuration/security#cross-site-request-forgery-csrf) rejected.
 
 ### Switch it on
 
-The monitor is **off until the user exit switches it on**. The switch has no
-default value: without it the framework does not look for an implementing class.
-Set `check_monitor_active` in `set_config_http_post` of your
+The monitor is **off until the user exit switches it on**. Set
+`check_monitor_active` in `set_config_http_post` of your
 [user exit](/advanced/extensibility/user_exits):
 
 ```abap
@@ -305,11 +287,9 @@ The field is read on every roundtrip, so setting it back to `abap_false`
 stops the monitor on the next one — in a running stateful session too.
 
 Switch the monitor on only after its package is pulled completely, active and
-free of syntax errors: a monitor is code of another package that runs inside
-every roundtrip of every app. What the method raises is caught (below). A syntax
-error in the monitor class, or in any class it uses, is the runtime error
-`SYNTAX_ERROR`: a short dump that no `CATCH` stops, on every request of every
-user.
+free of syntax errors. An exception of the method is caught. A syntax error in
+the monitor class, or in any class it uses, is not: it is the short dump
+`SYNTAX_ERROR`, on every roundtrip of every user.
 
 ### What a roundtrip reports
 
@@ -330,18 +310,17 @@ user.
 | `ms_client_prev` | how long the **previous** roundtrip took as the browser measured it, sent along with this request; 0 when unknown |
 | `check_error`, `error_text`, `error_class` | whether it failed, the full exception chain as the error response renders it — with the same error id the user sees — and the class of the root cause |
 
-A click on an expired draft, which the browser answers with *Session expired -
-restart the app*, is reported as a failure too. Its `error_text` contains
+A click on an expired draft (*Session expired - restart the app*) is reported as
+a failure too. Its `error_text` contains
 `NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND`; leave it out when you count defects.
 
-The two bodies hold every value the user saw and typed. A monitor that
-stores them decides for how long and who may read them. Their format is the
-framework's own and no released API: read it by name and tolerate what is
-missing.
+The two bodies hold every value the user saw and typed: a monitor that stores
+them decides for how long and who may read them. Their format is no released
+API: read it by name and tolerate what is missing.
 
 ### An implementation
 
-A monitor that keeps the slow and the failed roundtrips in `zmy_rt_log`, a table
+This monitor keeps the slow and the failed roundtrips in `zmy_rt_log`, a table
 you create with these fields and a key that is unique per roundtrip, such as the
 client, `timestampl` and `uname`:
 
@@ -391,32 +370,26 @@ ENDCLASS.
 
 ### The rules an implementation lives by
 
-- **It is synchronous.** Whatever the method costs, the user waits for. Keep it
+- **It is synchronous.** The user waits for whatever the method costs. Keep it
   to a few single-row statements and decide early what to skip.
-- **Its errors are ignored.** Anything the method raises is caught and ignored,
-  and so is a class that cannot be instantiated: a broken monitor loses its log
-  entries and never stops the app. The user exit does the opposite: an exit that
-  cannot run stops the request with an error, because it carries security
-  settings.
-- **The LUW depends on `check_sticky`.** For a stateless app (`check_sticky` is
-  `abap_false`) the LUW is empty when the monitor runs. On success the framework
-  has committed its draft save. On failure it rolled the LUW back before the
-  call. A `COMMIT WORK` in the monitor commits its own writes and nothing of the
-  app. For a stateful app the LUW belongs to the app, which may hold uncommitted
-  work and locks across roundtrips. Do not commit then. Keep the entry and write
-  it on a later roundtrip that is stateless, or through a database connection of
-  its own.
-- **Commit yourself.** The framework offers no commit helper; an
-  implementation issues `COMMIT WORK` itself.
+- **Its errors are ignored.** Anything the method raises is caught, and so is a
+  class that cannot be instantiated: the log entry is lost, the app runs on. An
+  error in the user exit, by contrast, stops the request.
+- **Commit only when `check_sticky` is `abap_false`.** The LUW of a stateless
+  app is empty when the monitor runs: committed on success, rolled back on
+  failure. Issue `COMMIT WORK` yourself; it commits your own writes only. The
+  LUW of a stateful app may hold uncommitted work and locks of the app. Keep the
+  entry and write it on a later roundtrip that is stateless, or through a
+  database connection of its own.
 - **One monitor is called.** With two implementing classes on a system, the
-  first by name wins. Next to the Admin Cockpit that is the cockpit's
+  first by name wins. Next to the Admin Cockpit that is its
   `Z2UI5_CL_COCKPIT_MONITOR`: it sorts before every `ZCL_*` class, and yours is
   not called. A monitor that has to feed two consumers calls the second one
   itself.
 
 A unit test, or a host without a class repository such as the framework on Node,
-installs a monitor directly with `z2ui5_cl_ui5_srv_monitor=>set_monitor( )`,
-which bypasses the switch.
+sets the monitor with `z2ui5_cl_ui5_srv_monitor=>set_monitor( )`, which bypasses
+the switch.
 
 ## Next Steps
 

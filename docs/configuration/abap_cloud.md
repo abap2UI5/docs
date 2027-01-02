@@ -37,21 +37,19 @@ only: a `SELECT` on a released CDS view, not on a classic table.
 
 ### What the framework decides at run time
 
-The framework is one code base for both. Where the two differ it asks
-`z2ui5_cl_ui5_util_context=>check_abap_cloud( )`, which answers `abap_true`
-when the classic table `T100` cannot be described by RTTI - which is the case
-under ABAP for Cloud Development. Four things depend on the answer:
+The framework detects the platform itself; there is nothing to configure. On
+ABAP Cloud:
 
-- **The default bootstrap** of the user exit: `ui5.sap.com` instead of
-  `sdk.openui5.org` ([below](#the-ui5-bootstrap)).
-- **Finding the classes of an installation**: the user exit and the
-  [roundtrip monitor](/configuration/monitoring#the-roundtrip-monitor) are
-  found as implementations of an interface, through the XCO library
-  (`XCO_CP_ABAP`) instead of the classic class repository.
-- **Stateful sessions**: `set_session_stateful( )` returns without switching
-  the session ([below](#what-is-not-available)).
-- **The start page** shows the answer: the settings icon in its title row
-  opens *System Information*, with the checkbox *ABAP for Cloud*.
+- **The default bootstrap** is `ui5.sap.com` instead of `sdk.openui5.org`
+  ([below](#the-ui5-bootstrap)).
+- **The user exit and the
+  [roundtrip monitor](/configuration/monitoring#the-roundtrip-monitor)** are
+  found through the XCO library (`XCO_CP_ABAP`) instead of the classic class
+  repository.
+- **`set_session_stateful( )`** returns without switching the session
+  ([below](#what-is-not-available)).
+- **The start page** shows *ABAP for Cloud* ticked: settings icon in the title
+  row, *System Information*.
 
 ## Installation
 
@@ -61,18 +59,14 @@ Environment as well:
 
 1. **Pull with abapGit for Eclipse.** Pull the release tag `X.Y.Z-cloud` of
    abap2UI5 into a package of your own - not the tag `X.Y.Z` without a suffix
-   ([Deployment Scenarios](/configuration/installation#frontend-branches)
-   says what each branch carries). Folder logic `PREFIX`, and a
-   short package name: the sub-packages are derived from it, and a package
-   name has 30 characters at most
+   ([Deployment Scenarios](/configuration/installation#frontend-branches)).
+   Use the folder logic `PREFIX` and a short package name: the sub-packages are
+   derived from it, and a package name has 30 characters at most
    ([S/4 Public Cloud](/configuration/s4_public_cloud#_1-install-abap2ui5-with-abapgit)).
-2. **Mass-activate.** ADT abapGit pulls every object inactive. Activate them
-   all, and repeat until nothing is left inactive.
+2. **Mass-activate.** ADT abapGit pulls every object inactive. Repeat the
+   activation until nothing is left inactive.
 3. **Open the HTTP service** `Z2UI5` the branch brings
-   (`/sap/bc/http/sap/z2ui5`): the start page of abap2UI5 appears. Its
-   settings icon opens *System Information*, where *ABAP for Cloud* is
-   ticked. A service of your own takes a handler class of your own
-   ([below](#the-handler)).
+   (`/sap/bc/http/sap/z2ui5`): the start page of abap2UI5 appears.
 4. **For business users:** deploy the app and put a tile in front
    of it ([Launchpad and Work Zone](#launchpad-and-work-zone)).
 
@@ -100,26 +94,25 @@ CLASS zcl_my_abap2UI5_http_handler IMPLEMENTATION.
 ENDCLASS.
 ```
 
-`run( )` with `req` and `res` takes the ABAP Cloud path:
-`z2ui5_cl_ui5_http_handler=>factory_cloud( )` wraps the two objects, which is
-also the call for a handler that needs the instance itself. The HTTP service
-that names this class is created in ADT as a development object of the
-package; SAP's tutorial
+A handler that needs the framework's handler instance itself gets it from
+`z2ui5_cl_ui5_http_handler=>factory_cloud( )`. Create the HTTP service that
+names your class in ADT; SAP's tutorial
 [Create an HTTP Service](https://developers.sap.com/tutorials/abap-environment-create-http-service.html)
-shows the dialog. Everything else about the endpoint - the user exit, the CSP,
-the authorization of apps - is the same as on Standard ABAP
+shows the dialog. The user exit, the CSP and the authorization of apps are the
+same as on Standard ABAP
 ([Security](/configuration/security), [Authorization](/configuration/authorization)).
 
 ## The UI5 Bootstrap
 
-ABAP Cloud answers every HTTP service with a Content Security Policy header of
-its own, next to the one abap2UI5 writes, and the browser enforces both. The
-platform's `script-src` trusts the SAP hosts only. The OpenUI5 CDN, the
-default everywhere else, is refused there, and the page stays blank.
+ABAP Cloud sends a Content Security Policy header of its own with every HTTP
+service, next to the one abap2UI5 writes, and the browser enforces both. The
+platform's `script-src` trusts the SAP hosts only: with the OpenUI5 CDN, the
+default on Standard ABAP, the page stays blank.
 
-So from abap2UI5 1.149.0 on, the default bootstrap on ABAP Cloud is
-`https://ui5.sap.com/resources/sap-ui-cachebuster/sap-ui-core.js` - SAPUI5,
-the latest release. An exit that sets `cs_config-src` itself is not touched.
+From abap2UI5 1.149.0 on, the default bootstrap on ABAP Cloud is therefore
+`https://ui5.sap.com/resources/sap-ui-cachebuster/sap-ui-core.js` - the latest
+SAPUI5. A `cs_config-src` set in your exit takes precedence.
+
 To bootstrap from another host, set it in the exit **and** add it to the
 trusted sites of the system: app `Maintain Protection Allowlists`, tab
 *Content Security Policy*
@@ -129,8 +122,8 @@ a custom theme on another host ([Theme](/configuration/setup/theme)).
 ## Outbound HTTP
 
 The framework sends no outbound request of its own. An app that calls another
-service creates its client with the released `cl_web_http_client_manager`,
-from a destination `cl_http_destination_provider` builds in one of three ways:
+service creates its client with the released `cl_web_http_client_manager`, from
+a destination of `cl_http_destination_provider`:
 
 | Destination from | Method of `cl_http_destination_provider` |
 | --- | --- |
@@ -141,54 +134,46 @@ from a destination `cl_http_destination_provider` builds in one of three ways:
 [abap-util](https://github.com/abap-util/technical-api) and
 [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) carry
 `client_call( )` and `client_request( )`, which pick the client by platform -
-`cl_http_client` on Standard ABAP, `cl_web_http_client_manager` on ABAP Cloud -
-and read a destination name in those three ways - a destination of the
-destination service with its own logon, not as the user in front of the
-screen. The copy of them in the core
-is removed after 1.153.0 ([Deprecations](/resources/deprecations#http-client)).
+`cl_http_client` on Standard ABAP, `cl_web_http_client_manager` on ABAP Cloud.
+They read a destination name in those three ways; a destination of the
+destination service is called with its own logon, not as the user in front of
+the screen. The copy of them in the core was removed after
+1.153.0 ([Deprecations](/resources/deprecations#http-client)).
 
 ## What Is Not Available
 
-What ABAP Cloud does not release is not available to an app either:
-
-- **Stateful sessions.** The released HTTP interface has no stateful mode, so
-  `set_session_stateful( )` does nothing and every roundtrip lands in a fresh
-  session. An enqueue lock does not survive to the next click
+- **Stateful sessions.** Every roundtrip runs in a fresh session, so an enqueue
+  lock does not survive to the next click
   ([Statefulness](/cookbook/expert_more/statefulness),
   [Lock](/cookbook/expert_more/lock)).
-- **Classic APIs.** `cl_bcs` and its kin are not released: mail goes through
-  `cl_bcs_mail_message` ([Send by Mail](/tutorials/everyday/send_by_mail)).
-  Spreadsheets go through `XCO_CP_XLSX`
-  ([Spreadsheet](/cookbook/device_capabilities/spreadsheet)), data element
-  texts through `XCO_CP_ABAP_DICTIONARY` instead of the classic DDIC reads
-  ([Translation](/cookbook/translation_messages/translation_i18n)), and the
-  classic form runtime is not released for PDF forms
-  ([Print Forms as PDF](/tutorials/everyday/print_forms)).
-- **Selection screens, `WRITE` lists, `CL_SALV_TABLE`.** None exists. The
-  add-on behind [Apps Written Like Reports](/advanced/report_style) gives the
-  same shape as an abap2UI5 app.
-- **Parts of add-ons.** An add-on is ABAP Cloud ready where its README says so,
-  and some say *partly*. The
-  [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) add-on:
-  transport requests work on-premise only, and the search help does not run
-  on ABAP Cloud yet. The
-  [basis tools add-on](https://github.com/abap2UI5-addons/app-basis-tools):
-  the table display, the maintenance, the table transfer, the application
-  log, the change documents and the background jobs run on ABAP Cloud - the
-  jobs as the application jobs scheduled through the job popup of ui-toolkit.
-  The mass transport, transports of copies, number ranges, lock entries,
-  business documents, the tRFC and qRFC monitor, IDocs, short dumps and the
-  approval inbox are Standard ABAP. The
-  [SQL console](https://github.com/abap2UI5-addons/app-sql-console): the
-  native SQL console is Standard ABAP; the Open SQL console runs on ABAP
-  Cloud. The full list is on [Addons & Tools](https://abap2ui5-addons.github.io/){target="_self"}.
+- **Classic APIs.** The successors are in the table below.
+- **Selection screens, `WRITE` lists, `CL_SALV_TABLE`.** The add-on behind
+  [Apps Written Like Reports](/advanced/report_style) gives the same shape as
+  an abap2UI5 app.
 - **BSP applications in the Excel add-in.** The host page is served from an
   approuter instead ([Excel Add-in](/integration/excel)).
+- **Parts of add-ons.** See the second table.
+
+| For | Use |
+| --- | --- |
+| mail, instead of `cl_bcs` | `cl_bcs_mail_message` ([Send by Mail](/tutorials/everyday/send_by_mail)) |
+| spreadsheets | `XCO_CP_XLSX` ([Spreadsheet](/cookbook/device_capabilities/spreadsheet)) |
+| data element texts | `XCO_CP_ABAP_DICTIONARY` ([Translation](/cookbook/translation_messages/translation_i18n)) |
+| PDF forms | the classic form runtime is not released: [Print Forms as PDF](/tutorials/everyday/print_forms) |
+
+An add-on is ABAP Cloud ready where its README says so; the full list is on
+[Addons & Tools](https://abap2ui5-addons.github.io/){target="_self"}. Three
+that run only in parts:
+
+| Add-on | Runs on ABAP Cloud | Standard ABAP only |
+| --- | --- | --- |
+| [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) | popups, layouts, select-options | transport requests, print parameters, the GOS attachments; the search help does not run on ABAP Cloud yet |
+| [basis tools](https://github.com/abap2UI5-addons/app-basis-tools) | table display, maintenance, table transfer, application log, change documents, background jobs (as application jobs, through the job popup of ui-toolkit) | mass transport, transports of copies, number ranges, lock entries, business documents, tRFC and qRFC monitor, IDocs, short dumps, approval inbox |
+| [SQL console](https://github.com/abap2UI5-addons/app-sql-console) | the Open SQL console | the native SQL console |
 
 ## Launchpad and Work Zone
 
-The HTTP service needs `S_DEVELOP`, so a business user reaches an app through
-a tile. That takes two things:
+A business user reaches an app through a tile. That takes two things:
 
 - **The app**, deployed with the SAP Fiori tools - the folder `app` of the
   branch `cloud` of abap2UI5
@@ -206,9 +191,8 @@ the HTTP service and a connector app forwards to it
 
 ## Operations
 
-- **Draft cleanup and the Admin Cockpit.** The draft table cleans itself on
-  every app start, as everywhere. The Admin Cockpit runs on ABAP Cloud, and its
-  housekeeping is an application job there
+- **Admin Cockpit.** It runs on ABAP Cloud; its housekeeping is an application
+  job there
   ([Monitoring](/configuration/monitoring#housekeeping-as-a-job)).
 - **Compression.** On ABAP Cloud the platform compresses the responses
   ([Basis Runbook](/configuration/runbook#icm-http)).

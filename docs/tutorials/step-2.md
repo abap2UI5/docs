@@ -4,8 +4,9 @@ description: Render a UI5 XML view built entirely in ABAP with the view builder.
 ---
 # Step 2: A First View
 
-UI5 apps describe their screens as XML views. In abap2UI5 you write that view
-in ABAP, with `z2ui5_cl_ui5_view_builder`:
+A page replaces the message box of Step 1. UI5 describes a screen as an XML
+view; in abap2UI5 you write that view in ABAP, with
+`z2ui5_cl_ui5_view_builder`. Only the body of `main` changes:
 
 <!-- lifecycle: allow unconditional display — the first screen, before Step 3 introduces events and the check_on_* branches -->
 ```abap
@@ -45,9 +46,8 @@ in it. No message box this time.
 
 ## The Four Verbs
 
-You write a UI5 XML view, one control per call. The builder has four verbs
-and knows no control by name, so every UI5 control, property and aggregation
-is available:
+The builder has four verbs and knows no control by name, so every UI5 control,
+property and aggregation is available:
 
 | | |
 | --- | --- |
@@ -56,23 +56,20 @@ is available:
 | `a( )` | set **one** attribute on the control the chain points at |
 | `end( )` | ascend to the parent |
 
-The parameters are short because you type them on every line: `n` is the
-**name** of the control or attribute, `v` is its **value**, and `ns` is the
-XML **namespace** the control lives in (none for `sap.m`).
+`n` is the **name** of the control or attribute, `v` is the **value** of the
+attribute, and `ns` is the XML **namespace** prefix of the control (none for
+`sap.m`, the default namespace of this view).
 
 The single rule: `a( )` applies to the control the chain currently points at,
-so attributes follow their control — and a control gets them *before* its
-first child. The root `mvc:View` and its `xmlns` declarations are written by
-hand, as in any UI5 view. `stringify( )` renders the XML from the root, and
-`view_display( )` sends it to the browser.
+so a control gets its attributes *before* its first child. You write the root
+`mvc:View` and its `xmlns` declarations yourself. `stringify( )` renders the
+XML from the root, and `view_display( )` sends it to the browser.
 
 The indentation mirrors the XML tree: `Text` sits inside `Page` inside
-`Shell`. The full layout rules are on the
-[Building a View](/cookbook/view/definition) page.
+`Shell`. More on the [Building a View](/cookbook/view/definition) page.
 
 To see the XML this chain produced, press `Ctrl+F12` in the running app and
-open the **View & Data** tab: the
-[developer tools](/get_started/hello_world#jump-into-the-code) show the
-generated view, the model and the payload of every roundtrip.
+open the **View & Data** tab of the
+[developer tools](/get_started/hello_world#jump-into-the-code).
 
-Next, the app gets its first button — and with it, the app lifecycle.
+Next, the app gets its first button.

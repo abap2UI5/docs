@@ -4,11 +4,11 @@ description: Which language an abap2UI5 app runs in - the SAP logon language, an
 ---
 # Logon Language
 
-abap2UI5 takes the user's logon language from the SAP session — every text element, every OData/CDS label, every message class is returned in that language. UI5 formats dates and numbers in a locale of its own, which it takes from the browser. Most applications need no configuration.
+An abap2UI5 app has two languages. ABAP texts - text elements, message classes, CDS labels - come in the logon language of the SAP session. UI5 formats dates and numbers, and labels its controls, in a locale it takes from the browser. Most apps need no configuration.
 
 ## Override the Backend Language
 
-To force a specific SAP logon language at startup, append the `sap-language` URL parameter:
+Append the URL parameter `sap-language` to log on in a specific language:
 
 ```
 …/sap/bc/z2ui5?app_start=zcl_my_app&sap-language=EN
@@ -19,17 +19,17 @@ The value is a two-character ISO 639-1 language code, e.g. `EN`, `DE`, `FR`, `JA
 
 ## Override the UI5 Frontend Locale
 
-The UI5 locale decides date and number formatting, control labels ("Search", "Cancel", …) and the calendar week. To set it without changing the SAP logon language, use the URL parameter `sap-ui-language`:
+The UI5 locale decides date and number formats, control labels ("Search", "Cancel", …) and the calendar week. To set it without changing the SAP logon language, use `sap-ui-language`:
 
 ```
 …/sap/bc/z2ui5?app_start=zcl_my_app&sap-ui-language=de
 ```
 
-Do not combine it with `sap-language`: in current UI5 versions `sap-language` decides the locale then, in UI5 1.71 `sap-ui-language` does.
+Do not combine the two: in current UI5 versions `sap-language` then decides the locale, in UI5 1.71 `sap-ui-language` does.
 
 ## Forcing the Frontend Locale at Startup
 
-To set the UI5 locale for every user instead of per URL, use the bootstrap attribute. Both URL parameters above override it:
+To set the UI5 locale for every user, use the [bootstrap attribute](/configuration/setup/bootstrap_attributes). Both URL parameters above override it:
 
 ```abap
 METHOD z2ui5_if_ui5_exit~set_config_http_get.
@@ -39,8 +39,6 @@ METHOD z2ui5_if_ui5_exit~set_config_http_get.
 
 ENDMETHOD.
 ```
-
-See [Bootstrap Attributes](/configuration/setup/bootstrap_attributes) for this mechanism.
 
 ## See Also
 

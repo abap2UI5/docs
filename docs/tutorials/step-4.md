@@ -6,8 +6,9 @@ samples:
 ---
 # Step 4: Data Binding
 
-An input field replaces the text, and whatever is typed into it arrives in
-your class without transfer code:
+An input field replaces the text of Step 3. It is bound to a new public
+attribute, `recipient`, so whatever is typed into it arrives in your class
+without transfer code. The message now greets that name:
 
 ```abap
 CLASS zcl_app_walkthrough DEFINITION PUBLIC.
@@ -61,23 +62,20 @@ typed.
 
 ## How the Value Travels
 
-- **`DATA recipient TYPE string`** — a public attribute is the model. After
-  every roundtrip the framework saves the whole app instance on the server and
-  restores it before the next one. That saved copy is the
-  [app draft](/get_started/glossary), and it is why your class keeps its state
-  without session handling. Attributes you `_bind( )` must be in the
-  `PUBLIC SECTION` — the framework reaches them dynamically, and a private or
-  protected one fails the roundtrip with `BINDING_ERROR`. (Everything else may
-  stay protected; it is serialized either way. Full rules on the
-  [Binding](/cookbook/model/binding) page.)
 - **`client->_bind( recipient )`** connects the attribute to the `value`
-  property of the input. When the button fires, the browser sends what the
-  user edited along with the event — by the time your `ELSEIF` branch runs,
-  `recipient` already holds what the user typed.
+  property of the input, in both directions. The browser sends what the user
+  edited along with the event, so `recipient` already holds it when your
+  `ELSEIF` branch runs.
+- **A bound attribute must be in the `PUBLIC SECTION`.** A private or protected
+  one fails the roundtrip with `BINDING_ERROR`. Full rules on the
+  [Binding](/cookbook/model/binding) page.
+- **Attributes keep their values**, whatever their visibility: after every
+  roundtrip the framework saves the whole app instance on the server and
+  restores it before the next one. That saved copy is the
+  [app draft](/get_started/glossary).
 - **The start value** is an ordinary assignment in the `check_on_navigated( )`
-  branch: the binding works in both directions, so the field opens with
-  `World` in it. That branch runs again when the user navigates back to the
-  app, and would reset the name; a default to set only once belongs under
+  branch. That branch runs again when the user navigates back to the app, and
+  would reset the name. A default to set only once belongs under
   `check_on_init( )` (see [Step 3](/tutorials/step-3#the-lifecycle)).
 
 Next, the same binding moves a whole internal table into a list.

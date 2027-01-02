@@ -6,15 +6,16 @@ description: Turn an Adobe Form into a PDF from an abap2UI5 app - the generated 
 ---
 # Print Forms as PDF
 
-An existing Adobe Form - the invoice, the delivery note, the certificate -
-stays as it is; only the output changes. A browser app has no spool dialog
-and usually no printer, so the form is rendered into a PDF to look at,
-download, mail or print from the browser.
+Render an existing Adobe Form - an invoice, a delivery note - into a PDF, and
+let the user download it, mail it or print it from the browser. The form itself
+does not change.
 
-The worked example is `Z2UI5_CL_SMPS_APP_024` in
+You need Standard ABAP and Adobe Document Services (ADS), see
+[What the System Needs](#what-the-system-needs). The worked example is
+`Z2UI5_CL_SMPS_APP_024` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
-`14`). It renders any form whose name is typed in, and downloads one PDF or a
-ZIP of several. It needs Standard ABAP and Adobe Document Services (ADS). To
+`14`). It renders the forms whose names the user types in, as long as their
+interface needs no parameters of its own, and downloads one PDF or a ZIP. To
 install it, see
 [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
@@ -30,8 +31,8 @@ install it, see
 
 ## Step 1: Ask for the Function Module
 
-An Adobe Form generates a function module, and its name differs from system
-to system. Never write it down; ask for it, with the form name in upper case:
+An Adobe Form generates a function module whose name differs from system to
+system. Ask for the name, with the form name in upper case:
 
 ```abap
 DATA function TYPE funcname.
@@ -51,8 +52,7 @@ ENDTRY.
 ## Step 2: Render Into a PDF, Not a Printer
 
 Two output parameters return the file instead of printing it: `getpdf` hands
-the PDF back, `nodialog` suppresses the print dialog, which a browser app has
-no SAP GUI to show in:
+the PDF back, and `nodialog` suppresses the print dialog, which needs SAP GUI:
 
 ```abap
 DATA outputpar TYPE sfpoutputparams.
@@ -72,10 +72,7 @@ ENDIF.
 ```
 
 Then call the generated function module with the parameters of the form's
-interface - the order, the customer, the items - plus `/1BCDWB/DOCPARAMS` in
-and `/1BCDWB/FORMOUTPUT` out. The sample does not know the form in advance,
-so it calls it with a parameter table that holds only those two; a form whose
-interface wants more says so in the result list.
+interface, plus `/1BCDWB/DOCPARAMS` in and `/1BCDWB/FORMOUTPUT` out:
 
 ```abap
 DATA docparams TYPE sfpdocparams.
@@ -97,11 +94,14 @@ ENDIF.
 `output-pdf` is the file. Do not leave the method on an error here: the job is
 still open.
 
+The sample does not know the form in advance, so it passes a `PARAMETER-TABLE`
+with only those two parameters. A form that requires more raises
+`cx_sy_dyn_call_error`; the sample shows its text in the result list.
+
 ## Step 3: Close the Job, Always
 
 Call `FP_JOB_CLOSE` whether the rendering worked or not. An open job makes
-the next `FP_JOB_OPEN` of the same session fail, and the user sees an error
-for a form that would render fine:
+the next `FP_JOB_OPEN` of the same session fail:
 
 ```abap
 CALL FUNCTION 'FP_JOB_CLOSE'
@@ -120,7 +120,7 @@ client->follow_up_action(
                      ( |{ to_lower( form ) }.pdf| ) ) ).
 ```
 
-Several go into one ZIP, so the browser asks once instead of once per file:
+Several files go into one ZIP, as one download:
 
 ```abap
 DATA(zip) = NEW cl_abap_zip( ).
@@ -134,22 +134,21 @@ DATA(zip_file) = zip->save( ).
 `zip_file` goes to the browser with the same action, as
 `data:application/zip;base64,…` and with a name ending in `.zip`.
 
-To show the PDF inside the app rather than download it, put it into a
-`PDFViewer` - see [PDF](/cookbook/device_capabilities/pdf). To send it, it is
-the attachment of [Send by Mail](/tutorials/everyday/send_by_mail).
+To show the PDF inside the app, use an `iframe` - see
+[PDF](/cookbook/device_capabilities/pdf). To mail it, attach it as in
+[Send by Mail](/tutorials/everyday/send_by_mail).
 
 ## What the System Needs
 
-- **ADS.** Adobe Document Services do the rendering; the system reaches them
-  through the RFC destination `ADS` in `SM59`. When `FP_JOB_OPEN` fails right
-  away, this is the first thing to check - the sample says so in its error.
+- **ADS.** The system reaches Adobe Document Services through the RFC
+  destination `ADS` in `SM59`. When `FP_JOB_OPEN` fails, check this destination
+  first.
 - **ABAP Cloud.** The classic runtime with `FP_JOB_OPEN` is not released there.
-  Forms are rendered by the Forms Service by Adobe through `cl_fp_ads_util`,
-  with the form template and the data as XML. The structure of the app stays the
-  same: render in the handler, hand the PDF to the browser.
-- **Many forms.** Rendering takes a noticeable moment per form. A few are
-  fine in a roundtrip; for a whole month of invoices, render in a background
-  job and offer the result for download when it is done
+  Use the Forms Service by Adobe through `cl_fp_ads_util`, with the form
+  template and the data as XML. The rest of the app stays the same.
+- **Many forms.** A few forms are fine in one roundtrip. For a whole month of
+  invoices, render in a background job and offer the result for download when it
+  is done
   ([Performance](/configuration/performance#work-that-outlasts-a-roundtrip)).
 
 ## Related

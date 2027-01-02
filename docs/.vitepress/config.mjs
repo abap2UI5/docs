@@ -220,7 +220,41 @@ export default defineConfig({
     },
     // VitePress's own search, over the pages of this manual. The samples have
     // their own search on their own site.
-    search: { provider: "local" },
+    search: {
+      provider: "local",
+      options: {
+        miniSearch: {
+          searchOptions: {
+            // Both functions run in the browser: VitePress ships their source,
+            // so they use nothing from outside their own body.
+            //
+            // The words of a question that decide nothing, and the UI5 names
+            // the manual writes as two words. VitePress matches ANY word, so
+            // "how do I install" listed what contains "how", "do" and "I".
+            processTerm(term) {
+              const word = term.toLowerCase();
+              const stop = " a an and are as at be by can do for from has have how i in into is it its my need of on or that the this to use using what when where which who why will with you your ";
+              if (stop.includes(` ${word} `)) return null;
+              const spelled = { messagebox: ["message", "box"], messagetoast: ["message", "toast"], valuehelp: ["value", "help"] };
+              // Array.isArray, because spelled["constructor"] is a function
+              return Array.isArray(spelled[word]) ? spelled[word] : word;
+            },
+                        // The product's own name is on every page and says little beside
+            // another word; alone it still finds something.
+            boostTerm(term) {
+              return term === "abap2ui5" ? 0.05 : 1;
+            },
+            // Release history and link lists come after the page that explains.
+            // Not deprecations: its entries answer a search for an old name.
+            boostDocument(id) {
+              if (/\/resources\/(changelog|whats_new)/.test(id)) return 0.3;
+              if (/#(working-samples|related|next-steps|see-also)$/.test(id)) return 0.5;
+              return 1;
+            },
+          },
+        },
+      },
+    },
     // The sections of the manual, each opening its part of the sidebar, and
     // the released version with what belongs to it. The version is what
     // check:version reads (scripts/lib/release.mjs).

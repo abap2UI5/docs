@@ -25,11 +25,11 @@ CLASS zcl_app_hello_world IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Open the abap2UI5 startup page, the page the
+Open the abap2UI5 startup page, which the
 [Quickstart](/get_started/quickstart#_3-first-launch) ends on. Enter
-`ZCL_APP_HELLO_WORLD` in the input field (after an earlier check, press
-**Edit** first), press **Check**, and click the link under **Step 5**. A new
-tab shows the message box **Hello World** on an otherwise empty page.
+`ZCL_APP_HELLO_WORLD` in the input field (after an earlier check, press **Edit**
+first), press **Check**, and click the link under **Step 5**. A new tab shows
+the message box **Hello World** on an otherwise empty page.
 
 That is a complete abap2UI5 app: no frontend project and no OData service.
 
@@ -62,12 +62,12 @@ prefix is reserved for the framework and its samples.
 :::
 
 ::: warning **Code from an older blog, or from an AI assistant?**
-Much of what was written about abap2UI5 before release 1.143 — and so much of
-what an assistant remembers — builds views and binds data with calls that are
-gone since 1.151. If a snippet does not compile, look its names up in
-[Deprecations](/resources/deprecations): every removed name with what replaced
-it. Working with an assistant, give it the [MCP server](/advanced/mcp_server): it
-reads the current API and checks the code before you run it.
+Much of what was written about abap2UI5 before release 1.143 builds views and
+binds data with calls that are gone since 1.151 or 1.152. If a snippet does not
+compile, look its names up in [Deprecations](/resources/deprecations), which has
+the replacement for each. Give an assistant the
+[MCP server](/advanced/mcp_server): it reads the current API and checks the code
+before you run it.
 :::
 
 ## A Real Screen, an Event and Data Exchange
@@ -151,9 +151,8 @@ something does not render as expected:
 
 ## Where Next
 
-**Next: the [Tutorial](/tutorials/).** It takes these two classes apart and
-grows them into a complete app, one concept per step. Every step is a complete
-class you can run in the browser.
+**Next: the [Tutorial](/tutorials/).** It grows a class like these into a
+complete app, one concept per step. Every step runs in the browser.
 
 ### Later
 

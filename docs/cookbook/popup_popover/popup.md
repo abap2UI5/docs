@@ -10,8 +10,8 @@ description: Popups in abap2UI5 - a dialog built as a UI5 fragment in ABAP, the 
 ---
 # Popup
 
-A popup is a dialog that lies over the view. In abap2UI5 it is a small view of
-its own: the app builds it as XML and shows it with `client->popup_display( )`.
+A popup is a modal dialog over the view. The app builds it as XML of its own and
+shows it with `client->popup_display( )`.
 
 | I want to… | Section |
 | --- | --- |
@@ -22,11 +22,10 @@ its own: the app builds it as XML and shows it with `client->popup_display( )`.
 
 ## Open and Close a Popup
 
-The usual flow has three steps: the app shows its view, an event opens the
-popup, and an event from inside the popup closes it. The popup is built like a
-view, with two differences: the root is a `FragmentDefinition`, UI5's name for
-a piece of XML that is not a whole view, and it is shown with
-`popup_display( )` instead of `view_display( )`:
+An event opens the popup, and an event from inside the popup closes it. The
+popup is built like a view, with two differences: its root is a
+`FragmentDefinition`, and it is shown with `popup_display( )` instead of
+`view_display( )`:
 
 ```abap
   METHOD z2ui5_if_app~main.
@@ -74,9 +73,11 @@ a piece of XML that is not a whole view, and it is shown with
   ENDMETHOD.
 ```
 
-`client->popup_display( )` opens the popup and `client->popup_destroy( )`
-closes it. The view behind it stays as it is.
+`client->popup_destroy( )` closes the popup. The view behind it stays as it is.
 
+- **Staying open.** An event leaves the popup open unless its handler closes it
+  or sends a new main view. A Save handler that finds an input error shows a
+  message and does not call `popup_destroy( )`.
 - **Closing without a roundtrip.** With
   `client->follow_up_action( val = client->cs_event-popup_close )` as the
   `press` of a button, the browser closes the popup by itself.
@@ -85,16 +86,18 @@ closes it. The view behind it stays as it is.
   fires when the user closes the dialog, not when the app does.
 - **Input.** `_bind( )` works as in a view. What the user typed reaches the
   attribute with the next event fired **inside the popup**. A popup closed
-  with `popup_close` or Escape drops it.
+  with `popup_close` or Escape drops it. So an *OK* button needs an event even
+  when its branch only calls `popup_destroy( )`. The linter reports such a
+  branch as `close-only-roundtrip`; a comment in it says that the roundtrip is
+  on purpose.
 - **Changed data.** When a handler changes a bound attribute while the popup
   is open, the new value appears in it. No call is needed.
 
 ## Just a Question? Use a Message Box
 
-A message, a confirmation or a yes/no question needs no XML at all.
-`client->message_box_display( )` shows a `sap.m.MessageBox`. Its buttons are
-a table, and its answer arrives as a backend event.
-[Message](/cookbook/translation_messages/message#the-parameters-of-message-box-display)
+A message, a confirmation or a yes/no question needs no XML:
+`client->message_box_display( )` shows it, and the answer arrives as a backend
+event. [Message](/cookbook/translation_messages/message#the-parameters-of-message-box-display)
 lists the parameters. Build a `Dialog` of your own when the popup holds input
 fields or a table.
 
@@ -106,7 +109,9 @@ A popup that several apps need goes into a class of its own, an ordinary
 app. It differs from a normal app in two points: it calls `popup_display( )`
 instead of `view_display( )`, and it ends with `nav_app_leave( )`, which
 closes the popup and hands control back to the caller. (The example asks a
-plain question only to be short. For that, use the message box above.)
+plain question only to be short. For that, use the message box above.) Started
+on its own it has no question and no caller to return to: start it from the
+caller below.
 
 ![The caller sets the question and calls the popup class, the popup displays and leaves, the caller runs again and reads the answer from the popup instance](/cookbook/popup_popover/popup-return.svg)
 
@@ -175,8 +180,8 @@ ENDCLASS.
 only: the popup app stays the running app, and the buttons of the caller
 behind it do nothing.
 
-The caller sets the question, hands the instance to `nav_app_call( )`, and
-reads the answer back off the same instance when control returns:
+The caller sets the question, calls `nav_app_call( )` with the instance, and
+reads the answer from the same instance on the return:
 
 ```abap
 IF client->check_on_event( `DELETE` ).
@@ -203,9 +208,8 @@ ENDIF.
   first start and not on a restore.
 - On that roundtrip `get_app_prev( )` is the popup instance.
 
-A caller that opens the same popup for several purposes, or several popups,
-names the purpose in the call and reads it back on the return, so no cast
-decides which one came back:
+A caller with several popups, or several purposes for one popup, names the
+purpose in the call and reads it back on the return:
 
 ```abap
 client->nav_app_call( app = lo_confirm
@@ -218,32 +222,26 @@ CASE client->get_nav_tag( ).
 ENDCASE.
 ```
 
-The tag is the caller's own. The popup class never sees it and needs no change
-for it. [Navigation](/cookbook/event_navigation/navigation/inner_app) has the
-details of both calls.
+The popup class does not see the tag.
+[Navigation](/cookbook/event_navigation/navigation/inner_app) has the details
+of both calls.
 
 The popup can also hand the answer over when it leaves:
 `nav_app_leave( event = … r_data = … )` gives the caller an event name and
-the data in one step. Use it when the caller has to tell "returned with a
-result" from "just returned".
+the data. Use it when the caller has to tell "returned with a result" from
+"just returned".
 [Handing a Result Back](/cookbook/event_navigation/navigation/inner_app#handing-a-result-back)
 shows both sides.
 
 ## One Popup at a Time {#one-popup-and-what-closes-it}
 
-The frontend shows **one** popup. A second `popup_display( )` replaces the
-first, because the frontend keeps no stack of popups. An app that opens a
-popup from a popup and wants the first one back keeps that stack itself: it
-displays the first popup again when the second one closes. Sample
-`Z2UI5_CL_SMP_APP_161` does that. A popover follows the same rule,
-separately from the popup.
+The frontend shows **one** popup: a second `popup_display( )` replaces the
+first. To return to the first popup, display it again when the second one
+closes, as sample `Z2UI5_CL_SMP_APP_161` does. The same holds for popovers;
+one popup and one popover can be open together.
 
-A new **main view** closes the popup as well. `view_display( )` is a new
-screen, and the popup and the popover go with it. Both live outside the main
-view and would otherwise float over a page they no longer belong to. A
-handler that sends a new main view and wants the popup to stay calls
-`popup_display( )` again in the same roundtrip. The frontend then builds the
-main view first and the popup after it.
+A new **main view** closes both. A handler that calls `view_display( )` and
+wants the popup to stay calls `popup_display( )` again in the same roundtrip.
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

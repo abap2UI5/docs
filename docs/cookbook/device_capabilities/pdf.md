@@ -2,7 +2,7 @@
 outline: [2, 4]
 samples:
   - z2ui5_cl_smp_app_449
-description: Show a PDF from a binary string inline with the UI5 PDF viewer control and a base64 data URI, including the isTrustedSource property recent UI5 patches need, or offer it as a download.
+description: Show a PDF from a binary string inline with an iframe and a base64 data URI, or offer it as a download.
 ---
 # PDF
 
@@ -11,9 +11,10 @@ documents from the Content Server, or anything else that produces an `xstring`.
 
 ## Show It in Your Own View
 
-`sap.m.PDFViewer` renders the document inline. It takes the PDF as a
-`data:application/pdf;base64,...` URI: get the bytes, base64 them, bind the
-result.
+An `iframe` in a `sap.ui.core.HTML` control shows the document inline, with the
+PDF viewer of the browser. It takes the PDF as a
+`data:application/pdf;base64,...` URI: get the bytes, base64 them, put the URI
+into the `src`.
 
 Press **Run** — the base64 below is a one-page PDF:
 
@@ -23,7 +24,7 @@ CLASS zcl_sample_pdf DEFINITION PUBLIC.
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
 
-    DATA mv_pdf TYPE string.
+    DATA mv_html TYPE string.
 
   PROTECTED SECTION.
   PRIVATE SECTION.
@@ -38,30 +39,31 @@ CLASS zcl_sample_pdf IMPLEMENTATION.
       "   DATA(lv_base64) = cl_web_http_utility=>encode_x_base64( lv_xstring ).
       " where lv_xstring comes from an Adobe form, the OTF conversion
       " of a SmartForm, or a SELECT from the archive.
-      mv_pdf = `data:application/pdf;base64,` &&
-               `JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwg` &&
-               `L1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2Ug` &&
-               `L1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAg` &&
-               `UiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5` &&
-               `cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggNTMgPj4Kc3RyZWFtCkJU` &&
-               `IC9GMSAyNCBUZiA2MCA3MDAgVGQgKGFiYXAyVUk1IC0gUERGIFZpZXdlcikgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4` &&
-               `cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAow` &&
-               `MDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDMxMSAwMDAwMCBuIAp0cmFpbGVyCjw8` &&
-               `IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjQxMwolJUVPRgo=`.
+      DATA(lv_pdf) = `data:application/pdf;base64,` &&
+                     `JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwg` &&
+                     `L1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2Ug` &&
+                     `L1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAg` &&
+                     `UiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5` &&
+                     `cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggNTMgPj4Kc3RyZWFtCkJU` &&
+                     `IC9GMSAyNCBUZiA2MCA3MDAgVGQgKGFiYXAyVUk1IC0gUERGIFZpZXdlcikgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4` &&
+                     `cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAow` &&
+                     `MDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDMxMSAwMDAwMCBuIAp0cmFpbGVyCjw8` &&
+                     `IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjQxMwolJUVPRgo=`.
+
+      mv_html = |<iframe src="{ lv_pdf }" title="Invoice 4711" |
+             && |style="width: 100%; height: 600px; border: 0"></iframe>|.
 
       DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
           )->ele( n = `View` ns = `mvc`
-              )->a( n = `xmlns`     v = `sap.m`
-              )->a( n = `xmlns:mvc` v = `sap.ui.core.mvc`
+              )->a( n = `xmlns`      v = `sap.m`
+              )->a( n = `xmlns:mvc`  v = `sap.ui.core.mvc`
+              )->a( n = `xmlns:core` v = `sap.ui.core`
 
               )->ele( `Page`
                   )->a( n = `title` v = `Invoice 4711`
 
-                  )->tag( `PDFViewer`
-                      )->a( n = `source`          v = client->_bind( mv_pdf )
-                      )->a( n = `isTrustedSource` b = abap_true
-                      )->a( n = `title`           v = `Invoice 4711`
-                      )->a( n = `height`          v = `600px` ).
+                  )->tag( n = `HTML` ns = `core`
+                      )->a( n = `content` v = client->_bind( mv_html ) ).
 
       client->view_display( view->stringify( ) ).
     ENDIF.
@@ -70,16 +72,13 @@ CLASS zcl_sample_pdf IMPLEMENTATION.
 ENDCLASS.
 ```
 
-- `isTrustedSource` is required: without it, UI5 1.121 and later, and the
-  recent patches of the older maintenance lines (1.71 from 1.71.63), show "The
-  PDF cannot be displayed". Set it for a PDF your own system produced — a
-  patch that does not know the property ignores it.
-- To show the viewer as a dialog, keep it in the page's `dependents` and call
-  its `open` method with `cs_event-control_by_id`, as sample
-  `Z2UI5_CL_SMP_APP_449` below does. Leaving `height` off does not make it a
-  dialog: the viewer stays in the page.
-- On a phone or tablet the viewer shows only a toolbar with a download button;
-  the document itself is displayed on a desktop only.
+- `sap.m.PDFViewer` is for a PDF with a URL: UI5 rejects a `data:` URI as its
+  `source`, and the document never appears. Set `isTrustedSource` to `true`.
+  To show it as a dialog, keep it in the page's `dependents` and call its
+  `open` method with `cs_event-control_by_id`, as sample
+  `Z2UI5_CL_SMP_APP_449` below does.
+- On a phone, offer the [download](#download-instead-of-display): most mobile
+  browsers do not display a PDF inside a page.
 - The base64 string travels in the model, so a large document is a large
   roundtrip. Past a few megabytes, offer the
   [download](#download-instead-of-display) instead.

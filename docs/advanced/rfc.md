@@ -7,8 +7,7 @@ description: The RFC Connector add-on - a consumer system forwards every abap2UI
 The [RFC Connector](https://github.com/abap2UI5-addons/connector-rfc) calls
 abap2UI5 apps on one ABAP system from the browser of another. The browser talks
 to a **consumer system**, which forwards every request through an SM59 RFC
-destination to the **source system** where the apps run. The apps stay where
-they are and run unchanged.
+destination to the **source system** where the apps run unchanged.
 
 ## When to use
 
@@ -83,9 +82,9 @@ connection:
 
 ::: warning Never a fixed technical user
 With user and password maintained in the destination, every browser user runs
-every app as that one user: its authorizations apply to everyone, `sy-uname`
-is the same for all, and abap2UI5 binds an app draft to the user who created
-it - with one user for all, any user can resume another user's draft.
+every app as that one user. Its authorizations apply to everyone, `sy-uname` is
+the same for all, and any user can resume another user's app draft, because a
+draft is bound to the user who created it.
 :::
 
 ## Limitations
@@ -94,9 +93,8 @@ it - with one user for all, any user can resume another user's draft.
   needs the ICF session of the system it runs on, and every RFC call gets a
   fresh context on the source system. Apps that keep their state in the draft
   table — the default — work unchanged.
-- **Method, body, path, query string and status travel — headers do not.** A
-  request header an app reads through the user exit on the source system does
-  not arrive.
+- **Method, body, path, query string and status travel — headers do not.** No
+  request header of the browser reaches the source system.
 - **Response headers are the consumer's own.** Security headers a user exit
   adds on the source system do not reach the browser; change them in
   `Z2UI5_CL_RFC_HANDLER` (`get_security_headers`) as well. The page and the

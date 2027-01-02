@@ -23,7 +23,7 @@
       "kind": "parameter",
       "of": "window_bind_tab",
       "status": "removed",
-      "replacement": "window_bind_tab( val total event ) - the app loads, sorts and filters on the event",
+      "replacement": "_bind( ) on the rows on screen - the method itself went with 1.153.0, see Paging in the App (https://abap2ui5.github.io/docs/cookbook/model/tables#paging-in-the-app)",
       "since": "1.151.0"
     },
     {
@@ -31,7 +31,7 @@
       "kind": "parameter",
       "of": "window_bind_tab",
       "status": "removed",
-      "replacement": "window_bind_tab( val total event ) - the app loads, sorts and filters on the event",
+      "replacement": "_bind( ) on the rows on screen - the method itself went with 1.153.0, see Paging in the App (https://abap2ui5.github.io/docs/cookbook/model/tables#paging-in-the-app)",
       "since": "1.151.0"
     },
     {

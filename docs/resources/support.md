@@ -4,19 +4,18 @@ description: Where to get help with abap2UI5 - community support on GitHub issue
 ---
 # Support
 
-Where to get help with abap2UI5: from the community, or as commercial support.
+Ask the community on GitHub or Slack, or hire commercial support.
 
 ## Community Support
 
-The community answers on a best-effort basis: this is a spare-time project, so
-replies can take time.
+This is a spare-time project, so replies can take time.
 
 For a bug or unexpected behavior, open an [issue](https://github.com/abap2UI5/abap2UI5/issues), with a code snippet that reproduces it.
 
 For questions, join the abap2UI5 channel on [Slack](https://abapgit.slack.com/join/shared_invite/zt-46tqufaht-QlrxTzlDqlx85CWbeUnOqg#/shared-invite/email).
 
 ::: tip
-For a feature that isn't there yet, open an issue as well: extensions to the project are discussed there.
+For a feature that isn't there yet, open an issue as well.
 :::
 
 ## Commercial Support

@@ -7,46 +7,39 @@ description: What happens when an exception escapes main( ) in abap2UI5 - the 50
 ---
 # Errors and Exceptions
 
-An exception that leaves your `main` method is caught in one place only:
-the top-level catch in `z2ui5_cl_ui5_http_handler`. The behavior is the same
-whether the exception came out of your code, out of the framework, or out of
-a wrong app name in the URL.
+An exception that leaves your `main` method ends the app with an error dialog.
+Catch what you can predict and show it as a message instead. An exception from
+the framework, or from a wrong app name in the URL, ends the same way.
 
 ## What Happens When One Escapes
 
 1. **The roundtrip ends with HTTP 500.** No view is displayed and no model is
    sent. The database work of that roundtrip is rolled back, unless the app is
    stateful (see [Statefulness](/cookbook/expert_more/statefulness)). The
-   response body is not an SAP error page. The handler puts the **whole
-   exception chain** in it, with each entry's class, message, source position
-   and attributes. Without the
+   response body carries the **whole exception chain**, with each entry's
+   class, message, source position and attributes. Without the
    [roundtrip monitor](/configuration/monitoring), that body is the only record
    of the error.
 2. **The browser shows the error dialog.** An *Application Error* dialog
    shows a short preview of the message. It offers **Details** and **Copy** for
    the full text and **Restart** to start over. Escape does not close it. When
-   UI5 cannot render that dialog, a fallback overlay drawn from raw DOM takes
-   its place: *Application Error - Please Restart The App*, with
-   **Refresh** / **Logout**.
-3. **The app is over.** The dialog has no *continue* button. The failed
-   roundtrip would have carried the app's next state, so what is on screen no
-   longer matches anything on the server. The user restarts, and the app
-   starts from its first screen. One exception: when the id of its
+   UI5 cannot render that dialog, a plain overlay takes its place:
+   *Application Error - Please Restart The App*, with **Refresh** / **Logout**.
+3. **The app is over.** The dialog has no *continue* button. After the restart
+   the app starts from its first screen. One exception: when the id of its
    [app draft](/get_started/glossary) is in the URL, the app comes back to
    where it was. That is the case with the
    [app state](/cookbook/event_navigation/navigation/app_state) or with hash
    routing in `keep` mode.
 
-Two failures look different. When the app draft is gone, after four idle hours
-by default, the dialog says *Session expired - restart the app*. When the
-server cannot be reached, the dialog also offers **Retry**, which sends the
-same request again.
+Other failures show the same dialog with a difference:
 
-A short dump reaches the browser the same way — the application server's own
-500 page comes back instead of the handler's body, and the overlay strips it
-down to the message it carries. So `ASSERT 1 = 2` and
-`RAISE EXCEPTION TYPE cx_sy_itab_line_not_found` look nearly identical from
-the front, and differ only in how much detail arrives.
+| Failure | The dialog |
+|---|---|
+| The app draft is gone: after four idle hours by default, or after a logon as another user | says *Session expired - restart the app* |
+| The server cannot be reached, or a gateway answers 502 or 503 | also offers **Retry**, which sends the same request again |
+| A gateway timeout (504), or no response within 600 seconds | says that the server may still have processed the action; no **Retry** |
+| A short dump, e.g. `ASSERT 1 = 2` | shows the message taken from the application server's own 500 page |
 
 ```abap
 METHOD z2ui5_if_app~main.
@@ -58,20 +51,18 @@ ENDMETHOD.
 ```
 
 ::: warning The details are on by default, and are meant to be turned off
-The body carries RTTI and DDIC names, source positions and the system context
-of the failure — more than a production system should hand a browser. A
-hardened installation switches it off in the
-[user exit](/advanced/extensibility/user_exits): set `check_hide_error_details`
-in `set_config_http_post`, and the body becomes a bare `Internal Server Error`.
-The error dialog then shows one plain sentence and **Restart**, without
-**Details** and **Copy**.
+The body carries class and DDIC names, source positions and the system context
+of the failure. On a production system, set `check_hide_error_details` in
+`set_config_http_post` of the [user exit](/advanced/extensibility/user_exits).
+The body is then a bare `Internal Server Error`, and the error dialog shows one
+plain sentence and **Restart**, without **Details** and **Copy**.
 :::
 
 ## Handling It Yourself
 
-The path above is the fallback: the user has lost the screen. Catch what you
-can predict where it happens - a division by zero, a failed conversion, a
-locked object, a service that is not there - and show it as a message:
+Catch what you can predict where it happens - a division by zero, a failed
+conversion, a locked object, a service that is not there - and show it as a
+message. The app stays on screen and the user can carry on:
 
 ```abap
 CLASS zcl_sample_exception DEFINITION PUBLIC.
@@ -114,30 +105,25 @@ ENDCLASS.
 ```
 
 `message_box_display( )` takes the exception object directly and reads the text
-out of it — see [Message](/cookbook/translation_messages/message#sy-bapiret-cx-root),
-which does the same for `sy` and for a BAPI return table. The app stays on
-screen and the user can carry on.
+out of it. It does the same for `sy` and for a BAPI return table: see
+[Message](/cookbook/translation_messages/message#sy-bapiret-cx-root).
 
-Catch these two even when you cannot do anything about them, because uncaught
-each one ends the app:
+Put a `TRY` in these two places even when you can only skip the value:
 
-- **anything inside a loop over user data**, so one bad row does not cost the
-  other ninety-nine;
-- **anything you compute for the view**, so one value that does not convert
+- **inside a loop over user data**, so that one bad row does not stop the rest;
+- **around values you compute for the view**, so that one failed conversion
   does not cost the whole screen.
 
 ## When It Is Not an Exception at All
 
 Many abap2UI5 failures raise nothing: a binding path with a typo, a control
 name UI5 does not know, an aggregation that rejects its child. The roundtrip
-succeeds, the response is a valid 200, and the screen is wrong — empty,
-half-rendered, or showing a stale value. Nothing on this page applies to
-those; see [Common Failures](/cookbook/troubleshooting/common_failures), and
-run the [linter](/advanced/linter), which is written for that class of defect.
+succeeds with a 200, and the screen is wrong — empty, half-rendered, or showing
+a stale value. See [Common Failures](/cookbook/troubleshooting/common_failures),
+and run the [linter](/advanced/linter), which finds many of them.
 
-For EML-specific failure handling (`FAILED` / `REPORTED`, transactional
-behavior, `cx_abap_behv`, `cx_abap_lock_failure`, defensive `TRY`/`CATCH`
-patterns), see the [EML](/cookbook/eml_cds_sql/eml) page.
+For failures of EML (`FAILED` / `REPORTED`, `cx_abap_behv`,
+`cx_abap_lock_failure`), see the [EML](/cookbook/eml_cds_sql/eml) page.
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

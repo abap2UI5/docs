@@ -7,11 +7,21 @@ description: Value help in abap2UI5 - type-ahead suggestions on an Input, a sele
 ---
 # Value Help
 
-Value help (the ABAP **F4** input help) lets users pick a value from a list instead of typing it. In abap2UI5 it takes these shapes: suggestions on the `Input` itself, a selection dialog built with `popup_display( )`, tokens in a `MultiInput`, a DDIC search help, and a separate app.
+Value help (the ABAP **F4** input help) lets users pick a value from a list instead of typing it. Pick the variant by the task:
+
+| Task | Variant |
+|---|---|
+| Type-ahead from a short list | [Suggestions on the Input](#suggestions-on-the-input) |
+| Pick one row in a dialog | [Selection Popup](#selection-popup) |
+| Enter several values | [Several Values: `MultiInput`](#several-values-multiinput) |
+| Use an existing search help from `SE11` | [DDIC Search Help](#ddic-search-help) |
+| Filter bar, ranges, many columns | [Custom Dialog](#custom-dialog) |
+
+A bound list without `growing` shows at most 100 rows by default, in the suggestions and in the dialog: see [More than 100 Rows](/cookbook/model/size_limit).
 
 ## Suggestions on the Input
 
-Type-ahead from a bound list, without a popup and without a roundtrip per keystroke. Bind the `suggestionItems` aggregation to an internal table and pick the columns in its item template:
+Type-ahead from a bound list, without a roundtrip per keystroke. Bind the `suggestionItems` aggregation to an internal table and pick the columns in its item template:
 
 ```abap
 " PUBLIC SECTION of the app class - _bind( ) reaches public attributes only
@@ -47,12 +57,33 @@ DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
 client->view_display( view->stringify( ) ).
 ```
 
+### Suggestions from a Large Table
+
+Search in ABAP on each keystroke and send only the hits. With `filterSuggests`
+off, UI5 does not filter the hits again, so a match in the middle of a word or in
+another column stays:
+
+```abap
+)->ele( `Input`
+    )->a( n = `value`           v = client->_bind( mv_country )
+    )->a( n = `showSuggestion`  b = abap_true
+    )->a( n = `filterSuggests`  b = abap_false
+    )->a( n = `suggestionItems` v = client->_bind( mt_hits )
+    )->a( n = `suggest`         v = client->_event(
+                                      val    = `SUGGEST`
+                                      arg    = `${$parameters>/suggestValue}`
+                                      s_ctrl = VALUE #( check_queue_last = abap_true
+                                                        check_no_busy    = abap_true ) )
+```
+
+On `SUGGEST`, refill `mt_hits` from `client->get_event_arg( )`, with a limit such
+as `UP TO 50 ROWS`. What the two flags do is on
+[Keystroke Events](/configuration/performance#keystroke-events).
+
 ## Selection Popup
 
-For a *"pick from this list"* dialog, open a popup with the candidates and let
-the press event write the chosen value back. No sub-app, no navigation: the
-popup is a second view of the same class, so the selected value is an attribute
-of it.
+Open a popup with the candidates and let the press event write the chosen value
+back. The popup is a second view of the same class, so no navigation is needed:
 
 ```abap
 CLASS zcl_sample_f4 DEFINITION PUBLIC.
@@ -135,10 +166,9 @@ CLASS zcl_sample_f4 IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The chosen key travels in the event argument, so nothing is looked up again on
-the way back. `type="Active"` makes a `StandardListItem` pressable — without it
-the `press` event never fires. The *Cancel* button closes the popup in the
-browser, without a roundtrip.
+The chosen key travels in the event argument. `type="Active"` makes a
+`StandardListItem` pressable: without it the `press` event never fires. The
+*Cancel* button closes the popup in the browser, without a roundtrip.
 
 ## Several Values: `MultiInput`
 
@@ -163,10 +193,11 @@ view->ele( `MultiInput`
 - The view declares `xmlns:z2ui5="z2ui5.cc"`; `MultiInputId` is the `id` of the `MultiInput`.
 - All three tables have the fields `key` and `text`. On `TOKEN_CHANGE`, apply `mt_tokens_added` and `mt_tokens_removed` to `mt_token` and clear both.
 - Typed text always becomes a token. A picked row of a tabular suggestion becomes one when `TokenKeyCell` and `TokenTextCells` name the cells to build it from.
+- A click on *Execute* right after typing is lost: the field makes a token when it loses the focus and fires `TOKEN_CHANGE` first. Give the button's event `check_queue_last`, see [Enter in an Input](/cookbook/event_navigation/backend#enter-in-an-input).
 
 ## DDIC Search Help
 
-For a value help that exists as a DDIC search help (`SE11` → search help), the [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) add-on has the popup app `z2ui5_cl_utk_pop_shlp`. It opens a search help by name and hands back the value of one search-help parameter of the chosen row:
+For an existing DDIC search help (`SE11`), the [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) add-on has the popup app `z2ui5_cl_utk_pop_shlp`. It opens the search help by name and returns one search-help parameter (`i_fname`) of the chosen row:
 
 ```abap
 IF client->check_on_navigated( ).
@@ -185,11 +216,16 @@ ELSEIF client->check_on_event( `F4` ).
 ENDIF.
 ```
 
-`factory( )` takes a table and a field name instead and opens the search help of that field; its mandatory `i_value` is not used, pass it empty. The popup reads at most 50 rows: set its attribute `mv_rows` before the `nav_app_call( )` to change that (`0` reads all). The popup is for Standard ABAP: DDIC search helps are not released in ABAP Cloud. Install the toolkit like any other [add-on](/resources/addons). The [generic search help builder](https://github.com/axelmohnen/a2UI5-generic_search_hlp) is a community project for the same task.
+- **By table field.** `factory( )` takes a table and a field name instead and opens the search help of that field. Its mandatory `i_value` is not used, pass it empty.
+- **Start values.** Both factories take `it_init`, a table with the `name` of a search-help parameter and its `value`.
+- **Row limit.** The popup reads at most 50 rows. Set its attribute `mv_rows` before the `nav_app_call( )` to change that (`0` reads all).
+- **Standard ABAP only.** DDIC search helps are not released in ABAP Cloud.
+
+Install the toolkit like any other [add-on](/resources/addons). The [generic search help builder](https://github.com/axelmohnen/a2UI5-generic_search_hlp) is a community project for the same task.
 
 ## Custom Dialog
 
-When neither popup fits — e.g. a filter bar with multiple columns, ranges, fuzzy search — build the F4 as a separate app with its own view and call it via `nav_app_call`. See [Popup → Separated App](/cookbook/popup_popover/popup#separated-app).
+For a filter bar with several columns, ranges or a fuzzy search, build the value help as a separate app with its own view and call it with `nav_app_call( )`. See [Popup → Separated App](/cookbook/popup_popover/popup#separated-app).
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

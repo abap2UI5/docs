@@ -70,16 +70,18 @@ The browser authenticates against the consumer system's ICF node
 source system as the user the destination logs on with, and their
 authorization checks run against that user.
 
-Configure the destination to log on as the calling user: in `SM59`
-*Logon & Security*, logon with an SAP assertion ticket (*Send SAP Logon
-Ticket* / current user, with the two systems trusting each other in
-`STRUSTSSO2`), or principal propagation / SSO where the landscape provides it.
+Configure the destination to log on as the calling user, in one of two ways:
+
+- logon with an SAP assertion ticket: *Send SAP Logon Ticket* / current user in
+  `SM59` *Logon & Security*, with the two systems trusting each other in
+  `STRUSTSSO2`
+- principal propagation / SSO where the landscape provides it
 
 ::: warning Never a fixed technical user
 With user and password maintained in the destination, every browser user runs
-every app as that one user: its authorizations apply to everyone, `sy-uname`
-is the same for all, and abap2UI5 binds an app draft to the user who created
-it - with one user for all, any user can resume another user's draft.
+every app as that one user. Its authorizations apply to everyone, `sy-uname` is
+the same for all, and any user can resume another user's app draft, because a
+draft is bound to the user who created it.
 :::
 
 The source node is an abap2UI5 endpoint in its own right — secure it like the
@@ -93,9 +95,9 @@ one on the consumer system, see [Security](/configuration/security).
   frontend uses to address that session. Apps that keep their state in the draft
   table — the default — work unchanged.
 - **Method, body, query string and status travel — headers and the consumer's
-  path do not.** A request header an app reads through the user exit on the
-  source system does not arrive, and the exit sees the path of the source
-  node.
+  path do not.** No request header of the browser reaches the source system,
+  and its [user exit](/advanced/extensibility/user_exits) sees the path of the
+  source node.
 - **Response headers are the consumer's own.** Security headers a user exit
   adds on the source system do not reach the browser; change them in
   `Z2UI5_CL_HTTP_CON_HANDLER` (`get_security_headers`) as well. The page and

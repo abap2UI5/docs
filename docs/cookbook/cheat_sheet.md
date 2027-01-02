@@ -4,9 +4,8 @@ description: The rules that decide whether an abap2UI5 app works, on one page - 
 ---
 # Cheat Sheet
 
-Two tables on one page. The first answers "which call do I need", the second
-lists the rules that decide whether an app works. Every row links to the page
-that explains it in full.
+The calls an app needs most, and the rules that decide whether it works. Each
+row links to the page with the details.
 
 ## I Want To…
 
@@ -15,10 +14,12 @@ that explains it in full.
 | show the screen | `client->view_display( view->stringify( ) )` | [Building a View](/cookbook/view/definition) |
 | show a value | ``)->tag( `Text` )->a( n = `text` v = client->_bind( name ) )`` | [Binding](/cookbook/model/binding) |
 | let the user edit a value | ``)->tag( `Input` )->a( n = `value` v = client->_bind( name ) )`` — the same `_bind( )`, what the user typed is in `name` on the next roundtrip | [Binding](/cookbook/model/binding#editing-data) |
+| mark a wrong field | ``)->a( n = `valueState` v = client->_bind( mv_state ) )``, then ``mv_state = `Error`.`` in the handler | [Binding](/cookbook/model/binding#validation-with-valuestate) |
 | react to a button | ``)->a( n = `press` v = client->_event( `SAVE` ) )``, then ``ELSEIF client->check_on_event( `SAVE` ).`` | [Handling Events in ABAP](/cookbook/event_navigation/backend) |
 | send a value with the event | ``client->_event( val = `SHOW` arg = `${PRODUCT}` )``, then `client->get_event_arg( )` | [Handling Events in ABAP](/cookbook/event_navigation/backend#source) |
 | show a short message | ``client->message_toast_display( `saved` )`` | [Message](/cookbook/translation_messages/message) |
 | show a message the user must close | ``client->message_box_display( text = `not found` type = `error` )`` | [Message](/cookbook/translation_messages/message#message-box) |
+| ask a yes/no question | ``client->message_box_display( text = `Delete?` type = `confirm` onclose = `ANSWER` )``, then `` client->get_event_arg( ) = `OK` `` | [Message](/cookbook/translation_messages/message#actions-and-onclose) |
 | open a popup | `client->popup_display( popup->stringify( ) )` | [Popup](/cookbook/popup_popover/popup) |
 | close the popup | `client->popup_destroy( )` | [Popup](/cookbook/popup_popover/popup) |
 | start another app | `client->nav_app_call( NEW zcl_other_app( ) )` | [Navigating Between Apps](/cookbook/event_navigation/navigation/inner_app) |
@@ -45,18 +46,19 @@ The value of an attribute goes into one of three parameters of `a( )`:
 
 | Rule | Why it matters |
 |---|---|
-| Implement `z2ui5_if_app` and put everything in the single `main` method | It is the only entry point the framework calls — on the initial load *and* on every user interaction → [App Structure](/cookbook/event_navigation/life_cycle) |
+| Implement `z2ui5_if_app` and put everything in the single `main` method | The framework calls it on the first load *and* on every event → [App Structure](/cookbook/event_navigation/life_cycle) |
 | Dispatch with one `IF` / `ELSEIF` chain over `check_on_init( )`, `check_on_navigated( )` and `check_on_event( )` | `check_on_init( )` implies `check_on_navigated( )`, so init goes first; separate `IF` blocks let two branches run in the same roundtrip → [App Structure](/cookbook/event_navigation/life_cycle) |
-| Always call `view_display( )` in the `check_on_navigated( )` branch | After a sub-app returns via `nav_app_leave( )`, the browser still shows *its* view — without a re-display the user is left on a stale or blank screen → [Navigation](/cookbook/event_navigation/navigation/inner_app) |
-| Declare every attribute you bind in the `PUBLIC SECTION` | Binding works via dynamic `ASSIGN` and cannot reach `PROTECTED` / `PRIVATE`; the roundtrip fails with `BINDING_ERROR` → [Binding](/cookbook/model/binding) |
-| Keep state in attributes, not in local variables | Between two events the app instance is serialized into the [app draft](/get_started/glossary) on the SERVER and read back — attributes survive at any visibility; locals, `DATA(...)` declarations, open cursors and locks do not → [Statefulness](/cookbook/expert_more/statefulness) |
-| Respect the UI5 aggregation rules even though the builder does not enforce them | The builder lets you nest anything inside anything; UI5 does not, and the mismatch surfaces as broken rendering rather than a syntax error → [Building a View](/cookbook/view/definition) |
-| Never use a deprecated UI5 control | It renders today and vanishes on the next UI5 upgrade — and the XML is passed through unchanged, so nothing in the framework stops you → [linter](/advanced/linter), which reports it against the release your system runs |
-| Build the app from the framework alone first, and look at the add-ons only for a larger feature | A dialog, a question or a value help is a few lines of your own and needs nothing installed beside abap2UI5. An add-on is a second installation, so it earns its place with a feature that would be a project of its own, such as saved table layouts or select-options with variants → [Add-ons](/resources/addons) |
-| Use backtick string literals (`` ` ``) | Project-wide convention in the framework, the samples and this documentation; keeps ABAP string handling consistent |
+| Always call `view_display( )` in the `check_on_navigated( )` branch | After a sub-app leaves, the browser still shows *its* view, or a blank screen → [Navigation](/cookbook/event_navigation/navigation/inner_app) |
+| In an event handler, call `view_display( )` only when the view structure changes | Changed bound attributes are sent by themselves; a new view on every event costs scroll position, focus and time → [App Structure](/cookbook/event_navigation/life_cycle#the-view-is-only-sent-when-you-call-view-display) |
+| Declare every attribute you bind in the `PUBLIC SECTION` | The framework cannot reach `PROTECTED` or `PRIVATE` attributes; the roundtrip fails with `BINDING_ERROR` → [Binding](/cookbook/model/binding) |
+| Keep state in attributes, not in local variables | Between two events the app lives in the [app draft](/get_started/glossary) on the server: serializable attributes of any visibility survive, local variables, open cursors and locks do not → [Statefulness](/cookbook/expert_more/statefulness) |
+| Respect the UI5 aggregation rules even though the builder does not enforce them | The builder nests anything inside anything; UI5 does not, and the result is a broken screen, not a syntax error → [Building a View](/cookbook/view/definition) |
+| Never use a deprecated UI5 control | A UI5 upgrade can remove it, and the framework does not check for it. The [linter](/advanced/linter) does, against the release your system runs |
+| Use an add-on only for a larger feature | A dialog, a question or a value help is a few lines of your own. An add-on is a second installation; it pays off for saved table layouts or select-options with variants → [Add-ons](/resources/addons) |
+| Use backtick string literals (`` ` ``) | The convention of the framework, the samples and this documentation |
 
 ::: warning An ABAP flag passed as `v` does not reach the view as a boolean
-`a( )` takes **either** `v` — any string expression — **or** `b`, an ABAP boolean. Only `b` converts, and it is the form to use whenever the value comes out of ABAP:
+Only `b` converts an ABAP boolean. Use it whenever the value comes out of ABAP:
 
 ```abap
     )->tag( `Button`
@@ -64,15 +66,16 @@ The value of an attribute goes into one of three parameters of `a( )`:
         )->a( n = `enabled` b = abap_false )   " → enabled="false"
 ```
 
-Through `v` a bare flag does not compile, because `v` is a string and a `c` field is not type-compatible with it. A flag-valued expression such as `xsdbool( … )` does compile and is written as it is: `abap_true` arrives in the view as `enabled="X"` and `abap_false` as an empty value. But `X` is not the `true` UI5 expects. There is no syntax error: the view renders, and on 1.71 the control is disabled.
+- **A bare flag in `v`** does not compile: `v` is a string, and a `c` field is not type-compatible with it.
+- **An expression such as `xsdbool( … )` in `v`** compiles, but is written as it is: `enabled="X"`, or an empty value. UI5 expects `true`. The view renders, and on 1.71 the control is disabled.
 
-A **literal** is a string and belongs in `v`, unquoted by any flag variable:
+A **literal** is a string and belongs in `v`:
 
 ```abap
     )->a( n = `enabled` v = `false` )
 ```
 
-Any expression that yields a flag works in `b`, so there is no reason to convert by hand: `` )->a( n = `visible` b = xsdbool( lines( mt_item ) > 0 ) ) ``.
+`b` takes any expression that yields a flag: `` )->a( n = `visible` b = xsdbool( lines( mt_item ) > 0 ) ) ``.
 :::
 
 ## Next Steps

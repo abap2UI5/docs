@@ -4,15 +4,14 @@ description: Guides for the tasks that come up in real projects. Each one is a w
 ---
 # Everyday Work
 
-The [steps of the Tutorial](/tutorials/) teach one concept at a time, the
-[Cookbook](/cookbook/) answers one question per chapter. A real job - an
-import, a mass change, an approval screen - needs several of them, in the
-right order, against a business object with its own rules.
+Each guide walks through one whole job - an import, a mass change, an approval
+screen: what the user sees, which roundtrip does what, where the business logic
+stays, and what goes wrong in practice. A sample to pull with abapGit backs
+each guide.
 
-Each guide walks through one such job from start to finish: what the user
-sees, which roundtrip does what, where the business logic stays, and what goes
-wrong in practice. It links the cookbook chapters it is built from and ends
-with a sample to pull with abapGit.
+To learn one concept at a time, take the
+[steps of the Tutorial](/tutorials/). For a single question, see the
+[Cookbook](/cookbook/).
 
 ## Guides
 
@@ -44,10 +43,9 @@ These six need RAP. The *Needs* column names the release each one starts from.
 
 Every guide names the package of its sample in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack), for
-example package `03`. Each package has a branch of its own, named after the
-package number (`03-rap`, `05-business-events`, …), so the whole repository
-is not needed. abap2UI5 has to be [installed](/get_started/quickstart)
-first:
+example package `03`. Each package has a branch of its own, which starts with
+the package number (`03-rap`, `05-business-events`, …).
+[Install](/get_started/quickstart) abap2UI5 first, then:
 
 1. In abapGit, create a *New Online* repository with the URL
    `https://github.com/abap2UI5/samples-stack`.
@@ -63,8 +61,7 @@ The README of the repository lists every branch and the release each one needs.
 
 ## Suggest a Guide
 
-A guide belongs here when the job is common, takes more than one cookbook
-chapter, and contains a decision that is easy to get wrong the first time:
-all or nothing versus row by row, a draft versus an active instance, where a
-check belongs. Suggest one in the
-[discussions](https://github.com/abap2UI5/abap2UI5/discussions).
+Suggest one in the
+[discussions](https://github.com/abap2UI5/abap2UI5/discussions) when the job is
+common, takes more than one cookbook chapter, and contains a decision that is
+easy to get wrong the first time.
