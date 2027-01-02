@@ -8,7 +8,7 @@ description: Upload a file into a bound attribute as a base64 data URL with the 
 ---
 # Upload, Download
 
-abap2UI5 handles file uploads and downloads by sending base64-encoded data over the binding.
+Files travel as base64-encoded data: an upload over the binding, a download as the argument of a frontend action.
 
 ## Upload
 
@@ -56,29 +56,73 @@ CLASS zcl_sample_upload IMPLEMENTATION.
 ENDCLASS.
 ```
 
-`mv_value` holds the whole file, so a large upload is a large roundtrip and a large [app draft](/get_started/glossary); split the data URL at the comma and decode the payload with `cl_web_http_utility=>decode_x_base64( )` as [Spreadsheet](/cookbook/device_capabilities/spreadsheet#upload) does.
+To get the binary file in the `UPLOAD` branch, split the data URL at the comma and decode the payload:
+
+```abap
+SPLIT mv_value AT `,` INTO DATA(lv_type) DATA(lv_base64).
+DATA(lv_xstring) = cl_web_http_utility=>decode_x_base64( lv_base64 ).
+CLEAR mv_value.
+```
+
+`mv_value` holds the whole file, so a large upload is a large roundtrip. The `CLEAR` keeps the file out of the [app draft](/get_started/glossary) once it is processed.
 
 ### Properties and Events
 
 | Property | |
 |---|---|
 | `value` | the file as a base64 data URL, written by the control |
-| `path` | the file name as the inner control reports it |
+| `path` | the file name. With `multiple` it holds the names of all picked files, each in quotes and separated by blanks |
 | `fileType` | the extensions the picker accepts, comma-separated (`xlsx,csv`); empty accepts everything |
 | `placeholder` | the text in the empty path field |
 | `buttonText` | the text of the browse button; `icon` (default `sap-icon://browse-folder`), `iconOnly` and `buttonOnly` shape it the way they do on `sap.ui.unified.FileUploader` |
 | `uploadButtonText` | the text of the *Upload* button, default `Upload` |
 | `style` | the button type of the browse button, as `sap.ui.unified.FileUploader` takes it (`Emphasized`, `Transparent`, …) |
 | `checkDirectUpload` | `true` sends the file right after it was picked and renders no *Upload* button |
-| `multiple` | let the user pick several files; each one arrives in its own `upload` event, in order |
-| `maximumFileSize` | the largest file that is read, in megabytes; `0`, the default, reads every file. A larger file is not read into `value` |
+| `multiple` | let the user pick several files; each one arrives in its own `upload` event, in order. The event does not say which of the names in `path` it carries: to get the name with each file, use the [`UploadSet`](#several-files-uploadset) |
+| `maximumFileSize` | the largest file that is read, in megabytes; `0`, the default, reads every file |
 | `enabled`, `visible`, `tooltip` | as on any control |
 
-The control has two events. `upload` is the file arriving. `fileSizeExceed` fires once for each picked file over `maximumFileSize`, with the parameters `fileName` and `fileSize` (in megabytes), so the backend can tell the user which file was refused: `client->_event( val = `TOO_LARGE` t_arg = VALUE #( ( `${$parameters>/fileName}` ) ) )`. The control consumes the inner control's `change` itself: it remembers the picked files and enables the *Upload* button. So there is no event to bind for it. With `checkDirectUpload` the pick is the upload.
+The control has three events:
+
+- `upload`: the file arrives.
+- `typeMissmatch`, spelled as on `sap.ui.unified.FileUploader`: fires for a picked file that `fileType` does not accept, with the parameters `fileName`, `fileType` and `mimeType`.
+- `fileSizeExceed`: fires for a picked file over `maximumFileSize`, with the parameters `fileName` and `fileSize` (in megabytes), so the backend can tell the user which file was refused: `client->_event( val = `TOO_LARGE` t_arg = VALUE #( ( `${$parameters>/fileName}` ) ) )`.
+
+A refused file is not read. With `multiple`, one refused file discards the whole selection, and only the first refused file is reported.
+
+There is no `change` event to bind. To react to the pick itself, set `checkDirectUpload`: the pick is then the upload.
+
+### Several Files: `UploadSet`
+
+`sap.m.upload.UploadSet` takes several files and drag and drop, but posts them to an upload endpoint. The invisible companion `z2ui5:UploadSetExt` reads each added file into bound properties instead:
+
+```abap
+page->tag( n = `UploadSetExt` ns = `z2ui5`
+    )->a( n = `uploadSetId`     v = `uploadSet`
+    )->a( n = `fileName`        v = client->_bind( file_name )
+    )->a( n = `fileData`        v = client->_bind( file_data )
+    )->a( n = `mediaType`       v = client->_bind( file_type )
+    )->a( n = `fileSize`        v = client->_bind( file_size )
+    )->a( n = `removedFileName` v = client->_bind( removed )
+    )->a( n = `change`          v = client->_event( `FILE_ADDED` )
+    )->a( n = `remove`          v = client->_event( `FILE_REMOVED` ) ).
+
+page->ele( n = `UploadSet` ns = `upload`
+    )->a( n = `id`            v = `uploadSet`
+    )->a( n = `instantUpload` b = abap_false ).
+```
+
+- `page` is the `Page` element of the view, which declares `xmlns:upload="sap.m.upload"` and `xmlns:z2ui5="z2ui5.cc"`; `uploadSetId` is the `id` of the `UploadSet`.
+- `change` fires once per file: several files picked at once arrive in one roundtrip each. `fileData` is a base64 data URL, as above.
+- `remove` carries the name in `removedFileName`. It needs UI5 1.83.
+- `instantUpload = false` keeps the files as pending items, so nothing is posted. `uploadEnabled` stays `true`, or no file can be added.
 
 ## Download
 
-`download_b64_file` hands the browser a data URL and a file name, and the browser saves it as a download:
+The frontend action `download_b64_file` lets the browser save a file. It takes two arguments:
+
+1. the data URL, `data:<mime>;base64,<payload>`, or the URL of a file on the same host
+2. the file name the browser proposes
 
 ```abap
   METHOD z2ui5_if_app~main.
@@ -121,14 +165,13 @@ The control has two events. `upload` is the file arriving. `fileSizeExceed` fire
   ENDMETHOD.
 ```
 
-The first argument is the data URL, `data:<mime>;base64,<payload>`, or a same-origin URL of a file on the system. The second is the file name the browser proposes.
-
-The frontend refuses two things and logs the refusal instead of downloading:
+The frontend refuses and logs, instead of downloading:
 
 - a URL whose scheme is not `http`, `https`, `data` or `blob`
-- a data URL with an active type: `text/html`, `application/xhtml`, `text/xml` or `image/svg`. A data URL of HTML with an attacker-chosen `.html` name is a known way to attack a user.
+- a data URL with an active type: `text/html`, `application/xhtml`, `text/xml` or `image/svg`. Send an XML file as `application/octet-stream`.
+- a file name with an active extension, whatever type the data URL names: `.htm`, `.html`, `.shtml`, `.xht`, `.xhtml`, `.svg`, `.svgz`, `.hta`, `.mht` or `.mhtml`
 
-A real download is `application/octet-stream`, an image, a PDF or an Office type. Path separators and control characters in the file name are replaced by `_`, so a name cannot leave the download folder.
+Path separators, control characters and `: * ? " < > |` in the file name are replaced by `_`.
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

@@ -23,15 +23,21 @@ every line of the internal table.
 | --- | --- |
 | show an internal table | [Basic Table](#basic-table) |
 | let the user edit cells | [Editable](#editable) |
+| switch between display and edit | [Switching Between Display and Edit](#switching-between-display-and-edit) |
+| color rows by status | [Status Colors](#status-colors) |
 | know which row was clicked | [Which Row Was Clicked](#which-row-was-clicked) |
 | know which cell was changed | [Events on Cell Level](#events-on-cell-level) |
 | let the user select rows, add and delete rows | [Selection](#selection) |
 | sort or filter | [Sorting and Filtering](#sorting-and-filtering) |
+| group rows | [Grouping Rows](#grouping-rows) |
+| let the user reorder rows | [Reordering Rows by Drag and Drop](#reordering-rows-by-drag-and-drop) |
+| keep the user's filters over a rebuild | [Keeping Column Filters and Sort Order](#keeping-column-filters-and-sort-order) |
+| let the user copy rows with `Ctrl+C` | [Copying to the Clipboard](#copying-to-the-clipboard) |
 | show a long table | [Growing](#growing) |
 | show a table too large to send whole | [Paging in the App](#paging-in-the-app) |
 
 ## Basic Table
-The example below binds a simple table to a UI5 control:
+A simple table bound to a UI5 control:
 ```abap
 CLASS zcl_sample_table DEFINITION PUBLIC.
 
@@ -137,6 +143,34 @@ instead of a `Text`. Only the three cells of the example above change:
 
 The table binding stays the same `_bind( mt_itab )`.
 
+A `SORTED` or `HASHED` table can be edited as well, from abap2UI5 1.152.0 on.
+An edit that changes the sort key moves the row to its new place. An edit that
+gives a row the unique key of another one is refused, see
+[When a Value Does Not Convert](/cookbook/model/binding#when-a-value-does-not-convert).
+
+### Switching Between Display and Edit
+
+Bind `editable` of every cell to **one** public `abap_bool` of the class and
+toggle that. `_bind( )` writes an absolute path, so it also works inside the
+row template:
+
+```abap
+" in the toolbar of the table
+)->tag( `ToggleButton`
+    )->a( n = `text`    v = `Edit`
+    )->a( n = `pressed` v = client->_bind( mv_edit ) )
+
+" in the row template
+)->tag( `Input`
+    )->a( n = `value`    v = `{VALUE}`
+    )->a( n = `editable` v = client->_bind( mv_edit ) )
+```
+
+The switch happens in the browser, without a roundtrip. When the app has to
+lock the record first, use a `Button` with an event and set `mv_edit` in the
+handler. When only some rows may be edited, bind `editable` to a field of the
+row instead: `{EDITABLE}`.
+
 ## Which Row Was Clicked
 
 Send a field of the row with the event. `${COUNT}` in the `arg` of
@@ -156,14 +190,30 @@ ELSEIF client->check_on_event( `ROW_PRESS` ).
   READ TABLE mt_itab INTO DATA(ls_row) WITH KEY count = CONV i( lv_count ).
 ```
 
-Note the two spellings: `{COUNT}` in a property *shows* the field, `${COUNT}`
-in an event argument *sends* it.
+Two spellings: `{COUNT}` in a property *shows* the field, `${COUNT}` in an
+event argument *sends* it.
 [Handling Events in ABAP](/cookbook/event_navigation/backend#source) lists everything an
 argument can carry.
 
+## Status Colors
+
+Compute the state in ABAP as a field of the row: `Error`, `Warning`,
+`Success`, `Information` or `None`. `highlight` of the row draws a colored bar
+at its start, `state` of an `ObjectStatus` colors the text:
+
+```abap
+)->ele( `ColumnListItem`
+    )->a( n = `highlight` v = `{STATE}`
+    )->ele( `cells`
+        )->tag( `ObjectStatus`
+            )->a( n = `text`  v = `{STATUS}`
+            )->a( n = `state` v = `{STATE}` )
+```
+
+Fill `state` in every row: an empty string is not a valid value.
+
 ## Nested Structures
-You can also bind nested structures — use `structure/component` as the binding
-path:
+For a nested structure, use `structure/component` as the binding path:
 ```abap
 CLASS zcl_sample_nested_struc DEFINITION PUBLIC.
   PUBLIC SECTION.
@@ -351,12 +401,9 @@ ENDCLASS.
 The `ADD` and `DELETE` branches above are the whole recipe: change the
 internal table and return. The framework compares the model before and after
 `main( )` and pushes the difference, so the new row appears and the deleted
-ones go without a `view_display( )`. Deleting *selected* rows is a
-`DELETE … WHERE selkz = abap_true` because the selection is already in the
-table when the event arrives. Sample `Z2UI5_CL_SMP_APP_011` adds an
-edit/display switch to the same shape; there the button *text* is rendered
-from a flag rather than bound, which is the one case that does need a
-re-render.
+ones go without a `view_display( )`. Sample `Z2UI5_CL_SMP_APP_011` adds an
+edit/display switch the same way: the cells bind `enabled` to a flag of the
+row, and the handler sets the flag.
 
 ## Growing
 
@@ -379,15 +426,17 @@ with a sticky header:
         )->a( n = `sticky`              v = `ColumnHeaders,HeaderToolbar`
 ```
 
-The binding itself stops at 100 rows regardless of `growing` — that is the
-UI5 model's size limit, raised per view slot with `cs_event-set_size_limit`;
-see [More than 100 Rows](/cookbook/model/size_limit).
+A `sap.m.Table` without `growing` stops at 100 rows. Raise that limit with
+`cs_event-set_size_limit`, see
+[More than 100 Rows](/cookbook/model/size_limit). A growing table and a
+`sap.ui.table.Table` are not cut there.
 
 ### Paging in the App
 
 A table too large to send whole - thousands of rows from the database - is
 paged by the app. Bind only the rows on screen, read them a page at a time,
-and let a button ask for the next page with an ordinary event:
+and let a button ask for the next page with an ordinary event. `mt_rows`,
+`mv_total` (`i`) and `mv_more` (`abap_bool`) are public attributes:
 
 ```abap
 )->ele( `Table`
@@ -404,7 +453,9 @@ and let a button ask for the next page with an ordinary event:
                 )->a( n = `press`   v = client->_event( `MORE` )
 ```
 
-The handler appends the next page and the framework pushes the new rows:
+The handler appends the next page and the framework pushes the new rows. The
+table does not grow by itself, so the handler also raises the limit of 100
+rows:
 
 ```abap
 ELSEIF client->check_on_event( `MORE` ).
@@ -412,16 +463,21 @@ ELSEIF client->check_on_event( `MORE` ).
     FROM spfli
     ORDER BY carrid, connid
     INTO TABLE @DATA(lt_page)
-    OFFSET @( lines( mt_rows ) )
-    UP TO 50 ROWS.
+    UP TO 50 ROWS
+    OFFSET @( lines( mt_rows ) ).
   INSERT LINES OF lt_page INTO TABLE mt_rows.
   mv_more = xsdbool( lines( mt_rows ) < mv_total ).
+  client->follow_up_action(
+      val   = client->cs_event-set_size_limit
+      t_arg = VALUE #( ( |{ nmax( val1 = 100 val2 = lines( mt_rows ) ) }| )
+                       ( client->cs_view-main ) ) ).
 ENDIF.
 ```
 
-`mv_total` comes from a `SELECT COUNT( * )` when the app starts. A sort or a
-filter is the same again: an event, the first page read in the new order, the
-total counted anew. For fixed pages instead of a growing list, replace the
+`OFFSET` exists from ABAP 7.51 on. When the app starts, read the first page the
+same way, fill `mv_total` with a `SELECT COUNT( * )` and set `mv_more`. A sort
+or a filter is the same again: an event, the first page read in the new order,
+the total counted anew. For fixed pages instead of a growing list, replace the
 rows in the handler and offer *Previous* and *Next*. The browser never holds
 more than the rows the user asked for, and neither does the draft.
 
@@ -449,7 +505,7 @@ browser. A UI5 developer knows it as `getBinding( 'items' ).filter( … )`. The
 model data stays untouched. The arguments are positional: id, aggregation,
 method, then the method's own parameters. `filter` takes path, operator,
 value1 and an optional value2; empty values clear the filter. `sort` takes
-path, descending and group as `X`/``:
+path, descending and group as `X` or empty; an empty path clears the sort:
 
 ```abap
 " in a SearchField attribute: filters the table in the browser, no roundtrip
@@ -470,6 +526,92 @@ client->follow_up_action( val   = client->cs_event-binding_call
 The table needs an `id` (`tab` above) for the call to find it. A sort in the
 browser changes only what the user sees: the internal table keeps its order,
 and the next `view_display( )` shows that order again.
+
+### Grouping Rows
+
+A `sorter` with `group: true` in the `items` binding sorts by a field and
+puts a header row in front of each new value. The path comes from
+`_bind_path( )`, the sorter names the component in upper case:
+
+```abap
+)->a( n = `items` v = |\{ path: '{ client->_bind_path( mt_rows ) }', sorter: \{ path: 'SUPPLIER', group: true \} \}| )
+```
+
+It works for every `sap.m` list. For a `sap.ui.table.Table` and for
+subtotals, compute the group rows in ABAP as sample `Z2UI5_CL_SMP_APP_544`
+does.
+
+### Keeping Column Filters and Sort Order
+
+A `sap.ui.table.Table` loses the column filters and the sort order the user
+set when a `view_display( )` rebuilds it. The invisible companion
+`z2ui5:UITableExt` saves both before each roundtrip and applies them again,
+column indicators included, after the rebuild:
+
+```abap
+page->tag( n = `UITableExt` ns = `z2ui5`
+    )->a( n = `tableId` v = `Table1` ).
+```
+
+The view declares `xmlns:z2ui5="z2ui5.cc"`, and `tableId` is the `id` of the
+table. `Z2UI5_CL_SMP_APP_143` is the complete app.
+
+## Copying to the Clipboard
+
+The UI5 plugin `sap.m.plugins.CopyProvider` copies the selected rows with
+`Ctrl+C`. It needs UI5 1.110 or later and a page served over HTTPS. The
+function it asks for, `extractData`, ships with the framework from 1.147.0 on.
+Declare the namespaces and the module on the view:
+
+```abap
+)->a( n = `xmlns:core`    v = `sap.ui.core`
+)->a( n = `xmlns:plugins` v = `sap.m.plugins`
+)->a( n = `xmlns:app`     v = `http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1`
+)->a( n = `core:require`  v = `{Clipboard: 'z2ui5/model/clipboard'}`
+```
+
+Then add the plugin to the table and name the fields each column copies. A
+column without `app:bindings` is left out:
+
+```abap
+)->ele( `Table`
+    )->a( n = `items` v = client->_bind( t_tab )
+    )->a( n = `mode`  v = `MultiSelect`
+    )->ele( `dependents`
+        )->tag( n = `CopyProvider` ns = `plugins`
+            )->a( n = `extractData` v = `Clipboard.extractData`
+    )->end(
+    )->ele( `columns`
+        )->ele( `Column`
+            )->a( n = `app:bindings` v = `NAME,PRODUCT_ID`
+```
+
+`Z2UI5_CL_SMP_APP_539` is the complete app with a copy button and the copying
+of single cells, which needs UI5 1.119.
+
+## Reordering Rows by Drag and Drop
+
+A `DragDropInfo` in the table's `dragDropConfig` lets the user drag the rows.
+Its `drop` event sends the two row positions, counted from 0, and `Before` or
+`After`:
+
+```abap
+)->ele( `dragDropConfig`
+    )->tag( n = `DragDropInfo` ns = `dnd`
+        )->a( n = `sourceAggregation` v = `items`
+        )->a( n = `targetAggregation` v = `items`
+        )->a( n = `dropPosition`      v = `Between`
+        )->a( n = `drop`              v = client->_event(
+                                          val   = `REORDER`
+                                          t_arg = VALUE #(
+                                              ( `${$parameters>/draggedControl/oParent}.indexOfItem(${$parameters>/draggedControl})` )
+                                              ( `${$parameters>/droppedControl/oParent}.indexOfItem(${$parameters>/droppedControl})` )
+                                              ( `${$parameters>/dropPosition}` ) ) ) )
+```
+
+The view declares `xmlns:dnd="sap.ui.core.dnd"`. The handler moves the row in
+the internal table, and the new order reaches the screen with the response.
+`Z2UI5_CL_SMP_APP_459` has the complete handler.
 
 ## Events on Cell Level
 

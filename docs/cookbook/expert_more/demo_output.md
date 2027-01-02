@@ -4,12 +4,10 @@ description: Show the HTML that cl_demo_output=>get( ) produces inside an abap2U
 ---
 # Demo Output
 
-Familiar with `CL_DEMO_OUTPUT` from classic ABAP? You can show its HTML output inside an abap2UI5 app too. This is handy for quick data visualization or when porting existing demos.
-
-The approach: build the HTML with `cl_demo_output=>get( )` and render it, together with a stylesheet, as the content of one `core:HTML` control. The CSS block is needed because `CL_DEMO_OUTPUT` produces HTML with specific class names (e.g., `heading1`, `header`, `body`) that need matching style definitions to render correctly.
+An abap2UI5 view can show the HTML output of `CL_DEMO_OUTPUT`: build the HTML with `cl_demo_output=>get( )` and render it, together with a stylesheet, as the content of one `core:HTML` control. The stylesheet is needed because the HTML uses class names (e.g., `heading1`, `header`, `body`) that have no style definitions in the page.
 
 ::: tip
-This technique fits prototyping or porting existing demo programs. For production apps, build proper UI5 views instead.
+Use this for prototypes and for porting demo programs. For production apps, build UI5 views.
 :::
 
 <!-- playground: no Run button — cl_demo_output is an on-premise class the browser runtime does not implement -->
@@ -28,85 +26,37 @@ CLASS zcl_sample_demo_output IMPLEMENTATION.
 
     IF client->check_on_navigated( ).
 
-    DATA(lv_style) = `<style type="text/css">body \{` && |\n|  &&
-                                      `     font-family: Arial;` && |\n|  &&
-                                      `     font-size: 90%;` && |\n|  &&
-                                      `\}` && |\n|  &&
-                                      `table \{` && |\n|  &&
-                                      `     font-family: Arial;` && |\n|  &&
-                                      `     font-size: 90%;` && |\n|  &&
-                                      `\}` && |\n|  &&
-                                      `caption \{` && |\n|  &&
-                                      `     font-family: Arial;` && |\n|  &&
-                                      `     font-size: 90%;` && |\n|  &&
-                                      `     font-weight:bold;` && |\n|  &&
-                                      `     text-align:left;` && |\n|  &&
-                                      `\}` && |\n|  &&
-                                      `span.heading1 \{` && |\n|  &&
-                                      `    font-size: 150%;` && |\n|  &&
-                                      `     color:#000080;` && |\n|  &&
-                                      `     font-weight:bold;` && |\n|  &&
-                                      `\}` && |\n|  &&
-                                      `span.heading2 \{` && |\n|  &&
-                                      `    font-size: 135%;` && |\n|  &&
-                                      `     color:#000080;` && |\n|  &&
-                                      `     font-weight:bold;` && |\n|  &&
-                                      `\}` && |\n|  &&
-                                      `span.heading3 \{` && |\n|  &&
-                                      `    font-size: 120%;` && |\n|  &&
-                                      `     color:#000080;` && |\n|  &&
-                                      `     font-weight:bold;` && |\n|  &&
-                                      `\}` && |\n|  &&
-                                      `span.heading4 \{` && |\n|  &&
-                                      `    font-size: 105%;` && |\n|  &&
-                                      `     color:#000080;` && |\n|  &&
-                                      `     font-weight:bold;` && |\n|  &&
-                                      `\}` && |\n|  &&
-                                      `span.normal \{` && |\n|  &&
-                                      `    font-size: 100%;` && |\n|  &&
-                                      `     color:#000000;` && |\n|  &&
-                                      `     font-weight:normal;` && |\n|  &&
-                                      `\}` && |\n|  &&
-                                      `span.nonprop \{` && |\n|  &&
-                                      `    font-family: Courier New;` && |\n|  &&
-                                      `     font-size: 100%;` && |\n|  &&
-                                      `     color:#000000;` && |\n|  &&
-                                      `     font-weight:400;` && |\n|  &&
-                                      `\}` && |\n|  &&
-                                      `span.nowrap \{` && |\n|  &&
-                                      `    white-space:nowrap;` && |\n|  &&
-                                      `\}` && |\n|  &&
-                                      `span.nprpnwrp \{` && |\n|  &&
-                                      `    font-family: Courier New;` && |\n|  &&
-                                      `     font-size: 100%;` && |\n|  &&
-                                      `     color:#000000;` && |\n|  &&
-                                      `     font-weight:400;` && |\n|  &&
-                                      `     white-space:nowrap;` && |\n|  &&
-                                      `\}` && |\n|  &&
-                                      `tr.header \{` && |\n|  &&
-                                      `    background-color:#D3D3D3;` && |\n|  &&
-                                      `\}` && |\n|  &&
-                                      `tr.body \{` && |\n|  &&
-                                      `    background-color:#EFEFEF;` && |\n|  &&
-                                      `\}` && |\n|  &&
-                                      `</style>`.
+      " scoped to .demo, so the controls of the app keep their own look
+      DATA(lv_style) = `<style>` &&
+        `.demo table, .demo caption \{ font-family: Arial; font-size: 90%; \}` &&
+        `.demo caption \{ font-weight: bold; text-align: left; \}` &&
+        `.demo .heading1, .demo .heading2, .demo .heading3, .demo .heading4 \{ color: #000080; font-weight: bold; \}` &&
+        `.demo .heading1 \{ font-size: 150%; \}` &&
+        `.demo .heading2 \{ font-size: 135%; \}` &&
+        `.demo .heading3 \{ font-size: 120%; \}` &&
+        `.demo .heading4 \{ font-size: 105%; \}` &&
+        `.demo .nonprop, .demo .nprpnwrp \{ font-family: Courier New; \}` &&
+        `.demo .nowrap, .demo .nprpnwrp \{ white-space: nowrap; \}` &&
+        `.demo tr.header \{ background-color: #D3D3D3; \}` &&
+        `.demo tr.body \{ background-color: #EFEFEF; \}` &&
+        `</style>`.
 
-    " any data cl_demo_output takes - here the rows of a database table
-    SELECT * FROM scarr INTO TABLE @DATA(carriers).
-    DATA(lv_html) = cl_demo_output=>get( carriers ).
+      " any data cl_demo_output takes - here the rows of a database table
+      SELECT * FROM scarr INTO TABLE @DATA(carriers).
+      DATA(lv_html) = z2ui5_cl_ui5_view_builder=>escape_literal( cl_demo_output=>get( carriers ) ).
 
-    DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
-        )->ele( n = `View` ns = `mvc`
-            )->a( n = `xmlns`      v = `sap.m`
-            )->a( n = `xmlns:mvc`  v = `sap.ui.core.mvc`
-            )->a( n = `xmlns:core` v = `sap.ui.core`
+      DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
+          )->ele( n = `View` ns = `mvc`
+              )->a( n = `xmlns`      v = `sap.m`
+              )->a( n = `xmlns:mvc`  v = `sap.ui.core.mvc`
+              )->a( n = `xmlns:core` v = `sap.ui.core`
 
-            )->ele( `Shell`
-                )->ele( `Page`
-                    )->tag( n = `HTML` ns = `core`
-                        )->a( n = `content` v = lv_style && lv_html ).
+              )->ele( `Shell`
+                  )->ele( `Page`
+                      )->tag( n = `HTML` ns = `core`
+                          )->a( n = `content` v = lv_style && `<div class="demo">` && lv_html && `</div>` ).
 
-    client->view_display( view->stringify( ) ).
+      client->view_display( view->stringify( ) ).
 
     ENDIF.
 
@@ -114,9 +64,11 @@ CLASS zcl_sample_demo_output IMPLEMENTATION.
 ENDCLASS.
 ```
 
+UI5 reads a brace in an attribute value as binding syntax. So the braces of the CSS are written as `\{` and `\}`, and `escape_literal( )` does the same for the braces in the data.
+
 ## A Whole HTML Document: `z2ui5:HTMLFrame`
 
-`core:HTML` puts markup into the page of the app, so it shares the page's styles. A report that builds a complete HTML page of its own, with its own stylesheet and with links that talk back, is what `cl_gui_html_viewer` and its `SAPEVENT` are in the SAP GUI. The custom control `z2ui5:HTMLFrame` is the same thing in abap2UI5: it shows the document in an iframe beside the controls of the view and raises the links and forms of the document as an event.
+`core:HTML` puts markup into the page of the app, so it shares the page's styles. For a complete HTML document with its own stylesheet and with links that talk back — what `cl_gui_html_viewer` and its `SAPEVENT` are in the SAP GUI — use the custom control `z2ui5:HTMLFrame` (from 1.149.0 on): it shows the document in an iframe beside the controls of the view and raises the links and forms of the document as an event.
 
 ```abap
 " PUBLIC SECTION

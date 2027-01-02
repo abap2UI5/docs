@@ -5,7 +5,7 @@ description: Which abap2UI5 tag or branch belongs to which system - S/4 Public C
 # Deployment Scenarios
 To install the framework, start with the [Quickstart](/get_started/quickstart). This page answers three questions per system: which release tag to pull, whether business users can use the HTTP endpoint directly, and whether you need the launchpad app as well.
 
-abap2UI5 apps run directly behind an HTTP service. That is the simplest setup, and it works on every ABAP release and with both ABAP language versions (Standard ABAP and ABAP for Cloud). Only two things add work: an S/4 Public Cloud or BTP system, and the Fiori Launchpad.
+abap2UI5 apps run directly behind an HTTP service, from NetWeaver 7.02 on and with both ABAP language versions (Standard ABAP and ABAP for Cloud). Two things add work: an S/4 Public Cloud or BTP system, and the Fiori Launchpad.
 
 ## Which System, Which Setup
 
@@ -20,13 +20,13 @@ abap2UI5 apps run directly behind an HTTP service. That is the simplest setup, a
 
 `X.Y.Z` is the number of the newest release; the [Quickstart](/get_started/quickstart#_1-install-the-framework-via-abapgit) says how to find it. Every release is these three tags with the same number; the `-cloud` tag exists from 1.153.0 on ([below](#frontend-branches)).
 
-Every one of these is also published in the registered namespace `/Z2UI5/`, on the branches `standard-#z2ui5#`, `702-#z2ui5#` and `cloud-#z2ui5#`: see [Namespace /Z2UI5/](/configuration/namespace).
+Each of these is also published in the registered namespace `/Z2UI5/`, on the branches `standard-#z2ui5#`, `702-#z2ui5#` and `cloud-#z2ui5#`: see [Namespace /Z2UI5/](/configuration/namespace).
 
 ## What a Pull Brings {#frontend-branches}
 
-One pull of abap2UI5 is a running installation. From 1.151.0 (2026-11-25) on, the ICF node `/sap/bc/z2ui5`, its handler `z2ui5_cl_ui5_icf_handler` and the BSP `Z2UI5` for the launchpad are part of abap2UI5 itself (its package `src/03`). There is no second repository to pull.
+One pull brings everything. From 1.151.0 (2026-11-25) on, the ICF node `/sap/bc/z2ui5`, its handler `z2ui5_cl_ui5_icf_handler` and the BSP `Z2UI5` for the launchpad are part of abap2UI5 itself (its package `src/03`). What is left is to activate the node in `SICF` ([Quickstart](/get_started/quickstart#_2-activate-the-http-service)) or, on ABAP Cloud, the pulled objects ([S/4 Public Cloud](/configuration/s4_public_cloud#_2-mass-activate-the-imported-artifacts)).
 
-The repository has three branches to install from. This table is the one place that says what each carries; the other pages link here:
+The repository has three branches to install from:
 
 | | `main` | `702` | `cloud` |
 |---|---|---|---|
@@ -38,12 +38,18 @@ The repository has three branches to install from. This table is the one place t
 | How it is published | the source: every change lands here | generated from `main` whenever the ABAP sources or the downport tooling change | generated from `main` on every push |
 | After an abap2UI5 upgrade | nothing else to pull | nothing else to pull | nothing to deploy again |
 
-Both generated branches carry the whole repository, not only what a system imports: each is the tree of `main` with the generated parts laid over it. abapGit reads `src/` and nothing else, so an installation does not notice. The branch `cloud` is always exactly one commit ahead of `main`. On it, two folders hold the app: `app/` is the one to deploy, with its backend URL set to the HTTP service. `app_source/` beside it is the source the BSP of `main` is built from and points at the ICF node - do not deploy that one to an ABAP Cloud system.
+On the branch `cloud`, two folders hold the app. Deploy `app/`: its backend URL is the HTTP service. `app_source/` beside it is the source the BSP of `main` is built from and points at the ICF node - do not deploy that one to an ABAP Cloud system.
 
 The BSP and the deployed cloud app carry no copy of the frontend: each is one view with the embed control, which loads the frontend from the node or the HTTP service at run time (`?z2ui5-bundle`), so they always run the backend's version. A tag `X.Y.Z` without a suffix is no installation source for ABAP Cloud: its `src/03` holds the ICF node, a handler on `if_http_extension` and the BSP, none of which exists there.
 
 ::: tip Coming from the frontend repository
-Until 1.151.0 (2026-11-25) the BSP and the cloud HTTP service came from a second repository, abap2UI5/frontend (branches `standard`, `standard_v2`, `standard_new`, `cloud`, `cloud_v2`, `cloud_new`). It is retired. Those branches stay available, frozen at 1.150.0. If an abapGit repository on your system still points at one of them, remove that repository from abapGit **without deleting its objects**, then pull abap2UI5 (`main`, `702` or `cloud`). The node, the BSP, the HTTP service and the IAM objects keep their names, so a target mapping or a tile stays as it is; the old handler `Z2UI5_CL_LP_HANDLER` is named by nothing after the pull and can be deleted. If it held the legacy objects instead - the view builder, popups and utility classes the core no longer ships, which were there from 2026-11-17 to 2026-11-25 - change its URL to [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) and pull; see [Deprecations](/resources/deprecations#utility-classes).
+Until 1.151.0 (2026-11-25) the BSP and the cloud HTTP service came from a second repository, abap2UI5/frontend (branches `standard`, `standard_v2`, `standard_new`, `cloud`, `cloud_v2`, `cloud_new`). It is retired; those branches stay available, frozen at 1.150.0. If an abapGit repository on your system still points at one of them:
+
+1. Remove that repository from abapGit **without deleting its objects**.
+2. Pull abap2UI5, the tag for your system. The node, the BSP, the HTTP service and the IAM objects keep their names, so a target mapping or a tile stays as it is.
+3. Delete the old handler `Z2UI5_CL_LP_HANDLER`; nothing names it after the pull.
+
+If the repository held the legacy objects instead - the view builder, popups and utility classes, which were there from 2026-11-17 to 2026-11-25 - change its URL to [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) and pull; see [Deprecations](/resources/deprecations#utility-classes).
 :::
 
 ## S/4 Public Cloud
@@ -59,7 +65,7 @@ The same as `S/4 Private Cloud`. Follow the [Fiori Launchpad](/configuration/lau
 The same as `S/4 Private Cloud`. Whether you can add the apps to a Launchpad depends on your release. Follow the [Fiori Launchpad](/configuration/launchpad) guide.
 
 ## R/3 NetWeaver (<7.50)
-Below 7.50, install the downported version: the same release with its syntax rewritten for older systems. abap2UI5 runs on releases as far back as 7.02. The tag to pull is `X.Y.Z-702`. It brings the ICF node `/sap/bc/z2ui5` with its handler, but no BSP: the launchpad app needs a newer UI5 than these releases ship. See [Downporting](/advanced/downporting).
+Below 7.50, down to 7.02, install the downported version: the same release with its syntax rewritten for older systems. The tag to pull is `X.Y.Z-702`. It brings the ICF node `/sap/bc/z2ui5` with its handler, but no BSP: the launchpad app needs a newer UI5 than these releases ship. See [Downporting](/advanced/downporting).
 
 ## BTP ABAP Environment
 The same as `S/4 Public Cloud`: both are ABAP Cloud. [ABAP Cloud](/configuration/abap_cloud) says what differs from Standard ABAP and links each step; the screenshots of the installation are on [S/4 Public Cloud](/configuration/s4_public_cloud).

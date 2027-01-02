@@ -6,13 +6,11 @@ description: The app state in abap2UI5 - app_state_set_active( ) puts the id of 
 ---
 # App State, Share, Bookmark
 
-A link that restores an app **exactly as it stands** — every value the user has
-typed, the row they selected, the tab they opened — not just the app it was.
-That is the app state, and it is the same thing a standard UI5 app does with
-`sap-xapp-state`: `client->app_state_set_active( )` puts the id of the current
-state in the URL, and it is advanced on every roundtrip. It does so as
-[routing](/cookbook/event_navigation/navigation/hash) in mode `keep`: the URL
-is the route `#/app/<CLASS>/<DRAFT>`.
+The app state is a link that restores an app **exactly as it stands** — every
+value the user has typed, the row they selected, the tab they opened — as a
+standard UI5 app does with `sap-xapp-state`. `client->app_state_set_active( )`
+puts the id of the current state in the URL and advances it on every
+roundtrip. The link works for the same user only, four hours by default.
 
 ```abap
 METHOD z2ui5_if_app~main.
@@ -25,13 +23,12 @@ METHOD z2ui5_if_app~main.
 ENDMETHOD.
 ```
 
-From then on the URL carries the id of the current state. A reload, a
-bookmark, or that URL opened in another tab or on another device comes back to
-this app with that state. This works for the same user only: an
-[app draft](/get_started/glossary) belongs to the user who created it, so the
-URL in somebody else's browser starts the app fresh.
+A reload, a bookmark, or that URL opened in another tab or on another device
+comes back to this app with that state.
 `client->app_state_set_active( abap_false )` switches the URL tracking off
-again.
+again. Call it in every app that needs it: an app reached from here with
+`nav_app_call( )` takes over the route in the URL, but not the protection of
+its older drafts described below.
 
 An example URL: <br>
 `.../sap/bc/z2ui5?sap-client=001&app_start=z2ui5_cl_smp_app_004#/app/Z2UI5_CL_SMP_APP_004/024251849E5A1EDFB1DAE2C97C8CE8C2`
@@ -39,18 +36,15 @@ An example URL: <br>
 A link of the former format, `#/z2ui5-xapp-state=<id>`, is read no more and
 starts the app fresh.
 
-**Nothing extra is stored for this.** The framework already saves the app
-draft between two roundtrips, as
-[Statefulness](/cookbook/expert_more/statefulness) describes. That app draft
-*is* the state container. The app state only puts its id in the URL, where a
-browser can keep it. The hash value is a server-side key that points at the app
-draft, so the only cost is a hash that changes. The limit is the lifetime of
-the app draft: once it expires, the link no longer restores anything. The
-lifetime is `draft_exp_time_in_hours` in the
+The state container is the [app draft](/get_started/glossary) the framework
+saves on every roundtrip anyway, as
+[Statefulness](/cookbook/expert_more/statefulness) describes; the URL only
+carries its id. Once the draft expires, the link no longer restores anything.
+The lifetime is `draft_exp_time_in_hours` in the
 [User Exits](/advanced/extensibility/user_exits), four hours by default.
-Within that lifetime every link stays good: the per-save cleanup of older
-drafts (`draft_keep_per_chain`) leaves an app with an active app state alone,
-because its URL names every draft.
+Within it every link stays good: the per-save cleanup of older drafts
+(`draft_keep_per_chain`) skips an app with an active app state. The cost is
+that such an app keeps one draft per roundtrip until they expire.
 
 ## A Complete App
 
@@ -102,9 +96,12 @@ was written.
 ## Getting the Link
 
 `client->app_state_get_href( )` returns the absolute link to the current state,
-composed in the backend. The app owns that string, so it can do anything with
-it — copy it, show it in an `Input` the user can select, mail it, render it as
-a QR code:
+composed in the backend, whether or not the app state is active. The app can
+copy it, show it in an `Input`, or render it as a QR code for the same user's
+phone. Opened by another user it starts the app fresh; to share a *record*,
+link the app with a
+[start parameter](/cookbook/browser_interaction/url_handling#read-url-parameters)
+instead:
 
 ```abap
 CLASS zcl_sample_share DEFINITION PUBLIC.
@@ -155,34 +152,25 @@ on the launchpad home page.
 
 ::: tip It costs a roundtrip, and that is usually what you want
 `app_state_get_href( )` is a backend method, so a *Share* button that calls it
-is a normal event. That is the useful shape: whatever has to be saved before
-the link is worth sharing is saved in the same roundtrip, and the composed link
-can be shown as well as copied.
+is a normal event, and the link includes what the user has just typed.
 :::
 
 ## What the Link Restores
 
-The browser sends the state id back with its first request, and the framework
-loads the app from that app draft. The screen comes back as it was — the same
-input values, the same selection — because that is what the app draft holds.
+The link restores the app draft: every attribute comes back as it was saved,
+a list the app had read included. An app that must show current data reads it
+again in its `check_on_navigated( )` branch, and repeats its authorization
+checks there.
 
-It works only for the user the app draft belongs to. The framework binds
-every app draft to its owner. When another user opens the link, the app starts
-fresh, exactly as if the app draft had expired. A leaked link shows nobody else
-the screen.
-
-The link does **not** carry anything the app read from outside itself. A
-`SELECT` runs again on the restore, so a list is refreshed, not frozen.
-Authorizations are checked as they stand now. An app-state link is a link to a
-*screen*, not a copy of the data on it.
+The framework binds every app draft to its owner. When another user opens the
+link, the app starts fresh with a toast, as if the app draft had expired. A
+leaked link shows nobody else the screen.
 
 ::: warning A restored state enters through `check_on_navigated`
 Opening an app-state link loads the app from its app draft and runs `main( )`
-with `client->check_on_navigated( )` true — `check_on_init( )` stays false,
-because the instance already existed when the link was made. Display the view in
-that branch, or the link opens to whatever the browser was showing before.
-`check_on_navigated( )` covers the first start as well, so it is the complete
-display condition on its own. Same rule as everywhere else:
+with `client->check_on_navigated( )` true and `check_on_init( )` false. Display
+the view in the `check_on_navigated( )` branch, which covers the first start as
+well, or the link opens a blank page:
 [App Structure](/cookbook/event_navigation/life_cycle#returning-from-a-sub-app-hits-check-on-navigated-not-check-on-init).
 :::
 
@@ -194,16 +182,14 @@ the URL as well — both want the same string. Use one of them per app; see
 
 ## Bookmarking
 
-The same URL works as a bookmark, with the same limit: the server keeps the
-app draft behind it for a configurable time, four hours by default. A bookmark
-older than that opens the app, not the state — see the
-[draft service](https://github.com/abap2UI5/abap2UI5/blob/main/src/01/01/z2ui5_cl_ui5_srv_draft.clas.abap)
-source and the `draft_exp_time_in_hours`
+The same URL works as a bookmark, with the same limit: once the app draft has
+expired, it opens the app, not the state. To make bookmarks last longer, raise
+`draft_exp_time_in_hours` in the
 [user exit](/advanced/extensibility/user_exits).
 
 ## App State or a Route?
 
-They answer different questions, and the difference is what the link restores:
+The difference is what the link restores:
 
 | | restores |
 |---|---|
@@ -212,12 +198,9 @@ They answer different questions, and the difference is what the link restores:
 | [URL Hash and Routing](/cookbook/event_navigation/navigation/hash), app-owned | the screen *inside* the app the hash names |
 | **App state** | the exact roundtrip — this app, this input, this selection |
 
-The app state *is* routing in mode `keep`, with one addition: the app drafts
-of an app with an active app state are kept until they expire, so every URL
-the browser showed stays good. Plain `keep` routing keeps only the last few,
-which is enough for Back and Forward. Use the app state when a link has to
-bring the user back to the same thing: after a reload, from a bookmark, or on
-another device.
+The app state *is* routing in mode `keep`, with one addition: its app drafts
+are kept until they expire, so every URL the browser showed stays good. Plain
+`keep` routing keeps only the last few, which is enough for Back and Forward.
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

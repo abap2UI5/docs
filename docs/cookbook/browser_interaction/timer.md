@@ -7,7 +7,7 @@ description: Raise a backend event on a timer - timer_set( ) declares a repeatin
 ---
 # Timer
 
-Raise a backend event after a delay, or every few seconds, without user interaction. Handy for dashboards, status monitors, or any case that needs a delayed or periodic update. There are two ways:
+Raise a backend event after a delay, or every few seconds, without user interaction - for dashboards, status monitors, or any delayed or periodic update. There are two ways:
 
 - `client->timer_set( )` **declares** a repeating timer for the app. The framework keeps it running for as long as the app has the screen.
 - The `start_timer` frontend action fires **once** after a delay, or repeats when asked to.
@@ -77,7 +77,7 @@ A user event between two ticks pauses the timer: the next tick comes the full de
 
 ## One-Shot Timer
 
-The `start_timer` frontend action fires once - perfect for a deferred action like opening a new tab after a short delay. Pass the event name and the delay in milliseconds:
+The `start_timer` frontend action fires once, for a deferred action such as opening a new tab after a short delay. Pass the event name and the delay in milliseconds:
 
 ```abap
 ELSEIF client->check_on_event( `BUTTON_OPEN_NEW_TAB` ).
@@ -89,9 +89,7 @@ ELSEIF client->check_on_event( `FIRE_OPEN_TAB` ).
                   t_arg = VALUE #( ( `/sap/bc/z2ui5?app_start=z2ui5_cl_my_report` ) ) ).
 ```
 
-There is one timer per app. Calling `start_timer` again before the previous one fires replaces it - useful for a debounce, e.g. auto-saving an input field 500 ms after the last keystroke. A `start_timer` also takes the timer over from a `timer_set( )` declaration and drops the declaration; call `timer_set( )` again to hand it back.
-
-A tick can come due while another roundtrip is still running, for example a popup's own event or a Back/Forward restore. Such a tick is not dropped and does not abort that request. It waits for the response and fires right after it.
+There is one timer per app, and **every roundtrip cancels a pending one-shot timer**: a user event within the delay ends it, unless its handler calls `start_timer` again. Calling `start_timer` again before the previous one fires replaces it. A `start_timer` also takes the timer over from a `timer_set( )` declaration and drops the declaration; call `timer_set( )` again to hand it back.
 
 ## Repeating Without a Declaration
 
@@ -106,7 +104,7 @@ client->follow_up_action( val   = client->cs_event-start_timer
 
 ## Without the Busy Indicator
 
-Each tick is a backend roundtrip like any other, so when the backend takes longer than a second, the full-screen busy indicator comes up. For a tick nobody is waiting on - a background poll, or a carousel or ticker that moves on by itself - the overlay then flashes over a screen the user is only reading. Keep it down with `no_busy`:
+Each tick is a backend roundtrip, so when the backend takes longer than a second, the full-screen busy indicator comes up. For a tick nobody is waiting on - a background poll, or a carousel or ticker that moves on by itself - keep it down with `no_busy`:
 
 ```abap
 client->timer_set( event    = `TICK`
@@ -123,7 +121,7 @@ client->follow_up_action( val   = client->cs_event-start_timer
 
 Write it as the string `` `X` ``, not `abap_true`: `t_arg` is a string table, and abaplint's syntax check rejects a `c` value such as `abap_true` as one of its rows.
 
-Only the overlay goes - the flag does for the tick what [`check_no_busy`](/resources/api#event) does for an `_event( )`. Leave it off for a tick the user is actually waiting for; there the overlay is what tells them the app is working.
+Only the overlay goes - the flag does for the tick what [`check_no_busy`](/resources/api#event) does for an `_event( )`. Leave it off for a tick the user is waiting for; there the overlay tells them the app is working.
 
 ::: warning
 Each timer tick causes a full backend roundtrip. Use sensible intervals (e.g. 2000 ms or more) to avoid heavy server load.

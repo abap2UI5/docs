@@ -4,19 +4,17 @@ description: Learn abap2UI5 by building — a step-by-step walkthrough where eve
 ---
 # Tutorial
 
-Learn abap2UI5 by building something. The **Tutorial** grows a small invoice app
-from a single message box into a complete application, one concept per step. The
-concepts are the app class and its lifecycle, views written in ABAP, events,
-data binding, lists, tables, a selection screen and popups. Then the finished
-app leaves the playground: Step 11 takes it to production, and Step 12 adds unit
-tests.
+The **Tutorial** grows a small invoice app from a single message box into a
+complete application, one concept per step: the app class and its lifecycle,
+views written in ABAP, events, data binding, lists, tables, a selection screen
+and popups. Step 11 takes the finished app to production, and Step 12 adds
+unit tests.
 
 Each building step (1–10) is a **complete, runnable class** — the whole app as
 it stands at that point, not a fragment. Press the Run button under the code
 to start it in the browser, or copy the class into your system and launch it
 like any abap2UI5 app (see the [Quickstart](/get_started/quickstart)). No step
-depends on anything outside its own code, so you can also jump straight to the
-step you are interested in.
+depends on anything outside its own code, so you can start at any step.
 
 ## Preview
 
@@ -47,38 +45,33 @@ no frontend project, no OData service.
 
 ## Everyday Work
 
-The steps build one app to teach the framework. The
-[Everyday Work](/tutorials/everyday/) guides start where the steps end. Each one
-takes a job from a real project: an Excel import, a mass change, an approval
-worklist, a report with export. It goes through that job from the first click to
-the saved data, with a sample you can install.
+The [Everyday Work](/tutorials/everyday/) guides start where the steps end.
+Each one takes a job from a real project — an Excel import, a mass change, an
+approval worklist, a report with export — from the first click to the saved
+data, with a sample you can install.
 
 ## What You Should Know
 
-No prior abap2UI5 or UI5 experience is needed — the tutorial introduces every
-concept as it appears. Basic ABAP (classes, methods, internal tables) is
-assumed, and [Hello World](/get_started/hello_world) is the one page worth
-reading first: it starts the smallest possible app in your own system, which is
-where this tutorial picks up.
+No prior abap2UI5 or UI5 experience is needed. Basic ABAP (classes, methods,
+internal tables) is assumed. Read [Hello World](/get_started/hello_world)
+first: it starts the smallest possible app in your own system, which is where
+this tutorial picks up.
 
-The Run button works without any installation at all, so you can also simply
-begin at [Step 1](/tutorials/step-1).
+The Run button needs no installation, so you can also begin at
+[Step 1](/tutorials/step-1) directly.
 
-Keep the [Cheat Sheet](/cookbook/cheat_sheet) open while you work through the
-steps — it is every recurring construct on one page, from binding syntax to the
-popup calls.
+Keep the [Cheat Sheet](/cookbook/cheat_sheet) open: it is every recurring
+construct on one page, from binding syntax to the popup calls.
 
 ## After the Tutorial
 
-The [Everyday Work](/tutorials/everyday/) guides apply the steps to whole
-jobs, the [Cookbook](/cookbook/) covers each topic again as a
-reference chapter, and three catalogs of complete, tested apps continue from
-there:
+The [Cookbook](/cookbook/) covers each topic again as a reference chapter, and
+the sample catalog continues from there with complete, tested apps from three
+repositories:
 
 - [Learn](https://abap2ui5.github.io/samples-site/#learn) — one app per pattern, along a guided learning path
 - the rest of the [sample catalog](https://abap2ui5.github.io/samples-site/) —
   the UI5 demo kit samples rebuilt as abap2UI5 apps, searchable by control, and
   the integration samples per technology, from RAP to WebSocket
 
-All three repositories feed the one catalog, so a search covers every one of
-them at once.
+A search in the catalog covers all three.

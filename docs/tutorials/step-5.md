@@ -6,9 +6,9 @@ samples:
 ---
 # Step 5: List Binding
 
-An app that greets is nice; an app that shows data is useful. The invoice
-app starts here: an internal table of invoices, bound to a UI5 list —
-one row template, repeated per line of the table:
+The invoice app starts here. The input and the button of Step 4 make room for
+an internal table of invoices, bound to a UI5 list — one row template,
+repeated per line of the table:
 
 ```abap
 CLASS zcl_app_walkthrough DEFINITION PUBLIC.
@@ -77,8 +77,10 @@ right.
 
 - **The table binds like the string did.** ``client->_bind( t_invoices )``
   on the list's `items` aggregation — the same call as in
-  [Step 4](/tutorials/step-4), just with an internal table behind
-  it.
+  [Step 4](/tutorials/step-4), with an internal table behind it.
+- **`items` appears twice.** The attribute `items` holds the binding; the
+  lower-case element `items`, opened with `ele( )`, is the aggregation the
+  template goes into. Every aggregation is written like this.
 - **The `StandardListItem` is a template, not a row.** UI5 clones it once per
   line of the table. Inside the template, `{PRODUCT}` is a plain UI5 binding
   path relative to the row — the framework maps your ABAP field names, in
@@ -87,8 +89,8 @@ right.
   before the view. In a real app this is where your `SELECT` runs; the
   tutorial keeps demo data so the class stays self-contained.
 
-Tables (`sap.m.Table` with columns and cells) bind exactly the same way —
-the [Tables](/cookbook/model/tables) page has that variant.
+Tables (`sap.m.Table` with columns and cells) bind the same way — the
+[Tables](/cookbook/model/tables) page has that variant.
 
 Next, the rows learn to react to a click.
 

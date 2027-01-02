@@ -1,9 +1,10 @@
 ---
 outline: [2, 4]
+description: Add your own CSS to an abap2UI5 page with styles_css in the user exit, use the class in a view, and when custom CSS is worth it.
 ---
 # Style / CSS
 
-UI5 supports app-specific CSS in addition to the theme. abap2UI5 injects whatever string you assign to `cs_config-styles_css` directly into a `<style>` block in the page `<head>`, so any selector you write is applied to your application.
+abap2UI5 writes the string in `cs_config-styles_css` into a `<style>` block in the page `<head>`, in addition to the theme. It applies to every app of the system, but only on the page the HTTP endpoint generates: in the launchpad, load a stylesheet through the [customer extension](/advanced/extensibility/custom_control) instead.
 
 ```abap
 METHOD z2ui5_if_ui5_exit~set_config_http_get.
@@ -14,7 +15,7 @@ METHOD z2ui5_if_ui5_exit~set_config_http_get.
 ENDMETHOD.
 ```
 
-In the XML view you then reference your class via the `class` property:
+In the XML view, reference the class via the `class` property:
 
 ```abap
     )->tag( `Button`
@@ -22,20 +23,17 @@ In the XML view you then reference your class via the `class` property:
         )->a( n = `class` v = `myRedButton` )
 ```
 
-The `class` lands on the control's outermost element, and a rule there loses wherever the theme styles an element inside it. A button's text color is set on its inner element, so `.myRedButton { color: red; }` alone leaves the text as it was. That is why the rule above reaches into the button through an internal class. The tips below say what that costs. The same goes for the page: `body { background-color: … }` loses to the theme's `.sapUiBody` rule, and an `App` paints the theme's background over the body anyway.
+The `class` lands on the control's outermost element, and a rule there loses wherever the theme styles an element inside it. A button's text color is set on its inner element, so `.myRedButton { color: red; }` alone leaves the text as it was; the rule above therefore reaches into the button through an internal class (the tips below say what that costs). The same goes for the page: `body { background-color: … }` loses to the theme's `.sapUiBody` rule, and an `App` paints the theme's background over the body anyway.
 
 ## When to Use Custom CSS
 
-- Tweak spacing, colors or fonts that the theme does not expose as a control property.
-- Style abap2UI5 features that don't have a built-in option (e.g. a corporate background image).
-- Override the SAP control look in edge cases.
-
-For larger visual changes — corporate fonts, brand colors, custom logo — prefer the official [UI Theme Designer](https://sapui5.hana.ondemand.com/#/topic/be8f7c61bb2444299b3f3429b986e8be). It produces a self-contained theme that you can host yourself and assign via `cs_config-theme`. This keeps your styles maintainable across UI5 upgrades.
+Use it for spacing, colors or fonts that no control property offers. For corporate fonts, brand colors or a logo, prefer a theme built with the UI Theme Designer: it survives UI5 upgrades, see [Custom Themes](/configuration/setup/theme#custom-themes).
 
 ## Tips
 
-- Be careful with selectors that target UI5 internals (`.sapMBtn`, `.sapUiTableCell`, …). They are not part of UI5's public API and may change between versions.
+- Selectors that target UI5 internals (`.sapMBtn`, `.sapUiTableCell`, …) are not part of UI5's public API and may change between versions.
 - Wrap rules in a parent class (e.g. `.myApp .sapMTitle`) to limit their reach.
-- Inside ABAP string templates (`| … |`), the curly braces `{` and `}` must be escaped as `\{` and `\}`.
+- Inside ABAP string templates (`| … |`), the curly braces `{` and `}` must be escaped as `\{` and `\}`. A backtick literal needs no escaping.
+- The Content-Security-Policy blocks a font or an image from a host it does not list: add the host in the same exit method, see [Customizing the CSP](/configuration/security#customizing-the-csp).
 
-See the [UI5 styling documentation](https://sapui5.hana.ondemand.com/#/topic/9c9e14990d864bb799d70d2bc6c7d4f7) for guidance on what is safe to customize.
+The UI5 rules for CSS are on [CSS Styling Issues](https://ui5.sap.com/#/topic/9d87f925dfbb4e99b9e2963693aa00ef).

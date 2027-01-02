@@ -6,19 +6,16 @@ description: Store files in a RAP business object and give them back - upload wi
 ---
 # File Attachments
 
-A contract as PDF, a photo of the damage, the signed delivery note: users
-want to keep a file with the record it belongs to, and get it back later. The
-job has four parts - upload, list, download, delete - and one decision that
-matters more than the others: the business object decides what it stores,
-not the app.
+A contract as PDF, a photo of the damage, the signed delivery note: a file is
+kept with the record it belongs to and given back later. The job has four
+parts - upload, list, download, delete - and one decision: the business
+object decides what it stores, not the app.
 
 The worked example is `Z2UI5_CL_SMPS_APP_016` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
 `11`). Its business object `Z2UI5_R_SMPS_FIL` keeps one row per file and
-takes new files only through its static action `uploadFile`.
-
-To install it, pull the branch of that package with abapGit: see
-[Getting the Sample](/tutorials/everyday/#getting-the-sample).
+takes new files only through its static action `uploadFile`. To install it,
+see [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Shape of the App
 
@@ -38,10 +35,10 @@ action instead:
 static action uploadFile deep parameter z2ui5_a_smps_file_upload result [1] $self;
 ```
 
-The action is the only way in, so every file goes through the same checks. For
-example, the behavior pool refuses an empty file with a message. That holds
-whether the file comes from this app, a Fiori elements UI or another program.
-The parameter is deep: a description on the first level, and the file one level
+The action is the only way in, so every file goes through the same checks,
+whether it comes from this app, a Fiori elements UI or another program. For
+example, the behavior pool refuses an empty file with a message. The
+parameter is deep: a description on the first level, and the file one level
 below, as content, MIME type and name.
 
 ## Step 2: Upload
@@ -75,10 +72,12 @@ MODIFY ENTITIES OF z2ui5_r_smps_fil
   REPORTED DATA(s_reported).
 ```
 
-`COMMIT ENTITIES RESPONSE OF` saves it, and a refusal from either statement
-goes into a message box. Afterwards clear the attribute that held the data
-URL: the app instance is kept between roundtrips, and the file would travel
-along with every one of them.
+`COMMIT ENTITIES RESPONSE OF` saves it. After a refusal from either statement,
+call `ROLLBACK ENTITIES` and show the messages in a message box. Afterwards
+clear the attribute that held the data URL: the app instance is kept between
+roundtrips, and the file would travel along with each of them. Then call
+`view_display( )` again, so the FileUploader no longer shows the file that was
+uploaded.
 
 ## Step 3: List Without the Content
 
@@ -96,16 +95,22 @@ SELECT FROM z2ui5_r_smps_fil
 ## Step 4: Download by Key
 
 The row's button sends the key with the event,
-`` client->_event( val = `DOWNLOAD` arg = `${FILE_UUID}` ) ``, and
-`client->get_event_arg( )` reads it. The handler reads that one file with its
-content and hands it back the way it came:
+`` client->_event( val = `DOWNLOAD` arg = `${FILE_UUID}` ) ``. The handler
+reads that one file with its content and hands it back the way it came:
 
 ```abap
+DATA(file_uuid) = CONV z2ui5_t_smps_fil-file_uuid( client->get_event_arg( ) ).
+
 READ ENTITIES OF z2ui5_r_smps_fil
   ENTITY file
     FIELDS ( filename mimetype content )
     WITH VALUE #( ( fileuuid = file_uuid ) )
   RESULT DATA(t_result).
+
+IF t_result IS INITIAL.         " deleted in another tab - not an exception
+  client->message_box_display( text = `The file is no longer there` type = `error` ).
+  RETURN.
+ENDIF.
 
 DATA(s_file) = t_result[ 1 ].
 client->follow_up_action(
@@ -114,10 +119,8 @@ client->follow_up_action(
                      ( |{ s_file-filename }| ) ) ).
 ```
 
-Check `t_result` before the table expression: a file deleted in another tab
-is not an exception, the result is simply empty. The frontend refuses data
-URLs of an active type such as HTML or SVG, so a stored file cannot run as a
-page in the user's browser - see
+The frontend refuses data URLs of an active type such as HTML or SVG, so a
+stored file cannot run as a page in the user's browser - see
 [Upload, Download](/cookbook/device_capabilities/upload_download#download).
 
 ## Step 5: Delete

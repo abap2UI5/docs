@@ -5,9 +5,9 @@ description: abap2UI5 apps in the task pane of Microsoft Excel with the Excel Ad
 # Excel Add-in
 
 An abap2UI5 app can run in the task pane of Excel, the panel on the right of
-the workbook, and it can read and write that workbook. The app stays an ABAP
-class: it puts an ABAP table into a sheet, or takes the cells the user has
-selected back into the app, with the custom control `ExcelBridge` of
+the workbook, and read and write that workbook. The app stays an ABAP class:
+it puts an ABAP table into a sheet, or takes the selected cells back into
+the app, with the custom control `ExcelBridge` of
 [custom-controls](https://github.com/abap2UI5-addons/custom-controls)
 (`z2ui5_cci.cc.ExcelBridge`).
 The Excel Add-in around it is [`abap2UI5-addons/embed-excel`](https://github.com/abap2UI5-addons/embed-excel):
@@ -53,39 +53,45 @@ proxy that puts both under one host.
 
 ## Requirements
 
-- **abap2UI5 1.145.0 or later** for the embed control, and
+- **abap2UI5 1.152.0 or later**, and
   **[custom-controls](https://github.com/abap2UI5-addons/custom-controls)**
-  next to it for `ExcelBridge` - its README names the abap2UI5 release it
-  needs.
+  as of 2026-12-12 or later for `ExcelBridge`.
 - **UI5 1.71 or later** on the system. The host page asks for the theme
   `sap_horizon`, which needs UI5 1.102; below that, write the manifest with
   `--theme sap_fiori_3`.
 - **HTTPS** with a certificate the users' machines trust - Office loads
   add-ins over HTTPS only.
 - **Excel**: Microsoft 365, or Excel 2019 or later on Windows or Mac. Excel
-  on the web works on a best-effort basis, [below](#excel-on-the-web).
+  on the web works on a best-effort basis, [below](#excel-on-the-web). A
+  volume-licensed Excel 2016 is too old for the manifest.
+- **Node.js 22** on your own machine, to write the manifest.
 
 ## Install
 
-1. **Pull [`abap2UI5-addons/embed-excel`](https://github.com/abap2UI5-addons/embed-excel)
-   with abapGit** into a package of its own, on the system that runs
-   abap2UI5. It brings the demo app `Z2UI5_CL_XL_DEMO`, the BSP application
-   `Z2UI5_XL` with the host page, and its ICF nodes.
-2. **In SICF**, check that `/sap/bc/ui5_ui5/sap/z2ui5_xl` is active, with the
+1. **Pull [custom-controls](https://github.com/abap2UI5-addons/custom-controls)
+   with abapGit** if the system does not have it yet. Without it, the view of
+   the demo app does not load.
+2. **Pull
+   [`abap2UI5-addons/embed-excel`](https://github.com/abap2UI5-addons/embed-excel)
+   with abapGit** into a package of its own, on the system that runs abap2UI5 -
+   on NetWeaver 7.02 to 7.40 from the branch `702`. It brings the demo app
+   `Z2UI5_CL_XL_DEMO`, the BSP application `Z2UI5_XL` with the host page, and
+   its ICF nodes.
+3. **In SICF**, check that `/sap/bc/ui5_ui5/sap/z2ui5_xl` is active, with the
    same logon settings as `/sap/bc/z2ui5`.
-3. **Try it in a browser** first:
+4. **Try it in a browser** first:
    `https://<sap-host>/sap/bc/ui5_ui5/sap/z2ui5_xl/index.html?app=Z2UI5_CL_XL_DEMO`
    shows the demo with a line saying it does not run in Excel. The page works
    outside Office as a plain embedding.
 
-On ABAP Cloud there are no BSP applications: pull only the demo app, and
-serve the host page from an approuter, as the repository's
-`examples/approuter` shows.
+On ABAP Cloud there are no BSP applications: pull custom-controls and only
+the demo app (`src/01`), and serve the host page from an approuter, as the
+repository's `examples/approuter` shows.
 
 ## The Manifest
 
-Excel learns about an add-in from its manifest. The repository writes it for
-your system and your app, so nobody edits XML by hand:
+Excel learns about an add-in from its manifest. A clone of the repository
+writes it for your system and your app:
 
 ```bash
 npm ci
@@ -118,12 +124,15 @@ button on the Home tab. The repository's README lists every option.
 
 Once installed, the **abap2UI5** button on the Home tab opens the task pane.
 The logon is whatever the ICF node asks for: on the desktop the task pane is
-a top-level window, so single sign-on works as it does in a browser.
+a top-level window, so single sign-on works as it does in a browser. An
+identity provider on another host has to be in the manifest (`--app-domain`);
+otherwise the desktop opens its logon page in the system browser instead of
+the task pane.
 
 ## Excel on the Web
 
-Excel on the web shows the task pane in a frame inside an Office page, and
-two things that do not matter on the desktop decide there:
+Excel on the web shows the task pane in a frame inside an Office page. Three
+things matter there that do not on the desktop:
 
 - **Framing.** The host page's responses - not abap2UI5's own node - have to
   allow the Office hosts as frame ancestors and must not carry
@@ -134,49 +143,69 @@ two things that do not matter on the desktop decide there:
 - **Cookies.** In a frame, the SAP session cookies are third-party cookies:
   they need `SameSite=None; Secure`, and a browser that blocks third-party
   cookies, as Safari does, loses the session.
+- **Logon.** An identity provider that refuses to be framed fails in the task
+  pane. So without a session the host page shows **Sign in** and opens the
+  logon in a dialog of Office - a top-level window, where SAML, Kerberos or a
+  password logon work as in a browser. The host page and the logon page then
+  need different logon settings in SICF; the README has them.
 
 ## Apps That Use the Workbook
 
 Any abap2UI5 app runs in the task pane. To talk to the workbook, the view
-declares the namespace `z2ui5_cci.cc` (`xmlns:cci="z2ui5_cci.cc"`) and carries
-a `cci:ExcelBridge` (it renders nothing), with an `id` and the bindings it
-works with:
+declares the namespace, ``a( n = `xmlns:cci` v = `z2ui5_cci.cc` )``, and
+carries an `ExcelBridge`, which renders nothing. A button calls its `write`
+without a roundtrip:
+
+```abap
+page->tag( n = `ExcelBridge` ns = `cci`
+    )->a( n = `id`      v = `excel`
+    )->a( n = `rows`    v = client->_bind( materials )
+    )->a( n = `columns` v = `MATNR,MAKTX`
+    )->a( n = `target`  v = `newSheet`
+    )->a( n = `OnError` v = client->_event( val = `XL_ERROR` arg = `${$parameters>/message}` ) ).
+
+page->tag( `Button`
+    )->a( n = `text`  v = `Export to Excel`
+    )->a( n = `press` v = client->follow_up_action( val   = client->cs_event-control_by_id
+                                                    t_arg = VALUE #( ( `excel` ) ( `write` ) ) ) ).
+```
 
 | Property | |
 |---|---|
 | `rows`, `columns` | The ABAP table to write, and which of its fields go into the sheet, in which order, under which header: a comma-separated list of field names, or a bound table of rows with `KEY`, `HEADER` and `NUMBER_FORMAT`. Empty, every field of the first row goes in |
-| `target` | Where: a cell address such as `B3` (the default is `A1`), `selection`, or `newSheet` with `sheetName` |
+| `target` | Where: a cell address such as `B3` (the default is `A1`), `selection`, or `newSheet` |
+| `sheetName` | The sheet a cell address is on (empty: the active one), or the name of the new sheet |
 | `asTable` | An Excel table (the default) rather than a plain range |
-| `header` | Write the column headers as the first row (the default) |
-| `numberFormats` | The Excel number format per column - a bound table along the columns, or a structure keyed by column - for a column whose `NUMBER_FORMAT` is empty; without one a number is `General`, a date `yyyy-mm-dd` and a string text (`@`) |
+| `header` | With `asTable` off: write the column headers as the first row (the default). An Excel table always has them |
+| `numberFormats` | The Excel number format per column - a bound table along the columns, or a structure keyed by column - for a column whose `NUMBER_FORMAT` is empty; without one a number is `General`, a date `yyyy-mm-dd` (with a time, `yyyy-mm-dd hh:mm:ss`) and a string text (`@`) |
 | `maxCells` | The most cells one write or read may carry, header included; default 20,000, at most 100,000. More is refused with `OnError` and nothing is written or read |
 | `selection`, `selectionAddress` | What a read puts back: the selected cells as rows `COL1`, `COL2`, … and their address |
 | `readText` | Read the cells as the text Excel displays instead of their values - a formatted date as `15.01.2024` rather than as the ISO date it stands for; default `false` |
 | `selectionChange` | Fire `OnSelectionChange` with the new address whenever the user selects something else; off by default |
 | `available` | Turns true once Excel answered - bind a button's `visible` to it |
 
-The app calls `write` and `read` as a frontend action on that `id`, from a
-button without a roundtrip or as a statement after one:
+In an event handler, the same call as a statement runs after the roundtrip,
+here to read the selected cells:
 
 ```abap
 client->follow_up_action( val   = client->cs_event-control_by_id
-                          t_arg = VALUE #( ( `excel` ) ( `write` ) ) ).
+                          t_arg = VALUE #( ( `excel` ) ( `read` ) ) ).
 ```
 
 The control answers with these events:
 
 - `OnWritten` and `OnRead`, each carrying the `address` of the range and its
   `rowCount` and `columnCount`
-- `OnError` with a `message` and a `code`
+- `OnError` with a `message` and a `code`: `NotAvailable` outside Excel,
+  `TooLarge`, `NoData`, `InvalidTarget`, or a code of Excel itself
 - `OnSelectionChange` with the `address` the user selected, when
   `selectionChange` is on. It is held back for 300 ms, so a drag across the
   sheet is one event.
 
 Values keep their types. A string is written as text, so a material number keeps
 its leading zeros and nothing becomes a formula. Numbers stay numbers, and ABAP
-dates become Excel dates. A call is capped at 20,000 cells by default. Outside
-Excel, in a plain browser, the control fires `OnError`, so the same app runs in
-both places.
+dates become Excel dates. Outside Excel, in a plain browser, `write` and
+`read` only fire `OnError`, so the same app runs in both places.
 
 The demo app `Z2UI5_CL_XL_DEMO` in the repository is the worked example: a
 material list with *Export to Excel*, *Take selection* and a *Follow
@@ -184,8 +213,8 @@ selection* switch.
 
 ## Word, PowerPoint, Outlook
 
-The add-in is built for Excel, and `ExcelBridge` speaks to Excel
-only. The approach itself - a host page with Office.js and the embed control
-- would carry an abap2UI5 app into the task pane of Word, PowerPoint or
-Outlook as well, with a manifest for that host and without access to the
-document. None of these exists yet.
+The add-in is built for Excel, and `ExcelBridge` speaks to Excel only. The
+approach - a host page with Office.js and the embed control - would carry an
+abap2UI5 app into the task pane of Word, PowerPoint or Outlook as well, with
+a manifest for that host and without access to the document. None of these
+exists yet.

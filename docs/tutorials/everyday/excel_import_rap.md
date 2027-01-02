@@ -6,35 +6,32 @@ description: Import an Excel file into a RAP business object - upload with the F
 ---
 # Excel Import into RAP
 
-A user has a spreadsheet with a few hundred rows and wants them in the system.
-The rows belong in a RAP business object, so its validations and
-determinations must run for every row exactly as they do for a row typed in by
+The rows of a spreadsheet belong in a RAP business object, so its validations
+and determinations must run for every row as they do for a row typed in by
 hand. This guide builds that import as one abap2UI5 app: no OData service, no
 action parameter, no frontend project. The business object stays as it is.
 
 The finished app is `Z2UI5_CL_SMPS_APP_028` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
-`13`). It imports travels into the business object `Z2UI5_R_SMPS_TRV` that
-ships with package `03`, and the snippets below are taken from it.
-
-To install it, pull the branch of that package with abapGit: see
+`13`). It imports travels into the business object `Z2UI5_R_SMPS_TRV` of
+package `03`, which the branch `13-excel-email` brings along; the snippets
+below are taken from it. To install it, see
 [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Shape of the App
 
-Three roundtrips, each with one job:
+Three steps in two roundtrips - the preview is the answer to the upload:
 
-| Roundtrip | What happens | The business object |
+| Step | What happens | The business object |
 |---|---|---|
 | **Upload** | The file arrives, XCO reads the first worksheet, every cell is converted into the type of its field | not touched |
 | **Preview** | The table shows every row with a status: ready, or what is wrong with it | not touched |
 | **Import** | One `MODIFY ENTITIES` creates all ready rows, `COMMIT ENTITIES` saves them, every answer goes back to its row | does all the deciding |
 
-Splitting upload and import is the important decision. A file with a date in
-the wrong format should be fixed before anything is created, and a user who
-sees the rows first notices a wrong column at a glance. The business object
-still decides in the end: the preview only checks what the app can check on
-its own.
+Upload and import are split on purpose: a file with a date in the wrong
+format is fixed before anything is created, and a wrong column shows in the
+preview. The preview only checks what the app can check on its own; the
+business object decides in the end.
 
 ## Step 1: Bring the File to the Backend
 
@@ -51,13 +48,14 @@ page->tag( n = `FileUploader` ns = `z2ui5`
 
 Everything after the comma is the file. Decode it, and clear the attribute
 right away: the app keeps its attributes between roundtrips, and the file
-would travel along with every one of them.
+would travel along with each of them.
 
 ```abap
 DATA(xlsx) = cl_web_http_utility=>decode_x_base64( substring_after( val = file sub = `,` ) ).
 CLEAR file.
 ```
 
+The view has to declare the namespace, `xmlns:z2ui5="z2ui5.cc"`;
 [Upload, Download](/cookbook/device_capabilities/upload_download) has every
 property of the control.
 
@@ -99,17 +97,18 @@ the type of its field and collects what does not fit:
   `NUMC` field add the zeros.
 - **Dates** - a date cell is stored as the number of days since 1899-12-30, a
   cell formatted as text arrives as it was typed. Accept both, and turn the
-  first into a date with `CONV d( '18991230' ) + days`. A date such as
+  first into a date with `CONV d( '18991230' ) + days`, assigned to a field of
+  type `d` - declared inline, the result is a number. A date such as
   2026-02-30 has the right shape and is still invalid; it converts to the day
   number 0, which is the test for it.
 - **Amounts** - assign the text to the amount field inside `TRY` and catch
   `cx_sy_conversion_error`, so `20,00` becomes a message on the row and not a
   dump.
 
-What the app does **not** check is anything the business object decides: here,
-that a customer is given and that the end date is not before the begin date.
-Checking it twice means two places to keep in step, and the business object's
-answer is the one that counts.
+The app does **not** check what the business object decides: here, that a
+customer is given and that the end date is not before the begin date. A
+second check would be a second place to keep in step, and the business
+object's answer is the one that counts.
 
 The row type of the preview carries the original cells, a `state` and a
 `status` text. The state is a `sap.ui.core.ValueState` name, so an
@@ -147,7 +146,7 @@ MODIFY ENTITIES OF z2ui5_r_smps_trv
 
 The `%cid` is the one thing the business object hands back with an instance
 before the instance has a key. Built from the row number, it leads every
-answer straight back to its row. A refusal of the CREATE itself, such as a
+answer back to its row. A refusal of the CREATE itself, such as a
 missing authorization, carries the `%cid` in `FAILED` and its messages in
 `REPORTED`:
 
@@ -188,13 +187,12 @@ the save; map by the preliminary `%pid` there, which `MAPPED` carries next to
 the `%cid`.
 
 After a refused save, call `ROLLBACK ENTITIES`. The instances stay in the
-transactional buffer otherwise, and the next EML statement - or the
-`COMMIT WORK` abap2UI5 runs at the end of the roundtrip - runs into them.
+transactional buffer otherwise, and the next EML statement runs into them.
 
 ## All or Nothing, or Row by Row
 
 A COMMIT saves everything or nothing: one refused row, and none of the others
-is saved either. Which of the two behaviors is right depends on the data.
+is saved either. Which behavior is right depends on the data.
 
 - **All or nothing** fits rows that belong together: the lines of one price
   list, the positions of one order. The user fixes the file and uploads it
@@ -215,13 +213,12 @@ Import twice does not create them twice.
   work process. A few thousand rows are no problem; for files the ICF request
   limit refuses, upload in parts or let a background job do the import
   ([Performance](/configuration/performance#work-that-outlasts-a-roundtrip)).
-- **Upload and preview as a popup.** Reading the file, mapping its columns,
-  converting every cell and showing each row with its messages - Steps 1 to 3
-  here - is what the popup `z2ui5_cl_utk_pop_import` of the
-  [ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) does for
-  any internal table, with an `.xlsx` or a `.csv` file. It hands back the good
-  rows and writes nothing; Steps 4 and 5, the business object's part, stay the
-  app's. The call is on
+- **Upload and preview as a popup.** The popup `z2ui5_cl_utk_pop_import` of
+  the [ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) does
+  Steps 1 to 3 for any internal table, with an `.xlsx` or a `.csv` file: it
+  reads the file, maps its columns, converts every cell and shows each row
+  with its messages. It hands back the good rows and writes nothing; Steps 4
+  and 5, the business object's part, stay the app's. The call is on
   [Spreadsheet](/cookbook/device_capabilities/spreadsheet#import-popup).
 - **Many rows.** For tens of thousands of rows, create in packages of a few
   hundred per COMMIT, so one refused row does not cost the whole file and the
@@ -231,7 +228,7 @@ Import twice does not create them twice.
   and activate them in the app that already edits that business object. See
   [Draft Handling](/cookbook/eml_cds_sql/draft_handling).
 - **A template for the user.** Offer the empty sheet as a download, written
-  with XCO the same way it is read, so the columns are always in the order the
+  with XCO the same way it is read, so the columns are in the order the
   import expects. The sample's *Download Example File* does that, with one row
   the business object refuses on purpose.
 - **A file inside the business object.** When the file itself has to be

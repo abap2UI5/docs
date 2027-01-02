@@ -34,7 +34,6 @@ backend and runs `main`: see [Handling Events in ABAP](/cookbook/event_navigatio
 ## The two positions
 
 The call is the same in both positions: same `val`, same `t_arg`, same `view`.
-There is one method to learn.
 
 **In a view attribute**, the result of the call is the value of the
 attribute. The action is attached to the control, and the browser runs it
@@ -51,8 +50,6 @@ without its name, as here.)
 
 **As a statement** in `main`, the same call is scheduled. The browser runs
 the action once the response arrives, so *after* your backend work is done.
-This is the follow-up in the name: finish the event handler, then let the
-frontend do one more thing.
 
 ```abap
 IF client->check_on_event( `SAVE` ).
@@ -64,36 +61,50 @@ IF client->check_on_event( `SAVE` ).
 ENDIF.
 ```
 
-Every action in the list below works in both positions. Choose the position
-by *when* the action has to happen, not by what it does.
+Every action in the list below works in both positions, with five
+exceptions: `hash_routing`, `hash_set`, `hash_replace`, `hash_attach_changed`
+and `app_state_set_active` are options of the backend's response and work
+only as a statement. Choose the position by *when* the action has to happen,
+not by what it does.
 
 
 ## The Frontend Actions {#the-frontend-events}
 
-Every frontend action is a constant of `z2ui5_if_client=>cs_event`, and the
+Every frontend action is a constant of `z2ui5_if_client=>cs_event`. The
 generated [client API reference](/resources/api) lists all of them with their
-arguments, straight from the interface on `main`. They fall into families:
+arguments, from the interface on `main`. The families:
 
 | Family | Constants |
 | --- | --- |
 | close a popup or popover | the two `*_close` events |
-| browser | `clipboard_copy`, `set_title`, `set_favicon`, `open_new_tab`, `download_b64_file`, `system_logout`, … |
+| browser | `clipboard_copy`, `set_title`, `set_favicon`, `open_new_tab`, `download_b64_file`, `system_logout`, `set_content_density`, … |
 | view | `set_focus`, `scroll_to`, `scroll_into_view`, `set_size_limit`, `set_odata_model` |
 | control calls | `control_by_id`, `control_global`, `binding_call`, `bind_element` |
 | launchpad | `cross_app_nav_to_ext`, `cross_app_nav_to_prev_app`, `cross_app_nav_get_links`, `set_title_launchpad`, `set_app_full_width` |
 | URL | the `hash_*` and `app_state_*` family |
 | other | `start_timer`, `stop_timer`, `keyboard_shortcut`, `store_data`, `play_audio`, `urlhelper`, the smart-control handshakes |
 
-One of them takes an argument that is easy to miss.
-
 `start_timer` raises a backend event once after a delay (`t_arg` = event
 name, milliseconds). An optional **third** argument `X` keeps the global busy
 indicator off for that tick. It is the `check_no_busy` of `_event( )` for a
 timer: a poll whose backend call takes longer than a second no longer flashes
 the overlay. A **fourth** argument `X` makes the timer repeat until
-`stop_timer` ends it. For a poll, `client->timer_set( )` is the simpler
-choice: the framework keeps that timer running while the app has the screen -
+`stop_timer` ends it. For a poll, `client->timer_set( )` is simpler: the
+framework keeps that timer running while the app has the screen -
 [Timer](/cookbook/browser_interaction/timer).
+
+`set_content_density` sets the size UI5 gives every control of the page:
+`compact`, the default, for mouse and keyboard, or `cozy` (buttons and fields
+2.75rem high) for touch devices such as a scanner or a tablet:
+
+```abap
+client->follow_up_action( val   = client->cs_event-set_content_density
+                          t_arg = VALUE #( ( `cozy` ) ) ).
+```
+
+The density stays with the page until an app sets another one. An embedded
+app whose host keeps the page changes nothing, and any other value is logged
+and ignored. Available from 1.153.0.
 
 Some of these actions have their own pages:
 
@@ -108,8 +119,7 @@ The pages under [Browser Interaction](/cookbook/browser_interaction/title) and
 [Device Capabilities](/cookbook/device_capabilities/upload_download) carry the
 argument list of each action.
 
-For example, to open a new tab directly from a button press (no backend
-involved):
+Example: open a new tab from a button press, without a roundtrip:
 ```abap
 METHOD z2ui5_if_app~main.
 
@@ -150,10 +160,9 @@ client->follow_up_action(
 ## Calling control methods on the frontend
 
 The control-call constants — `control_by_id`, `control_global`, `binding_call`
-and `bind_element` — are frontend actions too, but instead of a fixed built-in
-action they operate on a control, a global object, a binding or a whole view
-slot. Their arguments are **positional**: an empty argument between two filled
-ones keeps its slot as ``` `` ```.
+and `bind_element` — operate on a control, a global object, a binding or a
+whole view slot. Their arguments are **positional**: an empty argument between
+two filled ones keeps its slot as ``` `` ```.
 
 | Event            | `t_arg` (positional)                                                                 |
 | ---------------- | ------------------------------------------------------------------------------------ |
@@ -162,16 +171,21 @@ ones keeps its slot as ``` `` ```.
 | `binding_call`   | `id`, `aggregation`, `method`, `params…` — e.g. `filter` (path, operator, value1, value2) or `sort` (path, descending, group) on the aggregation's binding |
 | `bind_element`   | `index`, `_bind( table )` — element-bind a whole view slot to a table row, see below  |
 
-For `control_by_id`, any public control method can be called unless it is on
-the framework's **denylist**. The denylist blocks methods that would break
+`control_by_id` calls any public control method that is not on the
+framework's **denylist**. The denylist blocks methods that would break
 abap2UI5 itself: destroying views, re-rendering, detaching the framework's
 handlers. Ordinary setters and toggles (`setVisible`, `toggleBy`,
-`enablePostButton`, …) simply work. A small set of methods also gets typed
-arguments.
+`enablePostButton`, …) work. A blocked method, an unknown id or a method the
+control does not have is logged in the browser console; the user sees nothing.
+
+A control inside a bound aggregation has a generated id. Address it by
+position, as `<control id>/<aggregation>/<index>`, 0-based: `carousel/pages/2`
+is the third page.
 
 `control_global` and `binding_call` are strict allow lists: only the listed
-global objects and the binding methods `filter` / `sort` can be called. Three
-of those objects are less obvious than the rest:
+global objects and the binding methods `filter` / `sort` can be called. Four
+of those objects need a newer UI5 release; on an older one the call is logged
+and does nothing:
 
 - `POPUP-setWithinArea` confines every popup to one control instead of to the
   window (UI5 &ge; 1.89; an empty argument releases it again)
@@ -181,12 +195,13 @@ of those objects are less obvious than the rest:
   codes the standard `sap.ui.model.type.Currency` does not know (UI5 &ge;
   1.120). `set…` REPLACES the whole registration, `add…` MERGES codes into
   it.
+- `THEMING-setTheme` switches the theme (UI5 &ge; 1.118)
 
 ```abap
 " toggle a MessagePopover open, anchored to the pressing button, no roundtrip
-press = client->follow_up_action(
-    val   = client->cs_event-control_by_id
-    t_arg = VALUE #( ( `msgPopover` ) ( `toggleBy` ) ( `${$source>/id}` ) ) )
+)->a( n = `press` v = client->follow_up_action(
+                        val   = client->cs_event-control_by_id
+                        t_arg = VALUE #( ( `msgPopover` ) ( `toggleBy` ) ( `${$source>/id}` ) ) ) )
 ```
 
 A `t_arg` argument that starts with a brace travels as **real JSON** rather than
@@ -205,12 +220,11 @@ client->follow_up_action(
 Which options belong here and which stay on `client->message_box_display( )` is
 the subject of [Message](/cookbook/translation_messages/message).
 
-The same events also work as a **statement** in your `main` method, with the
-identical `t_arg` — then the browser runs them after the response arrives, once
-your backend work is done:
+The same events work as a **statement** in `main`, with the identical `t_arg`.
+The browser then runs them after the response arrives:
 
 ```abap
-" after backend processing, let the wizard advance: setNextStep is the
+" after backend processing, pick the branch of a wizard: setNextStep is the
 " STEP's method, so the current step is the control addressed
 client->follow_up_action(
     val   = client->cs_event-control_by_id
@@ -227,22 +241,25 @@ then resolve against the selected row, so a detail popup needs no data copied
 into event arguments:
 
 ```abap
-" element-bind the popup slot to row <index> of t_product
+client->popup_display( popup->stringify( ) ).
+
+" element-bind the popup slot to one row of t_product - the index is 0-based
 client->follow_up_action(
     val   = client->cs_event-bind_element
     view  = client->cs_view-popup
-    t_arg = VALUE #( ( index ) ( client->_bind( t_product ) ) ) ).
+    t_arg = VALUE #( ( |{ lv_tabix - 1 }| ) ( client->_bind( t_product ) ) ) ).
 ```
 
 The `view` parameter selects the slot to bind; `t_arg` carries the row index and
-the table's binding path. See `Z2UI5_CL_SMP_APP_470` in the
-[samples repository](https://github.com/abap2UI5/samples) for a complete
-example.
+the table's binding path. The index counts from 0, so an ABAP row number goes in
+minus one. An index that is no such number is logged, and the slot keeps its
+binding. Sample `Z2UI5_CL_SMP_APP_470` is the complete example; it reads the
+0-based index off the pressed row.
 
 ### The `view` parameter
 
-For `control_by_id`, the control is looked up by id. `follow_up_action( )` takes
-a separate `view` parameter (default `cs_view-main`) that scopes this lookup:
+`control_by_id` looks the control up by id. The `view` parameter of
+`follow_up_action( )` (default `cs_view-main`) scopes this lookup:
 
 - omit it (or pass `cs_view-main`) — the id is resolved across all open views;
 - pass `cs_view-popup` / `cs_view-popover` / `cs_view-nested` / … — the lookup
@@ -251,11 +268,10 @@ a separate `view` parameter (default `cs_view-main`) that scopes this lookup:
 
 ```abap
 " call a method on a control that lives inside the popup view
-press = client->follow_up_action(
-    val   = client->cs_event-control_by_id
-
-    view  = client->cs_view-popup
-    t_arg = VALUE #( ( `NavCon` ) ( `to` ) ( `${$parameters>/selectedKey}` ) ) )
+)->a( n = `select` v = client->follow_up_action(
+                         val   = client->cs_event-control_by_id
+                         view  = client->cs_view-popup
+                         t_arg = VALUE #( ( `NavCon` ) ( `to` ) ( `${$parameters>/selectedKey}` ) ) ) )
 ```
 
 The slot is only ever the `view` parameter — a `` `MAIN` `` written into `t_arg`
@@ -269,9 +285,8 @@ the slot to element-bind (see above).
 ## Raw JavaScript
 
 The backend cannot send JavaScript to the browser. A `val` that is not one of
-the `cs_event` names is not run: it arrives as an unknown action and nothing
-happens. Everything a script was typically used for has a `cs_event-*`
-replacement:
+the `cs_event` names is not run, only logged in the browser console. What a
+script was typically used for has a `cs_event-*` replacement:
 `control_global` for the UI5 globals (`MessageToast`, `MessageBox`,
 `BusyIndicator`, …), `control_by_id` for a control method, `hash_back` for
 `history.back( )`. Frontend code of the app's own ships as a

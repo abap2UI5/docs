@@ -8,27 +8,29 @@ An abap2UI5 app can run inside the object page of a Fiori elements app, next to
 the sections the annotations make. The control `z2ui5.embed.Container` from the
 npm package
 [`@abap2ui5/embed-control`](https://www.npmjs.com/package/@abap2ui5/embed-control)
-does the work. It sits in a fragment and is bound to the object on the page. It
-hands fields of that object to the ABAP class as startup parameters.
+sits in a fragment, is bound to the object on the page, and hands fields of
+that object to the ABAP class as startup parameters.
 
 <img width="747" height="387" alt="abap2UI5 app embedded in Fiori Elements object page" src="https://github.com/user-attachments/assets/c14d5732-3b8c-4fa5-83ab-6d188a4d87db" />
 
-The control loads the abap2UI5 frontend itself, from the service it talks to
-anyway (`/sap/bc/z2ui5?z2ui5-bundle`), so the frontend always has the version of
-the backend. No launchpad target mapping for `z2ui5` is needed, and no
-controller code. The control itself runs against **abap2UI5 1.145.0 or later**,
-whose service answers `?z2ui5-bundle`. Inside a Fiori elements object page it
-needs **1.146.0 or later**. From that release on, an embedded abap2UI5 leaves
-the URL hash to the page it runs in. 1.145.0 clears the hash after every
-roundtrip, and the object page goes back to the list. The control's README lists
-the other things 1.145.0 does not do yet.
+```xml
+<z2ui5:Container xmlns:z2ui5="z2ui5.embed" app="Z2UI5_CL_UI5_APP_HI_WORLD" height="420px"/>
+```
+
+- **The system needs abap2UI5 1.146.0 or later.** The control also starts on
+  1.145.0, but that release clears the URL hash after every roundtrip, and the
+  object page goes back to the list. Before 1.145.0 there is no frontend to
+  load, and the control fires `componentFailed`.
+- **The frontend comes from the abap2UI5 service itself**
+  (`/sap/bc/z2ui5?z2ui5-bundle`), so it always has the version of the backend.
+- No controller code and no launchpad target mapping for `z2ui5` is needed.
 
 ## The package
 
 The control comes from npm like any dependency, and is named in three places
 of the Fiori elements app:
 
-| File | |
+| File | Entry |
 |---|---|
 | `package.json` | the dependency: `npm install @abap2ui5/embed-control` |
 | `ui5.yaml` | `includeDependency`, so that `ui5 build` takes the control into `dist/thirdparty/z2ui5/embed/` |
@@ -50,20 +52,37 @@ builder:
 }
 ```
 
-`ui5 serve` serves the control without the entry in `ui5.yaml`; the build
-copies it only when it is named there. The abap2UI5 frontend is not part of
-the build. For `ui5 serve`, list every UI5 library the embedded ABAP apps use
-under `framework/libraries` of `ui5.yaml`, not only the ones of the Fiori
-elements app - a view with a `SimpleForm` needs `sap.ui.layout`.
+The page and `/sap/bc/z2ui5` have to share an origin: the control loads the
+frontend only from a path on its own server, and abap2UI5 rejects a POST from
+another origin.
 
-Deployed to the system that runs abap2UI5, or behind an application router
-that routes `/sap/bc/z2ui5` to it, the app needs nothing else.
+- **Deployed** to the system that runs abap2UI5, or behind an application
+  router that routes `/sap/bc/z2ui5` to it, the app needs nothing else.
+- **`ui5 serve`** needs a proxy for `/sap`, for example the npm package
+  `ui5-middleware-simpleproxy`. User and password go into `.env`, as
+  [`.env.example`](https://github.com/abap2UI5-addons/embed-ui5-control/blob/main/examples/fiori-elements/.env.example)
+  shows. Under `framework/libraries` of `ui5.yaml`, list every UI5 library the
+  embedded ABAP apps use, not only the ones of the Fiori elements app - a view
+  with a `SimpleForm` needs `sap.ui.layout`.
+
+```yaml
+# ui5.yaml
+server:
+  customMiddleware:
+    - name: ui5-middleware-simpleproxy
+      afterMiddleware: compression
+      mountPath: /sap
+      configuration:
+        baseUri: https://my-sap-system:44300/sap
+```
 
 ## OData V4: a custom section
 
 Fiori elements for OData V4 takes content of its own as a custom section of
-the object page: an entry in `content.body.sections` of the page's settings in
-`manifest.json`, and a fragment.
+the object page: an entry in `content.body.sections` of the page's target in
+`manifest.json` (`sap.ui5/routing/targets`), and a fragment. `demo.fe` is the
+app id of the example (`sap.app/id`) - put yours in its place, here and in the
+fragment. `General` is the id of the facet the section follows.
 
 ```json
 "CustomersObjectPage": {
@@ -170,7 +189,7 @@ the country to the app:
     xmlns:z2ui5="z2ui5.embed">
     <z2ui5:Container
         core:require="{ Section: 'demo/fev2/ext/Abap2UI5Section' }"
-        app="{ path: 'Country', formatter: 'Section.app' }"
+        app="{ parts: [ 'Country', 'Language', 'Nationality' ], formatter: 'Section.app' }"
         params="{ parts: [ 'Country', 'Language', 'Nationality' ], formatter: 'Section.params' }"
         height="420px"/>
 </core:FragmentDefinition>
@@ -182,44 +201,59 @@ sap.ui.define([], () => {
 
   const APP = "Z2UI5_CL_UI5_APP_HI_WORLD";
 
+  const complete = (country, language, nationality) =>
+    !!country && language != null && nationality != null;
+
   return {
-    app(country) {
-      return country ? APP : "";
+    app(country, language, nationality) {
+      return complete(country, language, nationality) ? APP : "";
     },
 
     params(country, language, nationality) {
-      return country ? { country, language, nationality } : null;
+      return complete(country, language, nationality)
+        ? { country, language, nationality }
+        : null;
     },
   };
 });
 ```
 
+- Both formatters wait until all three fields are there. A field that arrives
+  later changes `params`, and every change of `params` ends the session and
+  starts the app again.
 - An OData V2 binding hands over the values as they are, so a composite
   binding with a formatter is all `params` needs - no `targetType`.
 - The templates keep the object page and bind it to the next object, so the
   control stays on the page. When the user opens another country, the running
-  abap2UI5 session ends. The control then starts a new one in place with the new
+  abap2UI5 session ends and the control starts a new one in place with the new
   fields.
 - The control needs a height here too.
 
 ## The ABAP class
 
-The class reads the parameters with `client->get( )-t_comp_params` - a
-table of name and value, with the names the formatter gave them. Read them
-once, when the app starts:
+From abap2UI5 1.151.0 on, `client->get_start_param( )` reads a parameter by the
+name the formatter gave it, in any case. Read it once, when the app starts -
+`country` is an attribute of the class, `TYPE string`:
 
 ```abap
 METHOD z2ui5_if_app~main.
   IF client->check_on_init( ).
     " params="{ country: 'AT', language: 'EN', nationality: 'Austrian' }"
-    LOOP AT client->get( )-t_comp_params INTO DATA(param).
-      IF to_lower( param-n ) = `country`.
-        country = param-v.
-      ENDIF.
-    ENDLOOP.
+    country = client->get_start_param( `country` ).
     " ... read the country, build the view
   ENDIF.
 ENDMETHOD.
+```
+
+On an older release, loop over `client->get( )-t_comp_params`, a table of name
+(`n`) and value (`v`):
+
+```abap
+LOOP AT client->get( )-t_comp_params INTO DATA(param).
+  IF to_lower( param-n ) = `country`.
+    country = param-v.
+  ENDIF.
+ENDLOOP.
 ```
 
 Every value arrives as a string. The table also carries `app_start`, the class
@@ -227,21 +261,16 @@ the formatter named.
 
 ## Running it in production
 
-Three questions decide whether an embedded section goes live: who may start
-which class, what an upgrade of abap2UI5 does to the apps already running, and
-what several containers on one page cost the server.
+Three things to settle before an embedded section goes live: authorizations,
+upgrades and load.
 
 ### Who may start which class
 
-The class name and the parameters are in the fragment, and the fragment runs
-in the browser. Whoever can reach the service node can send another class name
-or another key - exactly as with `?app_start=` on abap2UI5's own page, so
-embedding the app changes nothing here. The framework checks the type and not
-the user: a class that does not implement `z2ui5_if_app` is refused before it
-is instantiated, and a draft belongs to the user who created it. Who may run
-what is decided in the layers that
-[Authorization](/configuration/authorization) describes. Two of them matter
-for an embedded app, and both are ordinary ABAP:
+The class name and the parameters come from the browser. Whoever can reach the
+service node can send another class name or another key, as with `?app_start=`
+on abap2UI5's own page. The framework only refuses a class that does not
+implement `z2ui5_if_app`; who may run what is decided in two places (all layers:
+[Authorization](/configuration/authorization)):
 
 - **The node decides who reaches abap2UI5 at all.** Logon procedure, SSO and
   the authorization field of the node in `SICF` (checked against `S_ICF`)
@@ -251,38 +280,38 @@ for an embedded app, and both are ordinary ABAP:
   `<z2ui5:Container endpoint="/sap/bc/z2ui5_sd" .../>`. Give every container
   on a page the same endpoint: the first one loads the frontend for all of
   them.
-- **The class decides who may run it.** An `AUTHORITY-CHECK` in `main( )`,
-  before anything is selected or displayed, with a message when it fails. It
-  is the one check that holds however the class is started - its own page,
-  the launchpad, a container, or `nav_app_call( )` from another app. The
-  node cannot make this decision for it: the first POST carries the class in
-  its body, and the roundtrips after it carry none. See
-  [Authorization](/configuration/authorization).
+- **The class decides who may run it.** An `AUTHORITY-CHECK` at the top of
+  `main( )`, before every `check_on_…( )` branch, with a `RETURN` when it fails.
+  Under `check_on_init( )` alone a request that carries an event skips it: the
+  refused app has a draft all the same, and the browser names the event. The
+  check holds however the class is started - its own page, the launchpad, a
+  container, or `nav_app_call( )` from another app. The node cannot make this
+  decision: the class name is in the body of the POST.
 
-The parameters are user input too. A credit check started with
-`salesorder = 4711` can be started with any other number, so the class checks
-the object, not only the app - the authorization for the sales organization of
-the order, for example. Reading through a CDS view entity with an access
-control applies that access control, and EML on the RAP business object runs
-its authorization control; a plain `SELECT` on the database table checks
+The parameters are user input too: a credit check started with
+`salesorder = 4711` can be started with any other number. So the class checks
+the object as well, not only the app. Reading through a CDS view entity with an
+access control applies that access control, and EML on the RAP business object
+runs its authorization control; a plain `SELECT` on the database table checks
 nothing.
 
 ```abap
 METHOD z2ui5_if_app~main.
 
+  " before any branch: an event must not get past the check
+  AUTHORITY-CHECK OBJECT `Z_APP_AUTH`
+                  ID `APP` FIELD `ZCL_SALES_ORDER_CREDIT_CHECK`.
+  IF sy-subrc <> 0.
+    client->message_box_display( text  = `You are not authorized to use this app.`
+                                 type  = `error`
+                                 title = `Not authorized` ).
+    RETURN.
+  ENDIF.
+
   IF client->check_on_init( ).
 
-    AUTHORITY-CHECK OBJECT `Z_APP_AUTH`
-                    ID `APP` FIELD `ZCL_SALES_ORDER_CREDIT_CHECK`.
-    IF sy-subrc <> 0.
-      client->message_box_display( text  = `You are not authorized to use this app.`
-                                   type  = `error`
-                                   title = `Not authorized` ).
-      RETURN.
-    ENDIF.
-
     " read the order through a view with access control (or EML), and
-    " refuse the same way when the user may not see it
+    " show nothing when the user may not see it
 
   ENDIF.
 
@@ -291,12 +320,10 @@ ENDMETHOD.
 
 ### Upgrades
 
-An upgrade of abap2UI5 is a transport like any other: an abapGit pull on the
-development system, then the usual way to production. Nothing changes before
-that. An embedded section needs no test process of its own. It gets the same
-check on the quality system as a SAPUI5 upgrade or a support package, which also
-move every Fiori app of the system at once. The frontend comes from the backend,
-so browser and server always run the same version.
+An upgrade of abap2UI5 is an abapGit pull on the development system and a
+transport to production. Test the embedded sections on the quality system, as
+for a SAPUI5 upgrade. Browser and server always run the same version, because
+the frontend comes from the backend.
 
 Pin a [release](https://github.com/abap2UI5/abap2UI5/releases/) rather than
 tracking `main` ([Go-Live Checklist](/configuration/productive_usage)). To keep
@@ -308,11 +335,10 @@ with a node of its own, and point the control's `endpoint` at it.
 
 An abap2UI5 app is stateless by default
 ([Statefulness](/cookbook/expert_more/statefulness)): between two clicks there
-is no open ABAP session and no work process held. What a container keeps on the
-server is its draft - one row in `Z2UI5_T_01`, written on each roundtrip and
-deleted when it expires (after four hours by default, `draft_exp_time_in_hours`
-in the [user exit](/advanced/extensibility/user_exits)). Three containers on a
-page are three drafts, not three sessions.
+is no open ABAP session. What a container keeps on the
+server is its newest drafts in the table `Z2UI5_T_01` - two rows by default
+(`draft_keep_per_chain`), removed after four hours (`draft_exp_time_in_hours`,
+both in the [user exit](/advanced/extensibility/user_exits)).
 
 What a page costs:
 
@@ -324,17 +350,13 @@ What a page costs:
 | Nobody touches the section | nothing |
 
 The server time of a [roundtrip](/get_started/glossary) is the app's `main( )`
-plus reading and writing its app draft. So a section is fast when its start is
-cheap. Read only what the section shows when it starts, and leave the expensive
-part to a button. The [roundtrip monitor](/configuration/monitoring) measures
-the time per class: total time, draft load, `main( )`, response. The Admin
-Cockpit shows the p95 per app (95 of 100 roundtrips are faster than this value).
-Look at that number on the quality system with the real data. *From abap2UI5
-1.147.0 on.*
+plus reading and writing its app draft. So read only what the section shows when
+it starts, and leave the expensive part to a button. From abap2UI5 1.147.0 on,
+the [roundtrip monitor](/configuration/monitoring) measures the time per class.
 
-Do not switch an embedded app to `set_session_stateful( )`. That setting turns a
-container into an open session: one work process per user and container, for as
-long as the page stays open.
+Do not switch an embedded app to `set_session_stateful( )`: it turns every
+container into an open ABAP session with its memory for as long as the page
+stays open.
 
 ## Examples
 
@@ -350,13 +372,11 @@ their OData service comes from a mock server, abap2UI5 from
   own.
 - [`fiori-elements-v2`](https://github.com/abap2UI5-addons/embed-ui5-control/tree/main/examples/fiori-elements-v2)
   - OData V2, list report and object page of countries, the control in two
-  object page extensions. Its folder `abap/` holds the RAP service the app reads
-  and the two abap2UI5 apps it starts. The service consists of the CDS view
-  entity on `T005T`, its metadata extension, the service definition and the
-  OData V2 binding. The apps are the class `Z2UI5_CL_EMBED_COUNTRY`, which
-  shows the startup parameters and reads the country again from the view, and
-  `Z2UI5_CL_EMBED_LANGUAGES`, which lists the name of the country in every
-  language of the system.
+  object page extensions. Its folder `abap/` holds the RAP service on `T005T`
+  and the two abap2UI5 apps: `Z2UI5_CL_EMBED_COUNTRY` shows the startup
+  parameters and reads the country again from the CDS view,
+  `Z2UI5_CL_EMBED_LANGUAGES` lists the name of the country in every language of
+  the system.
 
 ### On a system: the branch `rap`
 
@@ -382,11 +402,10 @@ ABAP, not ABAP Cloud.
 
 ## Superseded: `Component.create` in a controller extension
 
-Before the control, the add-on `abap2UI5-addons/fiori-elements-integration` (no
-longer published) embedded abap2UI5 by hand. A controller extension registered
-the launchpad integration. It created the `z2ui5` component with
-`Component.create` and put it into a `VBox` in a `ComponentContainer`. A
-launchpad target mapping for `z2ui5` had to exist. The control replaces all of
-it with a fragment bound to the object: no controller code, no target mapping.
-The parameters go in by name and no longer by position. Move an app built that
-way to the control.
+The add-on `abap2UI5-addons/fiori-elements-integration` (no longer published)
+embedded abap2UI5 by hand: a controller extension registered the launchpad
+integration, created the `z2ui5` component with `Component.create` and put it
+into a `VBox` in a `ComponentContainer`, and a launchpad target mapping for
+`z2ui5` had to exist. The control replaces all of it with a fragment bound to
+the object: no controller code, no target mapping, and the parameters go in
+by name, not by position. Move an app built that way to the control.

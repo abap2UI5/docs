@@ -134,7 +134,7 @@ Three entries are in this state, all deprecated with 1.153.0.
 
 ### App test harness: `z2ui5_cl_ui5_test` → headless-frontend {#ui5-test}
 
-*Next release* - deprecated on `main`
+Deprecated with 1.153.0
 ([#3185](https://github.com/abap2UI5/abap2UI5/issues/3185)), released since
 1.151.0 and still part of `src/02`. The core is to carry no test tooling of
 its own: driving an app from ABAP Unit is the job of
@@ -192,9 +192,9 @@ removed before the simulator can answer it.
 
 ### `z2ui5.cc.ExcelBridge` and `z2ui5.cc.NativeBridgeScan` → custom-controls {#bridge-controls}
 
-*Next release* - deprecated on `main`
-([#3201](https://github.com/abap2UI5/abap2UI5/issues/3201)), still served by
-1.152.0. Each of the two works only next to one addon - `ExcelBridge` in the
+Deprecated with 1.153.0
+([#3201](https://github.com/abap2UI5/abap2UI5/issues/3201)), still served.
+Each of the two works only next to one addon - `ExcelBridge` in the
 task pane of [embed-excel](https://github.com/abap2UI5-addons/embed-excel),
 `NativeBridgeScan` in the shell of
 [embed-mobile](https://github.com/abap2UI5-addons/embed-mobile) - and the core
@@ -228,9 +228,9 @@ control, ``ns = `cci` ``. Nothing else in the view or the app changes.
 
 ### The outbound HTTP client of `z2ui5_cl_ui5_util_http` {#http-client}
 
-*Next release* - deprecated on `main`
-([#3202](https://github.com/abap2UI5/abap2UI5/issues/3202)), still in
-1.152.0. `client_create( )`, `client_call( )` and `client_request( )`, with
+Deprecated with 1.153.0
+([#3202](https://github.com/abap2UI5/abap2UI5/issues/3202)), still there.
+`client_create( )`, `client_call( )` and `client_request( )`, with
 their helpers, are the outbound half of the class. The framework never sends
 an outbound request itself; the methods came in for the language model
 providers, which left the core with 1.151.0. The class is not released API
@@ -496,7 +496,7 @@ the table above says which one that is.
 
 ### Windowed tables → paging in the app {#windowed-tables}
 
-*Next release* - removed on `main`, not in 1.152.0 yet. `window_bind_tab( )`
+Removed with 1.153.0. `window_bind_tab( )`
 bound the rows an app had loaded and let the list binding ask the app for
 more, or for a new sort or filter. It shipped from 1.149.0 to 1.152.0 and is
 removed without a deprecation release: the list binding, its wire event and
@@ -741,7 +741,7 @@ client->follow_up_action( val   = client->cs_event-control_by_id
 **Removed.** A call that still passes `` `MAIN` `` as the second entry shifts
 every argument by one — the slot name becomes the method — and fails on the
 frontend. Drop the entry and pass the slot as `view`; see
-[Frontend](/cookbook/event_navigation/frontend#the-view-parameter).
+[Frontend Actions](/cookbook/event_navigation/frontend#the-view-parameter).
 
 ### `cs_event-wizard_set_next_step`
 
@@ -893,12 +893,12 @@ for an app that has registered the listener. Without one, and under
 `cs_event-hash_routing`, nothing is written and the frontend says so in its
 log. An app that relied on the suffix registers the listener and writes a
 whole hash (`/detail`); see
-[Hash](/cookbook/event_navigation/navigation/hash#stepping-back).
+[URL Hash and Routing](/cookbook/event_navigation/navigation/hash#stepping-back).
 
 What is genuinely new rather than renamed — `hash_replace( )`,
 `cs_event-hash_back` and `cs_event-hash_attach_changed`, which together give an
 app the URL semantics of a UI5 router — is on
-[Hash](/cookbook/event_navigation/navigation/hash).
+[URL Hash and Routing](/cookbook/event_navigation/navigation/hash).
 
 ### `check_allow_multi_req` → `check_queue_last`
 
@@ -1006,7 +1006,7 @@ client->follow_up_action( val   = client->cs_event-control_by_id
 
 The UI5 globals need no control of their own: `cs_event-control_global`
 reaches `MessageToast`, `MessageBox`, `BusyIndicator` and the rest - see
-[Frontend](/cookbook/event_navigation/frontend#calling-control-methods-on-the-frontend).
+[Frontend Actions](/cookbook/event_navigation/frontend#calling-control-methods-on-the-frontend).
 
 `z2ui5_cl_pop_js_loader`, the built-in popup that loaded such a function onto
 the global, is removed with it; the popup had nothing left to write into.
@@ -1040,7 +1040,7 @@ ABAP with no control in the view at all:
 | `Title` | `cs_event-set_title` — [Title](/cookbook/browser_interaction/title) |
 | `LPTitle` | `cs_event-set_title`, which titles the launchpad shell as well from 1.151.0 on; `cs_event-set_title_launchpad` for the shell alone — [Title](/cookbook/browser_interaction/title) |
 | `Favicon` | `cs_event-set_favicon` |
-| `Info` | `client->get( )-s_device` / `-s_ui5` / `-s_focus` / `-s_scroll` — [Device Info](/cookbook/device_capabilities/info) |
+| `Info` | `client->get( )-s_device` / `-s_ui5` / `-s_focus` / `-s_scroll` — [Frontend Info](/cookbook/device_capabilities/info) |
 | `History` | `client->hash_set( )` — [URL Handling](/cookbook/browser_interaction/url_handling) |
 
 The pattern is the same for all of them — drop the control from the view and
@@ -1056,7 +1056,7 @@ client->follow_up_action( val   = client->cs_event-set_title
 ```
 
 The eight controls are **removed** with 1.149.0: a view that still names one
-fails to load. See [Frontend](/cookbook/event_navigation/frontend) for the full
+fails to load. See [Frontend Actions](/cookbook/event_navigation/frontend) for the full
 argument list of each event.
 
 Migrating a `Timer` whose `finished` wire kept the busy indicator down with
