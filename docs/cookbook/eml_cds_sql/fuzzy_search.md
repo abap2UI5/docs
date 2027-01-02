@@ -4,19 +4,20 @@ description: A typo-tolerant search over an ABAP table with SAP HANA's fuzzy CON
 ---
 # Fuzzy Search
 
-SAP HANA's `CONTAINS` predicate in fuzzy mode matches strings tolerantly: it finds typos, missing letters and transposed characters. The score is a value between `0.0` (no match) and `1.0` (exact match), and `FUZZY( )` takes the threshold below which a row is filtered out. `CONTAINS` and `SCORE( )` are HANA SQL, not ABAP SQL, so an ABAP program reaches them through an AMDP. Here the AMDP is a CDS table function, which a plain `SELECT` reads like any view.
+A fuzzy search finds rows despite typos, missing letters and transposed characters. This page builds one for a UI5 table with a `SearchField`, on SAP HANA's `CONTAINS` predicate:
 
-Bound to a UI5 `SearchField` in the table toolbar, this gives a typo-tolerant search.
+- `FUZZY( )` takes a threshold; rows that score below it are filtered out. The score runs from `0.0` (no match) to `1.0` (exact match).
+- `CONTAINS` and `SCORE( )` are HANA SQL, not ABAP SQL, so an ABAP program reaches them through an AMDP. Here the AMDP implements a CDS table function, which a plain `SELECT` reads like any view.
 
 ## What It Needs
 
 - **SAP HANA as the primary database.** The table function is implemented in SQLScript and runs on HANA only; on another database the `SELECT` raises `cx_amdp_execution_failed` at runtime.
 - **ABAP 7.40 SP05 or later** for CDS table functions and AMDP; both are available in ABAP Cloud as well.
-- The `@Search.searchable` and `@Search.fuzzinessThreshold` annotations of a CDS view are not an alternative here. They drive the `$search` of an OData service (SADL, Fiori elements). A plain ABAP SQL `SELECT` over such a view ignores them.
+- **Not the CDS annotations.** `@Search.searchable` and `@Search.fuzzinessThreshold` drive the `$search` of an OData service (SADL, Fiori elements). A plain ABAP SQL `SELECT` over such a view ignores them.
 
 ## The Table Function
 
-The CDS table function declares the parameters and the result; the AMDP class implements it in SQLScript. The parameter annotated with `#CLIENT` is filled with the session client, so the caller does not pass it:
+The CDS table function declares the parameters and the result. The parameter annotated with `#CLIENT` is filled with the session client, so the caller does not pass it:
 
 ```sql
 @EndUserText.label: 'Customers, fuzzy search'
@@ -35,6 +36,7 @@ define table function ZI_CustomerFuzzy
   implemented by method zcl_customer_fuzzy=>search;
 ```
 
+The AMDP class implements it in SQLScript:
 ```abap
 CLASS zcl_customer_fuzzy DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
@@ -65,7 +67,7 @@ ENDCLASS.
 
 ## The App
 
-The app reads the table function with ABAP SQL, binds the rows to a `Table`, and re-reads them on every search. An empty search string would match nothing in `contains( )`, so the app reads the table directly in that case:
+The app reads the table function with ABAP SQL and re-reads it on every search. An empty search string would match nothing in `contains( )`, so the app reads `kna1` directly in that case:
 
 <!-- playground: no Run button — reads a CDS table function over KNA1 with a HANA fuzzy search, and the browser has neither -->
 ```abap
@@ -188,7 +190,7 @@ CLASS zcl_sample_fuzzy IMPLEMENTATION.
 ENDCLASS.
 ```
 
-`Muller` matches `Müller`, `Hambrug` matches `Hamburg` — the lower the threshold, the more lenient (and the noisier) the result. The `SEARCH` handler only reloads the bound table; the view stays and the rows follow the model.
+`Muller` matches `Müller`, `Hambrug` matches `Hamburg`. The `SEARCH` handler only reloads the bound table; the changed rows are sent on their own.
 
 ## Tuning the Threshold
 

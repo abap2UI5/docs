@@ -4,15 +4,12 @@ description: An abap2UI5 app as a git repository that abapGit pulls into the sys
 ---
 # Working Off-Stack
 
-A class typed straight into a system is not versioned and not reviewed. The
-typical mistakes of an abap2UI5 app are invisible to the ABAP compiler and show
-up as a blank screen: a control that does not exist on the release your users
-are on, or a binding pointing at nothing.
-
-Working off-stack keeps the class in a git repository that abapGit pulls into
-the system, with the checks running before it gets there.
-[**abap2UI5/app-template**](https://github.com/abap2UI5/app-template) is that
-repository, already assembled.
+Working off-stack keeps an app in a git repository that abapGit pulls into the
+system, versioned, reviewed and checked before it gets there.
+[**abap2UI5/app-template**](https://github.com/abap2UI5/app-template) is such a
+repository, ready to use. Its checks find what the ABAP compiler does not see
+and a user meets as a blank screen: a control the users' UI5 release does not
+have, or a binding pointing at nothing.
 
 ## What it gives you
 
@@ -37,6 +34,15 @@ cd <your new repository>
 npm ci
 npx playwright install chromium   # once: the check loads every view in a browser
 npm run check
+```
+
+Or create the project from the command line, with your own names in it; the next
+steps are the same, from `npm ci` on. It has no LICENSE file, and of
+[Make it yours](#make-it-yours) only the namespace is left to do:
+
+```sh
+npm create abap2ui5-app@latest my-app -- --class zcl_my_app --package "My App"
+cd my-app && git init
 ```
 
 The check needs no SAP system. More commands:
@@ -72,9 +78,9 @@ all three:
 node scripts/rename.mjs --class zcl_my_app --package "My App" --repo my-app
 ```
 
-Add `--dry` first to see what it would touch. It renames the class in the ABAP
-**and** the `CLSNAME` in its `.clas.xml` metadata file — changing only one gives
-you an object abapGit imports under one name and ABAP activates under another.
+Add `--dry` first to see what it would touch. Do not rename by hand only: the
+class name stands in the ABAP **and** as `CLSNAME` in the `.clas.xml` metadata
+file, and both have to match.
 
 It leaves two things to you:
 

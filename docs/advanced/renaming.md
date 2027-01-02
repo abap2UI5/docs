@@ -5,17 +5,16 @@ description: The Z2UI5_ prefix and the package layout of abap2UI5, and how the b
 # Namespaces, Renaming
 
 Everything abap2UI5 installs carries one prefix: `Z2UI5_`. The first half of
-this page covers the prefix and the naming scheme under it, the second half
-installing abap2UI5 under a *different* prefix, which allows several
-installations in one system.
+this page explains the prefix and the names under it. The second half
+([Renaming](#renaming)) installs abap2UI5 under a *different* prefix, so that
+several installations fit into one system.
 
 ## The `z2ui5` Namespace
 
 ### Why a Prefix and Not a Package
-ABAP has no package manager. Every object abapGit pulls is created **globally**
-in the system, so only the name keeps two installations apart. The whole
-framework — classes, interfaces, exception classes and DDIC tables — therefore
-carries the same prefix.
+Every object abapGit pulls is created **globally** in the system, so only the
+name keeps two installations apart. All classes, interfaces, exception classes
+and DDIC tables of the framework therefore carry the same prefix.
 
 `Z2UI5_` is reserved for abap2UI5 and the projects of its ecosystem. Name your
 own apps in your own customer namespace (`Z…` / `Y…`), and never add an object
@@ -42,9 +41,8 @@ z2ui5 _ cl _ ui5 _ http_handler
   └─────────────────────── the namespace
 ```
 
-`Z2UI5_` is shared by the framework *and* every ecosystem project — samples,
-add-ons and control libraries install under it, into the same system, from
-separate repositories. The segment keeps them from colliding.
+Samples, add-ons and control libraries install under `Z2UI5_` as well, into the
+same system. The segment keeps them from colliding.
 
 **Inside the framework installation:**
 
@@ -69,30 +67,23 @@ separate repositories. The segment keeps them from colliding.
 | `ccc` | [customer-frontend-extension](https://github.com/abap2UI5-addons/customer-frontend-extension) — the template for **your own** frontend artifacts |
 
 The segment names the repository an object was pulled from. One exception:
-frozen code keeps the segment it started with. abap2UI5-ext ships the `util`,
-`pop` and `xml_view` objects that left the framework under the names they had
-there.
+abap2UI5-ext ships the `util`, `pop` and `xml_view` objects under the names they
+had in the framework.
 
 ::: tip The segment can reach the frontend too
-For the two custom-control repositories the segment also names the
-resourceRoot of their controls. `cci` loads under the root `z2ui5_cci`, served
-by the abap2UI5 endpoint out of the add-on's classes. `ccc` ships the BSP
-`Z2UI5_CCC` under `z2ui5_ccc`. abap2UI5 reserves both roots in its
-`manifest.json`, so those controls load without patching any framework file.
-The two differ in the last letter only, and a typo in a view's `xmlns:` shows
-only as a failed module request in the browser console: when a custom control
-does not render, check that letter first.
+The controls of custom-controls load under the resource root `z2ui5_cci`, those
+of customer-frontend-extension under `z2ui5_ccc`
+([Custom Controls](/advanced/extensibility/custom_control)). The two differ in
+the last letter only: when a custom control does not render, check that letter
+in the view's `xmlns:` first.
 :::
 
 Only the public API - the objects of `src/02` below - is a contract.
 Everything else may be restructured in any release.
 
 ::: tip Enforced, not just documented
-The framework's CI check `.github/scripts/object-naming-gate.mjs`
-(`npm run check:naming`) fails the build when a new object lacks the `ui5` /
-`ui5f` segment. The public API is exempt. abaplint's own naming rule only
-checks the `Z2UI5_` prefix, so without that check a new segment would drift in
-unnoticed.
+In a pull request to the framework, `npm run check:naming` fails when a new
+object lacks the `ui5` / `ui5f` segment. The public API is exempt.
 :::
 
 ### Package Layout
@@ -116,13 +107,9 @@ stays at **25 characters or less**; the remaining five are headroom for
 renaming — a namespace of up to 10 characters replaces the 5-character `z2ui5`
 and still fits into 30.
 
-The generated frontend classes therefore carry short names like
-`z2ui5_cl_ui5f_bundle` and `z2ui5_cl_ui5f_preload`: the generator caps them and
-fails rather than truncating silently.
-
 ### The Frontend Namespace
-`z2ui5` exists a second time in the browser, as the UI5 module namespace: a
-**different namespace that shares the name**, not an ABAP object:
+`z2ui5` is also the UI5 module namespace in the browser, independent of the ABAP
+objects:
 
 | Form | Example |
 |---|---|
@@ -143,19 +130,16 @@ custom controls (`xmlns:z2ui5="z2ui5.cc"`) and the modules
 onto its own namespace before it builds the view, so an app needs no change.
 The two sibling roots keep their names as well.
 
-The Fiori launchpad is one page for the whole session, and the UI5 loader
-holds one module per name. The namespace per installation is what lets an app
-of one renamed installation and an app of another one, of a different
-version, each run on its own frontend there. The generated frontend is tested
-for that; two installations in one launchpad session on a system are not yet.
+With a namespace each, apps of two installations run on their own frontends in
+one Fiori launchpad session. The generated frontend is tested for that; two
+installations in one launchpad session on a system are not yet.
 
 An installation renamed before 1.153.0 still has the component and the
 semantic object `z2ui5`. The upgrade gives it the new ones, so change the
 [target mappings](/configuration/launchpad) of its tiles with it.
 
 ### Your Own Objects
-The framework's naming does not apply to your apps. An app is a class in your
-own namespace that implements `z2ui5_if_app`:
+An app is a class in your own namespace that implements `z2ui5_if_app`:
 
 ```abap
 CLASS zcl_my_app DEFINITION PUBLIC CREATE PUBLIC.
@@ -167,10 +151,9 @@ CLASS zcl_my_app DEFINITION PUBLIC CREATE PUBLIC.
 ENDCLASS.
 ```
 
-The names of the released API — `z2ui5_if_app`, `z2ui5_if_client`,
-`z2ui5_cl_ui5_view_builder` — are the only places the framework's ABAP
-namespace reaches into your code, and the part that changes when you rename
-the installation your app runs on.
+The names of the released API it uses, such as `z2ui5_if_app`,
+`z2ui5_if_client` and `z2ui5_cl_ui5_view_builder`, change when you rename the
+installation your app runs on.
 
 ## Renaming
 
@@ -179,24 +162,22 @@ Reasons to install abap2UI5 under a different prefix:
 - Release-specific naming, e.g., `z2411`, `z2502`
 - One installation per app, e.g., `z2ui5app1`, `z2ui5app2`
 
-The name has at most 10 characters, e.g., `zabap2ui5`.
+The name has at most 10 characters, e.g., `zabap2ui5`. Some add-ons allow fewer
+([below](#step-by-step-guide)).
 
 ### Why Rename?
-Objects are global, so a system holds only **one** version of abap2UI5 and
-every app in the system uses it. Pulling the latest version can then break
-existing apps: public API changes are kept to a minimum, but not avoided
-entirely.
+Without renaming, a system holds **one** version of abap2UI5, every app uses it,
+and an upgrade can break an existing app: changes to the public API are kept to
+a minimum, but not avoided entirely.
 
-Renaming installs abap2UI5 several times under different namespaces in the
-same system, each upgraded at its own pace. It is not a package manager. An
-app implements the renamed app interface, e.g., `z2ui5_sd_if_app` or
-`z2411_if_app` instead of `z2ui5_if_app`.
+Renamed installations stand side by side in the same system, each upgraded at
+its own pace. An app implements the app interface of its installation, e.g.,
+`z2ui5_sd_if_app` or `z2411_if_app` instead of `z2ui5_if_app`.
 
 ### How It Works
-[abaplint](https://abaplint.org) renames ABAP artifacts across a whole
-repository. Rename patterns (old name → new name, including regular
-expressions) go into an abaplint configuration. `abaplint --rename` then
-rewrites every class, interface and reference and writes the result to an
+`abaplint --rename` ([abaplint](https://abaplint.org)) rewrites every class,
+interface and reference of a repository by the patterns in its configuration
+(old name → new name, regular expressions allowed) and writes the result to an
 output folder:
 
 ```jsonc [abaplint.json]
@@ -208,11 +189,9 @@ output folder:
 }
 ```
 
-The ICF node and the BSP are object types this rename does not cover. The
-workflow `build-rename` below renames them as well, so its result is a complete
-installation: install it side by side with the original, or ship it inside your
-product. The abap2UI5 CI runs the same rename on every pull request, so the
-codebase stays renameable.
+This rename does not cover the ICF node and the BSP. The workflow `build-rename`
+below renames them as well, so its result is a complete installation: install it
+side by side with the original, or ship it inside your product.
 
 ### Step-by-Step Guide
 The on-demand GitHub Action `build-rename` of the main repository renames all
@@ -248,40 +227,33 @@ The workflow pushes up to three branches:
 | `rename_<name>_702` | NetWeaver 7.02 to 7.4x | the same renamed tree, run through the downport that builds the branch `702` and linted with the 7.02 rules before it is pushed. No BSP, as on `702` ([Downporting](/advanced/downporting)) |
 | `rename_<name>_cloud` | ABAP Cloud | the tree of the branch `cloud`, renamed: the HTTP service, its inbound service and IAM app follow the name ([ABAP Cloud](#abap-cloud-and-7-02) below) |
 
-**The namespace `/Z2UI5/` is built already.** abap2UI5 and its add-ons run
-the same rename with the registered namespace `/Z2UI5/` on every push to
-`main`, so you need no fork for it: each repository has the branches
-`standard-#z2ui5#` (Standard ABAP), `702-#z2ui5#` (7.02) and
-`cloud-#z2ui5#` (ABAP Cloud), as far as it has that variant. abapGit writes
-the slashes of a namespace as `#`. `z2ui5_cl_ui5_client` becomes
-`/z2ui5/cl_ui5_client` and the ICF node moves to `/sap/bc/z2ui5/ui5`. The
-`/Z2UI5/` installation and the original cannot be installed in the same system:
-the two share the ICF node `/sap/bc/z2ui5`. The installation, with the
-namespace entry and its repair license, is on
-[Namespace /Z2UI5/](/configuration/namespace).
+**The namespace `/Z2UI5/` is built already**, for abap2UI5, its add-ons and the
+samples, on every push to `main`. You need no fork for it: pull the branch
+`standard-#z2ui5#`, `702-#z2ui5#` or `cloud-#z2ui5#`, as far as the repository
+has that variant. Do not install it in the same system as the original: both use
+the ICF node `/sap/bc/z2ui5`.
+See [Namespace /Z2UI5/](/configuration/namespace).
 
-**Rename the add-ons with the same name.** An add-on with a `build-rename`
-workflow of its own, such as custom-controls, renames every reference to
-abap2UI5 along, so its branch `rename_<name>` runs on the abap2UI5 renamed with
-that name. The renamed endpoint asks for the community controls under its own
-prefix as well: `zmyui5_cl_cci_bundle` in `ZMYUI5`, `/ca2ui5/cl_cci_bundle` in
-`/CA2UI5/`.
+**Rename the add-ons and samples with the same name.** Most add-ons and the
+three sample repositories have a `build-rename` workflow of their own. Start it
+in your fork of each with the name you gave abap2UI5. It renames every reference
+to abap2UI5 along, so the branch `rename_<name>` runs on that installation.
 
-**The samples rename with the same name, too.** The three sample
-repositories - [samples](https://github.com/abap2UI5/samples),
-[samples-controls](https://github.com/abap2UI5/samples-controls) and
-[samples-stack](https://github.com/abap2UI5/samples-stack) - have the same
-`build-rename` workflow: start it in your fork of each with the name you gave
-abap2UI5, and its branch `rename_<name>` runs on that renamed installation.
-Their `/Z2UI5/` branches are built on every push, like the framework's.
-samples and samples-controls are renamed whole. samples-stack leaves out its
-RAP, AMC/APC and MIME packages, which cannot be renamed yet; the log of the run
-lists them with the reason.
+- Some add-ons have object names that leave room for a shorter name only: the
+  [HTTP Connector](/advanced/http) takes at most 6 characters. The limit is 9 for
+  the [RFC Connector](/advanced/rfc),
+  [mcp-app-endpoint](https://github.com/abap2UI5-addons/mcp-app-endpoint) and
+  [rap-runtime](https://github.com/abap2UI5-addons/rap-runtime). Choose the name
+  of abap2UI5 accordingly.
+- [samples](https://github.com/abap2UI5/samples) and
+  [samples-controls](https://github.com/abap2UI5/samples-controls) are renamed
+  whole. [samples-stack](https://github.com/abap2UI5/samples-stack) leaves out
+  its RAP, AMC/APC and MIME packages, which cannot be renamed yet; the log of
+  the run lists them with the reason.
 
-To upgrade an installation later, sync your fork with upstream and re-run the
-workflow with the same name. The branches are updated to the current state;
-nothing is pushed when there are no content changes. Then pull again with
-abapGit.
+**Upgrade** an installation by syncing your fork with upstream and running the
+workflow again with the same name. Then pull again with abapGit. Nothing is
+pushed when the content has not changed.
 
 ### ABAP Cloud {#abap-cloud-and-7-02}
 The branch `rename_<name>_cloud` is the tree of the branch `cloud` with every
@@ -316,10 +288,8 @@ it renamed:
 ### What Renaming Does Not Cover
 **Names in string literals.** abaplint rewrites object names and every
 reference the compiler can see: a `TYPE REF TO`, a static call, an
-`INTERFACES`. By default it leaves a string literal as it is. The framework has
-no literal that names one of its own objects, and the check
-`npm run check:rename` keeps it that way. A dynamic call by class name in your
-own code is yours to adapt.
+`INTERFACES`. By default it leaves a string literal as it is, so adapt a dynamic
+call by class name in your own code yourself.
 
 **The names in an app's view.** The `z2ui5.cc` XML namespace and the modules
 `z2ui5/model/formatter` and `z2ui5/model/clipboard` stay `z2ui5` in a renamed
@@ -334,14 +304,13 @@ not create the namespace in your system: set it up there (transaction SE03) and
 create a package of that namespace before you pull.
 
 ### Renaming in Practice: ajson
-abap2UI5 uses the abaplint rename itself. Its JSON handling comes from the
-open-source project [ajson](https://github.com/sbcgua/ajson), integrated under
-the `z2ui5` namespace via renaming, so abap2UI5 and ajson can be pulled
-separately into the same system without collisions. The
-[mirror-ajson](https://github.com/abap-util/mirror-ajson) repository holds ajson
-renamed to the `zabaputil_` of `abap-util`, and once a month a workflow of the
-framework renames what it needs to `z2ui5_cl_ui5_ajs` and opens a pull request
-with what changed. abapGit bundles ajson under its own namespace the same way.
+abap2UI5 uses the abaplint rename itself. Its JSON handling is the open-source
+project [ajson](https://github.com/sbcgua/ajson), renamed to
+`z2ui5_cl_ui5_ajs`, so abap2UI5 and ajson can be pulled into the same system
+without collisions. The renamed copy comes from
+[mirror-ajson](https://github.com/abap-util/mirror-ajson); a monthly workflow of
+the framework opens a pull request with what changed. abapGit bundles ajson
+under its own namespace the same way.
 
 ### Background
 Two articles describe how the rename came about:

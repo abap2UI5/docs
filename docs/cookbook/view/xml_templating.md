@@ -7,9 +7,9 @@ description: XML templating in abap2UI5 - UI5's template:repeat, template:if and
 ---
 # XML Templating
 
-XML Templating lets the **data decide which controls a view has**: one column
-per row of a field catalog, one input per field of a meta model. Most apps do
-not need it. Check here first:
+XML Templating lets UI5 build a part of the view from data: one column per row
+of a field catalog, one input per field of a meta model. Most apps do not need
+it. Check here first:
 
 | What you want | What to use |
 | --- | --- |
@@ -19,13 +19,12 @@ not need it. Check here first:
 | rows of a table | a normal table binding, see [Tables](/cookbook/model/tables) |
 | the columns of a table, or the fields of a form, taken from data **and expanded by UI5 in the view** | XML Templating, this page |
 
-The first four rows are plain ABAP and plain binding, easier to write and to
-debug. For templating, start with the complete app in
-[The Whole Thing, Runnable](#the-whole-thing-runnable).
+The first four rows are easier to write and to debug. For templating, start with
+the complete app in [The Whole Thing, Runnable](#the-whole-thing-runnable).
 
-XML Templating is a **UI5 preprocessor feature**. The UI5 runtime expands the instructions of the `template` XML namespace — `template:repeat`, `template:if`, `template:then`, `template:elseif`, `template:else`, `template:with` — into plain XML *before* the control tree is created. The view builder writes these instructions, so ABAP data drives the expansion.
+XML Templating is a **UI5 preprocessor feature**. UI5 expands the instructions of the `template` XML namespace — `template:repeat`, `template:if`, `template:then`, `template:elseif`, `template:else`, `template:with` — into plain XML *before* it creates the controls.
 
-It is the technique behind **metadata-driven** UIs. The input of the expansion is a *meta model*: data about the view (which columns a table has, which fields of which type a form shows), not the data the controls display. A UI5 app hands the preprocessor the OData meta model of its service; in abap2UI5 the meta model is plain ABAP data bound like any other attribute (see [Meta Model](#meta-model-a-form-from-a-field-catalog)).
+The input is a *meta model*: data about the view (which columns a table has, which fields of which type a form shows), not the data the controls display. A UI5 app uses the OData meta model of its service; in abap2UI5 the meta model is plain ABAP data, bound like any other attribute (see [Meta Model](#meta-model-a-form-from-a-field-catalog)).
 
 UI5 references:
 [XML Templating](https://ui5.sap.com/#/topic/5ee619fc1370463ea674ee04b65ed83b),
@@ -34,29 +33,24 @@ UI5 references:
 
 ## How It Works
 
-Templating happens **once**, at view instantiation, against a JSON model. The preprocessor walks the XML, evaluates each `template:` instruction against that model, and replaces the instruction with the resulting XML. After that the control tree is built from the expanded XML and normal data binding takes over.
+Templating happens **once**, when the view is created. UI5 replaces each `template:` instruction with the resulting XML, builds the controls from it, and normal data binding takes over. A later change of the data that drives the template changes nothing on the screen until the view is rebuilt, see [Re-rendering](#re-rendering).
 
-Two consequences:
-
-- **Expansion is build-time.** A `template:repeat` over an internal table produces a fixed number of controls; the expanded XML is what UI5 renders.
-- **Data changes do not re-template.** If the data driving the template changes, the expansion stays as is. To pick up the change, rebuild the view with `view_display` — see [Re-rendering](#re-rendering).
-
-abap2UI5 sets up the templating model: every variable bound with `client->_bind( ... )` is reachable inside templates via the `template>` model prefix:
+Inside a template, the prefix `template>` reads every variable bound with `client->_bind( ... )`:
 
 | ABAP binding                       | Path inside templates       |
 | ---------------------------------- | --------------------------- |
 | `client->_bind( mt_layout )`       | `{template>/MT_LAYOUT}`     |
 | `client->_bind( mv_flag )`    | `{template>/MV_FLAG}`    |
 
-**A variable that is not bound is not in the model.** A `template:repeat` over it then produces no controls, and no error appears. So call `client->_bind( )` for every variable a template reads, even where the result is not needed.
+**A variable that is not bound is not in the model.** A `template:repeat` over it produces no controls, and no error appears. So call `client->_bind( )` for every variable a template reads, even where the result is not needed.
 
-The `template>` model is the templating engine's view of the data — distinct from the default model used by runtime bindings like `{MT_DATA}`.
+`template>` works at templating time only. A binding without it, like `{/MT_DATA}`, is resolved at runtime.
 
-Templating runs in the main view and in nested views. A popup or a popover is a fragment, which the frontend builds without the preprocessor, so `template:` instructions are not expanded there.
+Templating runs in the main view and in nested views, not in a popup or a popover: `template:` instructions are not expanded there.
 
 ## `template:repeat` — Loops
 
-`template:repeat` clones its children once per row of the bound list. Use it when the **structure** of the view (e.g. which columns a table has) depends on data:
+`template:repeat` clones its children once per row of the bound list. `view` is a container of the view under construction:
 
 ```abap
 mt_layout = VALUE #( ( fname = `NAME` merge = `false` visible = `true`  )
@@ -95,15 +89,16 @@ view->ele( `Table`
 
 Notes on the snippet:
 
-- `list` is the binding path that drives the loop; `var` is the alias used inside the loop body (here `L0` for the column headers, `L1` for the cells). `template` is an element namespace like any other: the builder needs only `ns = template` on the element, and the prefix is declared once on the view's root: ``xmlns:template = `http://schemas.sap.com/sapui5/extension/sap.ui.core.template/1` ``.
-- Inside the loop, `{L0>FNAME}` is a templating-time read — it ends up as the literal string `NAME`/`DATE`/`AGE` in the expanded XML.
-- `{= '{' + ${L1>FNAME} + '}' }` is an [expression binding](https://ui5.sap.com/#/topic/daf6852a04b44d118963968a1239d2c0) that **constructs another binding string at templating time**. With `L1>FNAME = NAME` it expands to `text="{NAME}"`, which becomes a normal runtime binding against the row of `mt_data`. This is the standard pattern for templated tables: outer loop builds the columns, inner loop builds the cells, expression binding wires each cell to the right field of the row.
-- `list` is a list binding like any other, so it takes the binding-info form too: `{path: '...', startIndex: 0, length: 2}` cuts the loop to a slice of the table — see [Meta Model](#meta-model-a-form-from-a-field-catalog) below.
+- `list` is the path of the table to loop over; `var` is the alias of the row inside the loop (here `L0` for the column headers, `L1` for the cells).
+- `template` is an element namespace like any other. Declare it once on the view's root: ``xmlns:template = `http://schemas.sap.com/sapui5/extension/sap.ui.core.template/1` ``.
+- `{L0>FNAME}` is read at templating time: the expanded XML contains the text `NAME`, `DATE` or `AGE`.
+- `{= '{' + ${L1>FNAME} + '}' }` is an [expression binding](https://ui5.sap.com/#/topic/daf6852a04b44d118963968a1239d2c0) that **builds another binding at templating time**. With the field name `NAME` it expands to `text="{NAME}"`, a normal runtime binding against the row of `mt_data`.
+- `list` also takes a binding info: `{path: '...', startIndex: 0, length: 2}` loops over a slice of the table, see [Meta Model](#meta-model-a-form-from-a-field-catalog) below.
 
 ## The Whole Thing, Runnable
 
-The fragments above as one view: three rows of data, three columns built by
-the outer loop, each cell bound to its field by the inner one:
+The snippet above as an app. One loop builds the three columns, the other the
+cells, each bound to its field:
 
 ```abap
 CLASS zcl_sample_templating DEFINITION PUBLIC.
@@ -196,13 +191,12 @@ CLASS zcl_sample_templating IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Set a row's `visible` to `false` and re-run: the column still exists, but is
-hidden. Delete the row from `mt_layout`, and neither the column nor its cells
-are created.
+With `visible = false` in a row of `mt_layout`, the column exists but is hidden.
+Without the row, neither the column nor its cells are created.
 
 ## `template:if` / `template:then` / `template:else` — Conditionals
 
-`template:if` evaluates an expression against the templating model and keeps or drops its children. A `template:then` / `template:else` pair makes a two-branch switch:
+`template:if` keeps or drops its children depending on `test`. A `template:then` / `template:else` pair makes two branches:
 
 ```abap
 client->_bind( mv_flag ).
@@ -222,13 +216,13 @@ view->ele( n = `if` ns = `template`
             )->a( n = `color` v = `red` ).
 ```
 
-`view` is a container of a view that also declares `xmlns:core`. The test argument follows the UI5 rules: any binding expression works, and the string `"false"` is treated as boolean `false`. For richer conditions use expression binding, e.g. `` `{= ${template>/MV_COUNT} > 0 }` ``.
+The view also declares `xmlns:core`. `test` takes any binding expression, e.g. `` `{= ${template>/MV_COUNT} > 0 }` ``; the string `"false"` counts as `false`.
 
-`template:elseif` needs nothing extra: it is the same `ele` call with a different name, `ns = template` and a `test` attribute, placed between the `then` and the `else`. The form in the next section picks one of four controls with it.
+`template:elseif` takes a `test` of its own and goes between the `then` and the `else`. The form in the next section picks one of four controls with it.
 
 ## Meta Model: a Form from a Field Catalog
 
-The table above is driven by a flat list. A form usually needs more: fields in groups, and a control that depends on the type of the field. That is a meta model in the sense of UI5's OData meta model — a description of the entity — and in abap2UI5 it is a deep ABAP structure:
+A form usually needs more than a flat list: fields in groups, and a control that depends on the type of the field. Describe it in a deep ABAP structure:
 
 ```abap
 TYPES:
@@ -266,12 +260,12 @@ ms_meta = VALUE #(
 
 Four instructions turn it into a form:
 
-- **`template:with`** gives the meta model a short name: `path = template>/MS_META`, `var = meta`, and everything inside reads `{meta>...}`. The `path` attribute is a plain path, without braces.
-- **Nested `template:repeat`** — the outer loop runs over the groups and writes a `core:Title` per group. The inner one runs over `{group>T_FIELD}`, a path relative to the outer loop's variable. It writes a `Label` and a control per field.
+- **`template:with`** gives the meta model a short name: with `var = meta`, everything inside reads `{meta>...}`. Its `path` is a plain path, without braces.
+- **Nested `template:repeat`** — the outer loop writes a `core:Title` per group. The inner one runs over `{group>T_FIELD}`, a path relative to the outer loop's variable, and writes a `Label` and a control per field.
 - **`template:if` / `template:elseif` / `template:else`** picks that control from the field's type.
-- **`startIndex` / `length`** in the binding info of a `list` cut the loop — the header shows the first two fields of the first group only.
+- **`startIndex` / `length`** in the binding info of a `list` cut the loop: the header shows only the first two fields of the first group.
 
-The values the controls show are ordinary runtime bindings. The container carries an element binding to the record (`binding = {/MS_DETAIL}`), and each control's value is composed at templating time from the field name, the same expression-binding trick as the table cells above. `ms_detail` is a structure with one component per field name of the meta model, and the view also declares `xmlns:core`, `xmlns:form` (`sap.ui.layout.form`) and `xmlns:template`:
+The values are ordinary runtime bindings. The container is bound to the record (`binding = {/MS_DETAIL}`), and each control's binding is built from the field name, as in the table cells above. `ms_detail` is a structure with one component per field name of the meta model. The view also declares `xmlns:core`, `xmlns:form` (`sap.ui.layout.form`) and `xmlns:template`:
 
 ```abap
 client->_bind( ms_meta ).
@@ -331,21 +325,21 @@ field->ele( n = `if` ns = `template`
             )->a( n = `value` v = `{= '{' + ${field>NAME} + '}' }` ).
 ```
 
-Move a field to the other group, reorder it or change its type, and the form follows — no view code changes. In the sample the paths are composed from `client->_bind_path( ms_meta )` rather than written as literals; the literals above only keep the snippet short.
+Move a field to the other group, reorder it or change its type, and the form follows without a change in the view code.
 
-The full sample is `Z2UI5_CL_SMP_APP_173`.
+The full sample is `Z2UI5_CL_SMP_APP_173`. It composes the paths from `client->_bind_path( ms_meta )` instead of writing them as literals.
 
 ::: warning Only the `template>` model
-The frontend hands the preprocessor exactly one model: the view's JSON model, as `template`. A UI5 OData meta model — `{meta>/...}` against the `$metadata` of a service, `sap.ui.model.odata.AnnotationHelper` — is not available at templating time, not even with an OData default model from `switch_default_model_path`. Read the metadata in ABAP and bind the result, as above.
+The model with the bound ABAP data is the only one available at templating time. An OData meta model — `{meta>/...}` against the `$metadata` of a service, `sap.ui.model.odata.AnnotationHelper` — is not, not even with an OData default model from `switch_default_model_path`. Read the metadata in ABAP and bind the result, as above.
 :::
 
 ## Re-rendering
 
-Templating runs once, so a change in the templating model takes effect only when the view is rebuilt. After the user toggles a flag, render the view again:
+To show a change of the data that drives a template, display the view again:
 
 ```abap
 IF client->check_on_event( `CHANGE_FLAG` ).
-  view_display( ).   " builds and ships the view again
+  view_display( ).   " the app's own method: builds and sends the view
 ENDIF.
 ```
 
@@ -397,10 +391,10 @@ client->nest_view_display( val            = nested->stringify( )
                            method_destroy = `removeAllItems` ).
 ```
 
-Give the nested view a container of its own (`box_nest`), because `method_destroy` empties it completely; see [Nested Views](/cookbook/view/nested_views#the-basic-pattern).
+The nested view has a container of its own (`box_nest`), because `method_destroy` empties it; see [Nested Views](/cookbook/view/nested_views#the-basic-pattern).
 
 ::: warning A nested template reads the data of the previous response
-The frontend builds a nested view before it takes over the new data of the same response. If the handler changes `mt_layout` and calls only `nest_view_display`, the change shows up one call later. Display the main view as well: it brings the new data, and the nested view is built after it.
+The frontend builds a nested view before it takes over the new data of the same response. If the handler changes `mt_layout` and calls only `nest_view_display`, the change shows up one call later. Display the main view as well: it brings the new data, and the frontend always builds it first.
 :::
 
 ```abap
@@ -415,22 +409,19 @@ If the main view has to stay on screen, build the nested columns with an ABAP `L
 
 ## Templating vs ABAP-side Composition
 
-Pick by what the dynamic part is:
-
 | Situation                                                            | Approach                                                                             |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| A control per condition or per row, decided once per render          | ABAP `IF` or `LOOP` around the builder calls — no `template:` namespace involved     |
-| Reusable XML fragment that UI5 itself should expand against metadata | `template:repeat` / `template:if` — keeps the templating logic in the view layer     |
-| Cells of a table where the column set itself is data-driven          | `template:repeat` — UI5 expands columns and cell bindings in one pass, as in app 173 |
-| A form or table described by a meta model (groups, fields, types)    | `template:with` + nested `template:repeat` + `template:if`/`elseif`, as in app 173   |
+| A control per condition or per row, decided once per render          | ABAP `IF` or `LOOP` around the builder calls                                         |
+| A table whose set of columns comes from data                         | `template:repeat` for the columns and the cells                                      |
+| A form or table described by a meta model (groups, fields, types)    | `template:with`, nested `template:repeat` and `template:if` / `elseif`               |
 
-Plain ABAP control flow covers most cases and is easier to debug. Use `template:` when the expansion should live in the view (closer to standard UI5 patterns) or when a metadata-style structure is mapped onto controls.
+An ABAP `LOOP` can build the last two as well and is easier to debug. Use `template:` to keep the expansion in the view, as in a standard UI5 app.
 
 ## Tips
 
-- Inside `template:repeat`, prefer `{var>FIELD}` over deeper paths — it keeps the body readable and lets you nest repeats with distinct `var` names (`L0`, `L1`, ...) without collisions.
-- Use expression binding (`{= ... }`) when the value is itself a binding string: templating-time expressions can read `${var>...}` and concatenate strings, which is how dynamic cell bindings are assembled.
-- If a templated control does not update after a data change, the view was not rebuilt — call `view_display` again.
+- Give nested repeats distinct `var` names (`L0`, `L1`, ...) and read fields as `{var>FIELD}`.
+- If a templated control does not change after a data change, the view was not rebuilt: call `view_display` again.
+- A field name with a namespace (`/CWM/XCWMAT`) is an absolute path in UI5, so the cell stays empty. Put the result of `z2ui5_cl_ui5_view_builder=>component_path( )` into the meta model instead, see [Binding](/cookbook/model/binding).
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

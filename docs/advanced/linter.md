@@ -4,20 +4,15 @@ description: The abap2UI5 linter reconstructs the UI5 view out of the ABAP that 
 ---
 # abap2UI5 linter
 
-An abap2UI5 view is built by a chain of `z2ui5_cl_ui5_view_builder` calls and
-handed to the browser as a string. The ABAP compiler never sees a control name,
-and UI5 tooling never sees the class. Neither catches:
+[`@abap2ui5/linter`](https://github.com/abap2UI5/linter) checks an app class and
+the UI5 view it builds **together**, without an SAP system. Use it while
+developing and in your pipeline. It reconstructs the view from the builder chain
+and reports what neither the ABAP compiler nor UI5 tooling sees:
 
 - a binding path the model has no field for
 - an event argument the control never delivers
 - a control that exists in the newest UI5 and not on the release your users are
   on
-
-The class activates and the screen comes up empty.
-
-[`@abap2ui5/linter`](https://github.com/abap2UI5/linter) reconstructs the view
-from the builder chain and judges the class and the view **together**, with no
-SAP system, no deployment and no UI5 project.
 
 ## Try it in one line
 
@@ -25,10 +20,10 @@ SAP system, no deployment and no UI5 project.
 npx @abap2ui5/linter src
 ```
 
-It needs Node.js 22 or newer, and no install, no configuration and no system.
-The package is under 1 MB and has no dependencies. Checked are the classes that
-build a view with `z2ui5_cl_ui5_view_builder` and the raw `*.view.xml` and
-`*.fragment.xml` files; `--all-classes` adds the classes that build no view.
+It needs Node.js 22 or newer, and no install or configuration. Checked are the
+classes that build a view with `z2ui5_cl_ui5_view_builder` and the raw
+`*.view.xml` and `*.fragment.xml` files; `--all-classes` adds the classes that
+build no view.
 
 ```
 src/zcl_my_app.clas.abap
@@ -39,11 +34,10 @@ src/zcl_my_app.clas.abap
 Files with nothing to report are not printed.
 
 ::: tip Name the package, not the command
-The executable the package installs is called `abap2ui5lint`, as are the
-config file, the baseline and the source waivers. But `npx abap2ui5lint` looks
-for a *package* of that name, which is not this one. With `npx`, write
-`@abap2ui5/linter`; once it is installed in a project, `npx abap2ui5lint` is
-the command.
+The package installs the command `abap2ui5lint`. Without an install,
+`npx abap2ui5lint` looks for a *package* of that name, which is not this one:
+write `npx @abap2ui5/linter`. Once it is installed in a project,
+`npx abap2ui5lint` works.
 :::
 
 To keep it in the project:
@@ -59,7 +53,8 @@ walks through **app-template**, which has all of this set up.
 
 ## Reading a finding
 
-Every finding carries a position, a severity, a message and a rule id:
+Every finding carries the position in the ABAP source, a severity, a message and
+a rule id:
 
 ```
 src/zcl_my_app.clas.abap
@@ -72,24 +67,18 @@ src/zcl_my_app.clas.abap
 abap2ui5-linter: 12 files, 1 failing, 0 skipped (target SAPUI5 1.71, metadata from 1.151.0, failing on warning)
 ```
 
-**Line and column** point into the ABAP source, not into the generated view.
-**The severity** is one of:
-
 | Severity | Meaning |
 | --- | --- |
 | `error` | the app breaks: a dump, a control that will not load, a value UI5 rejects, or a defect that silently destroys the view |
 | `warning` | it works where it was written, but not necessarily on the target system (version floor, deprecation) — or the data behind it is not what the author thinks it is |
 | `hint` | worth knowing, never wrong by itself |
 
-**The rule id** at the end of the line is what the config names to change a
-rule or switch it off, and what a source waiver names. It is also the anchor of
-the rule in the full reference at
-[abap2ui5.github.io/linter](https://abap2ui5.github.io/linter/), which says
-what the rule means and shows the offending source next to the same source
-fixed. Every report links there; `npx abap2ui5lint --explain <rule-id>` prints
-the same text in the terminal.
+The config and a source waiver name a rule by its **rule id**. What it means,
+with an example before and after the fix, is in the
+[rule reference](https://abap2ui5.github.io/linter/), one anchor per id;
+`npx abap2ui5lint --explain <rule-id>` prints the same text in the terminal.
 
-`--fail-on error|warning|hint|never` sets which severities fail the run
+`--fail-on error|warning|hint|never` sets the lowest severity that fails the run
 (default `warning`; `--advisory` is the same as `--fail-on never`). Every
 finding is *reported* regardless.
 
@@ -101,15 +90,14 @@ finding is *reported* regardless.
 
 ## What it checks
 
-Two checks run over every file. The linter calls each of them a *gate*: a
-check that has to pass.
+Two checks, called *gates*, run over every file, together with the abap2UI5
+rules.
 
 ### The property gate
 
-Everything the view writes is resolved against a **UI5 metadata snapshot**:
-every control OpenUI5 ships, with its full member list and types, and every
-enum, generated from the OpenUI5 sources. It needs no browser and catches the
-*this name does not exist* defects:
+Every name in the view is resolved against a **UI5 metadata snapshot**: the
+controls OpenUI5 ships, with their members, types and the values of every enum.
+It needs no browser and catches:
 
 | | |
 | --- | --- |
@@ -139,9 +127,8 @@ npm install -D @abap2ui5/linter-render    # the UI5 runtime, once
 npx playwright install chromium           # and its browser
 ```
 
-Without it the property gate still runs in full, and says so
-(`--no-render` asks for that explicitly). In CI write `--render`: a missing
-runtime is then an error instead of a silent fallback.
+Without it the run skips this gate with a warning; `--no-render` skips it
+silently. In CI write `--render`: a missing runtime then fails the run.
 
 ### The abap2UI5 rules
 
@@ -151,20 +138,18 @@ which stay **silent** at runtime. A selection:
 | Rule | What it catches |
 | --- | --- |
 | `unknown-binding-path` | a hand-written `{/TYPO}` the derived model has no path for — the field just stays empty. Inside a bound aggregation a relative `{TYPO}` is resolved against the **row**, so a misspelled column is caught too |
-| `frozen-view-builder` | the class builds its view with the frozen predecessor of `z2ui5_cl_ui5_view_builder`, which left the framework in 1.151.0 and compiles only with [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) installed (see [Deprecations](/resources/deprecations)). No view rule can read it: the rules that read the class itself still run, the ones that judge controls, properties, bindings and the render do not. Only `z2ui5_cl_ui5_view_builder` gets the whole gate |
-| `removed-api` | a name abap2UI5 removed or moved to another repository — a class, a `client->` method, an event constant, a parameter. The compiler says only that the name is not found; this finding names the release and what to write instead, from the table on [Deprecations](/resources/deprecations). A removed name is an error, a moved one a warning |
-| `binding-to-nonpublic` | a `PROTECTED`/`PRIVATE` attribute bound — only `PUBLIC` attributes are serialized into the model, so the first roundtrip fails with `BINDING_ERROR` |
-| `binding-to-local` | a local variable bound — the instance is serialized across the roundtrip, the method stack is not, so the value is lost |
-| `unconverted-abap-boolean` | an ABAP boolean written straight into the view: it arrives as `X` or as an empty string, and UI5 reads a boolean attribute as true only when it says `true`, so on 1.71 `visible = abap_true` makes the control **hidden** |
+| `frozen-view-builder` | the class builds its view with the frozen predecessor of `z2ui5_cl_ui5_view_builder`, which left the framework in 1.151.0 and compiles only with [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) installed (see [Deprecations](/resources/deprecations)). Its controls, properties and bindings are not checked, and it is not rendered; only the rules that read the class run |
+| `removed-api` | a name abap2UI5 removed or moved to another repository — a class, a `client->` method, an event constant, a parameter — with the release and what to write instead, from [Deprecations](/resources/deprecations). A removed name is an error, a moved one a warning |
+| `binding-to-nonpublic` | a `PROTECTED`/`PRIVATE` attribute bound — only `PUBLIC` attributes reach the model, so the first roundtrip fails with `BINDING_ERROR` |
+| `binding-to-local` | a local variable bound — it does not survive the roundtrip, so the value is lost |
+| `unconverted-abap-boolean` | an ABAP boolean written straight into the view: it arrives as `X` or empty, and UI5 reads only `true` as true, so on 1.71 `visible = abap_true` makes the control **hidden** |
 | `missing-on-navigated-branch` | a lifecycle dispatcher with no `check_on_navigated( )` branch — the app works standalone and goes blank the first time another app hands control back |
 | `view-never-displayed` | a view is built and never handed to the client: an empty page, no error |
-| `source-line-too-long` | a source line over 255 characters — the class does not fail to lint, it fails to **import**, and abapGit leaves an empty class stub behind |
-| `chain-indentation` | a builder call whose indentation contradicts the tree it builds. Nothing else in the toolchain formats the chain |
+| `source-line-too-long` | a source line over 255 characters — the class fails to **import**, and abapGit leaves an empty class stub behind |
+| `chain-indentation` | a builder call whose indentation contradicts the tree it builds |
 
-There are more than two hundred rules. The
-[rule reference](https://abap2ui5.github.io/linter/) lists each with the reason
-it exists and a before/after pair: one searchable page, one anchor per rule id
-and one per pair (`#<rule-id>-example`).
+The [rule reference](https://abap2ui5.github.io/linter/) lists all of them, more
+than two hundred, on one searchable page.
 
 ### What it cannot do, by design
 
@@ -172,11 +157,10 @@ and one per pair (`#<rule-id>-example`).
   [MCP server](/advanced/mcp_server)'s `run_app` or the
   [VS Code extension](/advanced/vscode)'s `F9`.
 - A **helper method** is followed when it gets the view builder as a parameter
-  or returns it. Builder calls the linter cannot place in the view are left out:
-  the render gate is then skipped with a notice, and the property gate still
-  runs on what was reconstructed.
-- A model field the class fills **in code** (a `LOOP` in `model_init`) has no
-  static value, so the render gate only sees what a literal seed sets.
+  or returns it. Builder calls the linter cannot place are left out; the render
+  gate is then skipped with a notice, and the property gate judges the rest.
+- A model field the class fills **in code** (a `LOOP` in `model_init`) is empty
+  for the render gate, which sees only literal values.
 
 ## Seeing the view without a system
 
@@ -191,22 +175,17 @@ npx abap2ui5lint src/zcl_my_app.clas.abap --screenshot app.png --screenshot-them
 
 The default is 1280x900 in `sap_horizon`.
 
-**The empty-table problem.** The data in the picture is what the class seeds
-*literally*. A table filled by a `SELECT` is therefore empty, and a list view
-photographs as *No data*. A JSON file next to the source is picked up as
-preview data, by convention and without a flag:
+The picture shows the data the class seeds *literally*, so a table filled by a
+`SELECT` is empty. A JSON file next to the source fills it, without a flag:
 
 ```
 src/zcl_travel_list.clas.abap
 src/zcl_travel_list.mock.json     ->  { "MT_ROWS": [ { "NAME": "Berlin - Rome" } ] }
 ```
 
-It is **merged over** the seeded data and does not replace it, so the file
-only has to name the table you want filled. `--screenshot-model <file.json>`
-does the same with a file from anywhere.
-
-This is not a preview of the *app*: nothing round-trips, no event reaches ABAP,
-and the data is a mock model, not what a system would serve.
+It is **merged over** the seeded data, so it only has to name the tables you
+want filled. `--screenshot-model <file.json>` does the same with a file from
+anywhere.
 
 ## Fixing what is mechanical
 
@@ -220,16 +199,14 @@ Among them: the superseded calls on [Deprecations](/resources/deprecations)
 rewritten to their successors, a missing `$` inserted in an event argument, a
 missing `xmlns:` declaration added at the view root.
 
-Nothing else is touched. A correction that would have to **guess** (which of
-two duplicate attributes survives, what event a `_bind` on an event slot meant
-to raise) is reported, not applied.
+A correction that would have to **guess**, such as which of two duplicate
+attributes survives, is reported, not applied.
 
 ## Waiving a rule
 
-Three scopes, from narrow to wide.
+Three scopes:
 
-**One line** — a comment in the source, carried by whatever comment syntax the
-file has:
+**One line** — a comment in the source, in the comment syntax of the file:
 
 ```abap
 " abap2ui5lint-disable-next-line unknown-binding-path -- filled in a LOOP
@@ -242,22 +219,24 @@ a reason and is ignored.
 **One repository** — the `rules` block of the config file: switch a rule off,
 give it a different severity, or exclude files from it.
 
-**One member** — `--allow sap.m.Avatar.displaySize` keeps using a control or
-member newer than your floor, without touching the rule itself.
+**One member** — `--allow sap.m.Avatar.displaySize` accepts a control or member
+newer than your floor.
+
+To leave out whole folders, such as generated ABAP, list regex patterns under
+`ignore` in the config file.
 
 ### Adopting it on a codebase that already exists
 
-The **baseline** freezes the findings an existing codebase already has:
+A **baseline** file records the findings a codebase already has:
 
 ```sh
 npx abap2ui5lint src --update-baseline     # writes abap2ui5lint-baseline.json
 ```
 
-Commit that file. Next to the config it is read under that name without
-being named; a file elsewhere is named in the config (`baseline`) or with
-`--baseline`. From then on:
+Commit that file. Next to the config it is found under that name; name a file
+elsewhere in the config (`baseline`) or with `--baseline`. From then on:
 
-- the frozen findings are counted but not listed
+- the recorded findings are counted but not listed
 - **new** findings fail normally
 - an entry whose finding is gone is stale and fails too, so the baseline only
   shrinks
@@ -280,9 +259,10 @@ with `sapui5`.
 
 ### Deprecated controls
 
-abap2UI5 keeps no list of deprecated controls. The framework passes your XML
-through unchanged, so **every** control UI5 still knows renders, including the
-ones SAP has deprecated. Whether one is reported depends on `--ui5`.
+abap2UI5 passes your XML through unchanged, so a deprecated control still
+renders as long as UI5 knows it. Three rules report what is deprecated at the
+`--ui5` release, so a 1.71 system gets no finding for a control deprecated in
+1.120:
 
 | | |
 |---|---|
@@ -290,16 +270,15 @@ ones SAP has deprecated. Whether one is reported depends on `--ui5`.
 | `member-deprecated` | one property or event of a control that is otherwise fine |
 | `deprecated-library` | a library deprecated *whole*: `sap.ui.commons` and `sap.ui.ux3` (1.38), `sap.makit` (1.38), `sap.me` (1.34), the legacy chart classes under `sap.viz.ui5` (1.32) |
 
-All three are held against `--ui5`: a control deprecated in 1.120 is not
-reported for a 1.71 system. A deprecated library is absent from the metadata
-the other rules read, so only `deprecated-library` reports a `<c:Button>` out
-of `sap.ui.commons`. Half of that library's control names (`Button`, `Label`,
-`Dialog`, `Panel`, `ComboBox`) exist in `sap.m` too, so XML copied from an old
-tutorial brings the deprecated namespace along and still renders something.
+To prepare an upgrade, `--deprecated-at 1.136` (config `deprecatedAt`) also
+reports, as a hint, what UI5 deprecates after `--ui5` and up to that release.
 
-For anything the snapshot cannot know yet,
-[ui5.sap.com/#/api/deprecated](https://ui5.sap.com/#/api/deprecated) is SAP's
-current index.
+No other rule judges a control of a deprecated library. Many of their names
+(`Button`, `Label`, `Dialog`) exist in `sap.m` too, so look at the namespace of
+XML copied from an old tutorial.
+
+SAP's current index is
+[ui5.sap.com/#/api/deprecated](https://ui5.sap.com/#/api/deprecated).
 
 ### Which abap2UI5?
 
@@ -310,20 +289,18 @@ an `abap2ui5-api-too-new` error, because the class would not activate: a
 static of the view builder (`factory( )`, `component_path( )`) or a parameter a
 builder method gained (`a( t = )`). Without the setting the rule stays silent.
 
-The closed sets the wire rules judge against — frontend actions, formatters,
-companion controls and their events, released objects — are abap2UI5's own,
-from the manifest the framework generates, and each linter release bundles a
-copy. From linter 0.14.0 on, an app on a framework commit newer than that copy
-names the framework's manifest with `--abap2ui5-manifest <file>` (config
-`abap2ui5Manifest`, relative to the config). Its sets replace the bundled ones
-for that run, so a name it dropped is unknown too, and a file of another format
-fails the run.
+Each linter release knows the frontend actions, formatters, companion controls
+and released objects of the abap2UI5 release it was built with. For an app on a
+newer framework commit, from linter 0.14.0 on (not on npm yet), name that
+commit's `.github/shared/linter-manifest.json` with `--abap2ui5-manifest <file>`
+(config `abap2ui5Manifest`, relative to the config). It replaces the bundled
+lists.
 
 ## The configuration file
 
-The config file pins the settings in the repository, like `abaplint.jsonc`.
-`abap2ui5lint --init` writes a commented starter version; discovery is
-eslint-style, and precedence is CLI flag > config file > built-in default.
+`npx abap2ui5lint --init` writes a commented `abap2ui5lint.jsonc`. The linter
+searches the file upward from the current directory and from each checked path.
+A CLI flag wins over the file, the file over the built-in default.
 
 ```jsonc [abap2ui5lint.jsonc]
 {
@@ -332,7 +309,7 @@ eslint-style, and precedence is CLI flag > config file > built-in default.
   "ui5": "1.71",             // the UI5 floor for the property gate
   "distribution": "sapui5",  // or "openui5"
   "failOn": "warning",       // error | warning | hint | never
-  "render": true,            // true is a PROMISE: a missing runtime fails
+  "render": true,            // a missing runtime then fails the run
   "allow": [],               // e.g. ["sap.m.Avatar.displaySize"]
   "baseline": "abap2ui5lint-baseline.json",
   "rules": {
@@ -346,9 +323,8 @@ eslint-style, and precedence is CLI flag > config file > built-in default.
 }
 ```
 
-The `$schema` line gives editors completion and validation for every key and
-every rule id; the schema is generated from the rule registry. Unknown keys and
-unknown rule ids fail the run, which catches typos.
+The `$schema` line gives editors completion and validation. Unknown keys and
+unknown rule ids fail the run.
 
 ## In your pipeline
 
@@ -369,13 +345,12 @@ jobs:
 
 - Every input is optional. One you leave out comes from `abap2ui5lint.jsonc`.
 - Findings are annotated onto the pull-request diff by default.
-- `screenshots: build/screenshots` also **photographs every checked view**.
-  That step runs whether the check passed or failed.
-- The render gate runs by default, which costs the job a UI5 runtime and a
-  Chromium download. `render: false` skips both and still runs every static
-  rule.
-- `@v0` is a moving tag that follows the newest `0.x` release. Use a fixed
-  release tag such as `@v0.13.2` where a build has to stay reproducible.
+- `screenshots: build/screenshots` also **photographs every checked view**,
+  whether the check passed or failed.
+- The render gate runs by default and downloads a UI5 runtime and Chromium.
+  `render: false` skips both and still runs every static rule.
+- `@v0` follows the newest `0.x` release. Use a fixed release tag such as
+  `@v0.13.2` where a build has to stay reproducible.
 
 Other output formats: `--format markdown` for a job summary, `--format json`
 for a tool, `--format sarif` for GitHub code scanning, and `--format checkstyle`
@@ -383,17 +358,16 @@ or `junit` for Jenkins, GitLab and Azure DevOps.
 
 ### Badges
 
-A run can write two [shields.io](https://shields.io/badges/endpoint-badge)
-endpoint files: `--badge-corpus` says what the repository **is**
-(`148 apps · 172 views · 2,176 controls`, blue), and `--badge` says what the
-gate **said** (`230 rules passed`, green/yellow/red). Both are written on every
-run, the failing one included.
+Two options write a [shields.io](https://shields.io/badges/endpoint-badge)
+endpoint file, also on a failing run:
+
+- `--badge <file>`: the result (`230 rules passed`, green/yellow/red)
+- `--badge-corpus <file>`: the size of the repository
+  (`148 apps · 172 views · 2,176 controls`, blue)
 
 ### What a clean run still tells you
 
-"No findings" does not say whether views were judged or the reconstruction
-produced empty ones. So a run over more than one file closes with what it
-**looked at**:
+A run over more than one file closes with what it **looked at**:
 
 ```
 sources       148 app classes
@@ -405,22 +379,23 @@ gates         properties 148 files, render 172 documents
 baselined     476 findings suppressed by abap2ui5lint-baseline.json
 ```
 
-`7 classes produced none` and a `judged` line of zeroes say the gate is not
-seeing your corpus. `read in part` counts values or calls the linter could not
-read (a method result, a value filled at runtime); they are missing from the
-view every rule judged. `--verbose` lists each with its line and column. From
-linter 0.14.0 on, `--fail-on-unresolved` (config `failOnUnresolved`) fails the
-run on them and on an app class that opened a builder and produced no view — not
-under `--advisory`.
+- **`views`, `judged`**: many classes that `produced none`, or zeroes, can
+  mean that your views were not checked.
+- **`read in part`** counts values or calls the linter could not read (a method
+  result, a value filled at runtime) and therefore did not judge. `--verbose`
+  lists each with its line and column.
+- **`abap2UI5`** (from linter 0.14.0 on, not on npm yet) is the oldest framework
+  release the sources need, with the names that need it; the classes do not
+  activate on an older system. `abap2UI5's main - in no release yet` stands for
+  a name no release has.
 
-The `abap2UI5` row, also from 0.14.0 on, is the oldest framework release the
-sources need, with the names that need exactly that one, or
-`abap2UI5's main - in no release yet` for a name no release has. The classes do
-not activate on an older system.
+From linter 0.14.0 on (not on npm yet), `--fail-on-unresolved` (config
+`failOnUnresolved`) fails the run on what was read in part and on an app class
+that opened a builder and produced no view — not under `--advisory`.
 
 ## As a library
 
-The package is ESM, ships `types.d.ts` and has no dependencies:
+The package is ESM, ships its types and has no dependencies:
 
 ```js
 import { checkFiles, checkAbapSource, checkXmlSource } from '@abap2ui5/linter';
@@ -429,14 +404,14 @@ const results = await checkFiles(['src/zcl_my_app.clas.abap']);
 // -> [{ file, findings: [...], renderErrors, docs, model }]
 ```
 
-`screenshotFiles` uses the same runtime and returns PNGs as buffers, so it
-works on an unsaved editor buffer. The `findings` subpath exposes the rule
-registry, the severity/message annotation and the directive handling; the
-`report` subpath holds the formatters, the run summary and the badge builders.
+`screenshotFiles` needs the render runtime and returns PNGs as buffers. The
+`findings` subpath exposes the rule registry, the severities and messages, and
+the directives; the `report` subpath the formatters, the run summary and the
+badges.
 
 ## Where else it runs
 
-The same gates run in four places, all reading the same `abap2ui5lint.jsonc`:
+The same gates run in these places, all reading the same `abap2ui5lint.jsonc`:
 
 | | |
 | --- | --- |

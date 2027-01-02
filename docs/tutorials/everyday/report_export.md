@@ -6,16 +6,14 @@ description: The everyday report - a selection turned into range tables, one SEL
 ---
 # Report and Export
 
-A report is a few selection fields, a result table, a total, and a button
-that hands the same rows to Excel. In classic ABAP that is a selection screen
-and an ALV. In abap2UI5 it is one class with a form, a table and a download;
-the selection logic stays the same.
+Build a report - selection fields, a result table, totals and an Excel
+download - as one class. It replaces a selection screen with an ALV; the
+selection logic stays the same.
 
-The worked example is `Z2UI5_CL_SMPS_APP_031` in
+The export needs the XCO XLSX library (ABAP Cloud, or on-premise 2023 and
+later); the rest does not. The worked example is `Z2UI5_CL_SMPS_APP_031` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
-`13`). It reports on the travels of the business object `Z2UI5_R_SMPS_TRV`
-and exports with the XCO XLSX library (ABAP Cloud, or on-premise 2023 and
-later). To install it, see
+`13`), a report on the travels of `Z2UI5_R_SMPS_TRV`. To install it, see
 [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Shape of the App
@@ -24,17 +22,15 @@ later). To install it, see
 |---|---|
 | **Selection** | A `SimpleForm`: agency, customer, a window for the begin date, a row limit. Enter in agency or customer searches, as the Search button does |
 | **Result** | A table, with the number of rows and the total per currency in its toolbar |
-| **Export** | A button that writes the rows on the screen into an `.xlsx` file and downloads it |
+| **Export** | A button that writes the rows of the result into an `.xlsx` file and downloads it |
 
-The report runs once on start, with an empty selection, so the user sees data
-right away and narrows it down from there.
+The sample runs the report once on start, with an empty selection.
 
 ## Step 1: The Selection as Range Tables
 
 Bind each field of the form to a component of one structure. When the search
-runs, turn each field into a range table. An empty field is an empty range,
-and an empty range selects everything - the behavior of a selection screen,
-without one `IF` per field in the `WHERE`:
+runs, turn each field into a range table. An empty field gives an empty range,
+which selects everything, as on a selection screen:
 
 ```abap
 TYPES ty_r_agency TYPE RANGE OF z2ui5_t_smps_trv-agency_id.
@@ -49,15 +45,14 @@ is. Two `DatePicker` controls with `valueFormat` `yyyyMMdd`, bound to `string`
 components, deliver the dates in the internal format, so they go into the
 range unchanged.
 
-Check what the user typed before it reaches the `SELECT`. A letter in a `NUMC`
-field is not an error in ABAP: it silently becomes zeros, and the report
-shows nothing without saying why.
+Check what the user typed before the `SELECT`, for example that a key contains
+digits only. A letter in a `NUMC` field raises no error: the value becomes
+zeros, and the report finds nothing.
 
 ## Step 2: One SELECT
 
-Read from the CDS view entity, not from the table. The view carries the
-field names the application uses and whatever the data model adds on top -
-associations, calculated fields, access control:
+Read from the CDS view entity, not from the table, to get its associations,
+calculated fields and access control:
 
 ```abap
 SELECT FROM z2ui5_r_smps_trv
@@ -69,10 +64,9 @@ SELECT FROM z2ui5_r_smps_trv
   INTO TABLE @DATA(t_result) UP TO @max_rows ROWS.
 ```
 
-The row limit is part of the selection, as on a selection screen. When the
-result reaches it, say so in the toolbar ("the first 200 - narrow the
-selection"). `UP TO 0 ROWS` means no limit at all, so replace an empty or
-negative value with a default before the `SELECT`.
+When the result reaches the row limit, say so in the toolbar ("the first 200 -
+narrow the selection"). `UP TO 0 ROWS` means no limit at all, so replace an
+empty or negative value with a default before the `SELECT`.
 
 ## Step 3: Show the Result
 
@@ -94,9 +88,13 @@ LOOP AT t_result INTO DATA(result).
 ENDLOOP.
 ```
 
+Set `growing` on the table when the row limit is above 100. Without it, the
+table shows only its first 100 rows, while the total and the export cover all of
+them - see [More than 100 Rows](/cookbook/model/size_limit).
+
 ## Step 4: Export What the User Sees
 
-The export writes the rows that are on the screen, not the result of a second
+Write the rows of the bound table into the file, not the result of a second
 `SELECT`. The file then shows what the user looked at, even if somebody
 changed the data in between:
 
@@ -132,14 +130,26 @@ same export with the on-premise APIs and with abap2xlsx.
   must look the same for everybody.
 - **Value help for the fields.** See
   [Value Help](/cookbook/expert_more/value_help).
-- **Multiple values per field.** A `MultiInput` with tokens maps onto the same
-  range table, one row per token, with `EQ` and `BT` as the user entered them.
+- **Multiple values per field.** A
+  [`MultiInput`](/cookbook/expert_more/value_help#several-values-multiinput)
+  holds one token per value. A token is plain text, so the app decides what a
+  range looks like, here `AA...AC`:
+
+  ```abap
+  LOOP AT t_token INTO DATA(token).
+    SPLIT to_upper( token-text ) AT `...` INTO DATA(low) DATA(high).
+    INSERT VALUE #( sign   = `I`
+                    option = COND #( WHEN high IS INITIAL THEN `EQ` ELSE `BT` )
+                    low    = low
+                    high   = high ) INTO TABLE t_agency.
+  ENDLOOP.
+  ```
+
 - **Variants and filter bars.** For many fields, a `FilterBar` with variant
   management saves the user's selections. Package `02` of samples-stack shows
   the classic FilterBar, `Z2UI5_CL_SMPS_APP_493`.
 - **Large results.** For tens of thousands of rows, use paging or an
-  aggregation in the `SELECT`, not a longer table - see
-  [More than 100 Rows](/cookbook/model/size_limit).
+  aggregation in the `SELECT`, not a longer table.
 
 ## Related
 

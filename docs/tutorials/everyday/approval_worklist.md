@@ -6,14 +6,14 @@ description: An approval worklist on a RAP business object - the open items, sev
 ---
 # Approval Worklist
 
-A worklist is the screen for decisions: accept or reject the travel requests,
-release the purchase orders, confirm the time sheets. It shows only what is
-waiting, lets the user decide one or many at once, and gets shorter with
-every decision.
+A worklist is the screen for decisions: accept travel requests, release
+purchase orders, confirm time sheets. It shows only what is waiting and lets
+the user decide one item or many at once.
 
-The worked example is `Z2UI5_CL_SMPS_APP_030` in
+You need a RAP business object with an action per decision, on ABAP Platform
+1909 or later, or ABAP Cloud. The worked example is `Z2UI5_CL_SMPS_APP_030` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
-`03`). The travel business object `Z2UI5_R_SMPS_TRV` has two actions,
+`03`). Its travel business object `Z2UI5_R_SMPS_TRV` has the actions
 `acceptTravel` and `rejectTravel`, which set the status. To install it, see
 [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
@@ -21,15 +21,15 @@ The worked example is `Z2UI5_CL_SMPS_APP_030` in
 
 | Part | What it does |
 |---|---|
-| **The list** | The open travels only, oldest first. A `SegmentedButton` switches to the decided ones, so a decision can be looked up |
+| **The list** | The open travels only, earliest begin date first. A `SegmentedButton` switches to the decided ones |
 | **The decision** | Accept and Reject in the table's toolbar, for every selected row at once |
 | **The action** | One `EXECUTE` of the business object's action for all selected keys, then `COMMIT ENTITIES` |
 | **After** | A fresh read; the decided rows are gone from the list |
 
 ## Step 1: Show What Is Waiting
 
-The filter belongs in the `SELECT`. A worklist that reads everything and hides
-the decided rows on the screen grows with every decision ever made:
+Filter in the `SELECT`, not on the screen, or the app reads every travel ever
+decided:
 
 ```abap
 TYPES ty_r_status TYPE RANGE OF z2ui5_t_smps_trv-overall_status.
@@ -44,13 +44,12 @@ SELECT FROM z2ui5_r_smps_trv
   INTO TABLE @DATA(t_result) UP TO 100 ROWS.
 ```
 
-Sort by what makes an item urgent - here the begin date of the trip, oldest
-first.
+Sort by what makes an item urgent - here the begin date of the trip.
 
 ## Step 2: Offer the Decision Where It Applies
 
-The table runs in `MultiSelect` mode only on the worklist, and the buttons are
-visible only there. On the list of decided travels there is nothing to decide:
+The table is in `MultiSelect` mode, and the two buttons are visible, only while
+the list shows open travels:
 
 ```abap
 DATA(table) = page->ele( `Table`
@@ -60,8 +59,8 @@ DATA(table) = page->ele( `Table`
 
 `COND` runs when the view is built, so call `view_display( )` again after
 the user switched the filter; the changed data alone does not change the
-mode. The button types `Accept` and `Reject` give the two buttons their green
-and red.
+mode. The button types `Accept` and `Reject` color the two buttons green and
+red.
 
 Each row has a flag, bound with `` )->a( n = `selected` v = `{SELKZ}` `` on the
 `ColumnListItem`. After the roundtrip it says which rows the user selected:
@@ -70,12 +69,12 @@ Each row has a flag, bound with `` )->a( n = `selected` v = `{SELKZ}` `` on the
 DATA(t_keys) = VALUE string_table( FOR t IN t_travels WHERE ( selkz = abap_true ) ( t-travel_id ) ).
 ```
 
+When `t_keys` is empty, tell the user to select a row, and stop.
+
 ## Step 3: Call the Action
 
-The action is called like any other operation of the business object: by
-key, for many instances at once. The app never writes `OverallStatus`; the
-behavior definition declares it `readonly`, and the action is the only way to
-change it:
+Call the action by key, for all selected instances at once. The app cannot
+write `OverallStatus` itself: the behavior definition declares it `readonly`.
 
 ```abap
 MODIFY ENTITIES OF z2ui5_r_smps_trv
@@ -86,59 +85,52 @@ MODIFY ENTITIES OF z2ui5_r_smps_trv
   REPORTED DATA(s_reported).
 ```
 
-Write two statements, one per action, rather than a dynamic action name. The
-action is part of the statement, so the compiler checks that it exists and
-that its parameter fits.
+- **One statement per action.** With the action name in the statement, the
+  compiler checks that the action exists and that its parameter fits.
+- **The result.** The action is declared with `result [1] $self`, so `RESULT`
+  hands back the changed instances. Take the new status for the confirmation
+  from `%param`.
+- **The save.** `COMMIT ENTITIES RESPONSE OF` follows. When either statement
+  fills `FAILED`, call `ROLLBACK ENTITIES` and show the messages of `REPORTED`
+  in a message box.
+- **All or nothing.** One decision for twenty travels is one transaction: if
+  the business object refuses one of them, none is decided.
 
-The action is declared with `result [1] $self`, so `RESULT` hands back the
-changed instances. The confirmation can then say what the business object
-did - the new status comes from `%param` - instead of what the app expected
-it to do.
-
-Then `COMMIT ENTITIES RESPONSE OF`, and on any `FAILED` a
-`ROLLBACK ENTITIES` with the messages of `REPORTED` in a message box. One
-decision for twenty travels is one transaction: if the business object
-refuses one of them, none of them is decided, and the user sees why.
-
-The actions of the sample do not look at the current status: accepting a
-travel that someone else rejected a minute ago overwrites that decision. In a
-business object of your own, let the action refuse an instance that is no
-longer open.
+The actions of the sample do not check the current status: accepting a travel
+that someone else rejected a minute ago overwrites that decision. In your own
+business object, let the action refuse an instance that is no longer open.
 
 ## Step 4: Read Again
 
-After the save, read the list again. The decided travels leave it because
-the `SELECT` no longer finds them, not because the app removed rows from its
-table. The list then shows what the database says, including decisions
-someone else made in the meantime.
+After the save, run the `SELECT` again instead of removing rows from the
+table. The list then also reflects decisions someone else made in the
+meantime.
 
 ## Variants
 
-- **A reason for a rejection.** An action can take a parameter. The business
-  object declares it with an abstract entity, the app asks for it in a popup
-  and passes it as `%param`. `Z2UI5_CL_SMPS_APP_018` in package `12` of
-  samples-stack does that for a reject.
+- **A reason for a rejection.** The business object declares the action's
+  parameter with an abstract entity; the app asks for it in a popup and passes
+  it as `%param`. Sample: `Z2UI5_CL_SMPS_APP_018` in package `12`.
 - **Only what the user may decide.** With instance feature control, the
-  business object says per item whether the action is enabled.
-  `GET PERMISSIONS` asks it before the buttons are offered;
-  `Z2UI5_CL_SMPS_APP_017` in package `12` shows it.
-- **One item at a time.** For decisions that need a closer look, put the
-  buttons on a detail page instead, and navigate back to the shortened list
-  after each decision - see
+  business object says per item whether the action is enabled. Ask it with
+  `GET PERMISSIONS` before you offer the buttons. Sample:
+  `Z2UI5_CL_SMPS_APP_017` in package `12`.
+- **One item at a time.** Put the buttons on a detail page and navigate back to
+  the list after each decision - see
   [Navigating Between Apps](/cookbook/event_navigation/navigation/inner_app).
-- **Workflow items instead of actions.** When the approvals are work items of
-  SAP Business Workflow and not actions of a business object, the list is the
-  user's workflow inbox (SBWP in SAP GUI). The
+- **Workflow items instead of actions.** For work items of SAP Business
+  Workflow (`SBWP` in SAP GUI), the
   [basis tools add-on](https://github.com/abap2UI5-addons/app-basis-tools)
-  has it as an app, the Approval Inbox
-  (`?app_start=z2ui5_cl_asc_app_inbox`): your own work items with
-  description, container and attached objects, to decide, complete, reserve,
-  put back and forward. Its README states it for Standard ABAP only. For a
-  worklist of your own on such items, the utility class of
+  has the Approval Inbox (`?app_start=z2ui5_cl_asc_app_inbox`), for Standard
+  ABAP only. It shows your own work items with description, container and
+  attached objects, to decide, complete, reserve, put back and forward. For a
+  worklist of your own, the utility class of
   [technical-api](https://github.com/abap-util/technical-api) reads and
-  decides them (`wf_get_worklist`, `wf_get_detail`, `wf_decide`).
+  decides work items (`wf_get_worklist`, `wf_get_detail`, `wf_decide`).
 - **In the launchpad.** The number of open items can be the KPI of the
   worklist's tile - see [Launchpad](/configuration/launchpad).
+
+Package `12` of samples-stack needs ABAP Platform 2025 or ABAP Cloud.
 
 ## Related
 

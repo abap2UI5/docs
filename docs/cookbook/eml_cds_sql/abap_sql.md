@@ -91,7 +91,7 @@ Bind the search term with `_bind( )` and re-run the `SELECT` on every `SEARCH` e
     )->a( n = `search` v = client->_event( `SEARCH` )
 ```
 
-`mv_search` and `mt_carriers` are attributes in the `PUBLIC SECTION`; `render( )` sends the view once, and the new rows follow on their own:
+`mv_search` and `mt_carriers` are attributes in the `PUBLIC SECTION`. `render( )` calls `view_display( )`; the search handler does not need it, because changed bound data is sent on its own:
 ```abap
 IF client->check_on_navigated( ).
 
@@ -120,7 +120,7 @@ An empty search term becomes `%%` and finds every row. For a search that forgive
 
 ## Aggregations and Joins
 
-Aggregations and joins work as in any ABAP report. To bind the result, read it into a table in the `PUBLIC SECTION` with the components `carrid`, `carrname` and `total_seats`; a local `@DATA(…)` table cannot be bound:
+To bind the result, read it into a table in the `PUBLIC SECTION` with the components `carrid`, `carrname` and `total_seats`. A local `@DATA(…)` table cannot be bound:
 ```abap
 SELECT FROM sflight AS f
   INNER JOIN scarr AS c ON c~carrid = f~carrid
@@ -133,7 +133,7 @@ SELECT FROM sflight AS f
 
 ## Change Data
 
-Issue `INSERT`, `UPDATE`, `DELETE`, and `MODIFY` from event handlers and end the transaction explicitly, with `COMMIT WORK` or `ROLLBACK WORK`. Do not leave it open: abap2UI5 runs a `ROLLBACK WORK` after `main( )`, except in a [stateful](/cookbook/expert_more/statefulness) app, so a change without a commit is lost.
+Change data in an event handler and end the transaction there, with `COMMIT WORK` or `ROLLBACK WORK`. A change without a commit is lost: abap2UI5 runs a `ROLLBACK WORK` after `main( )`, except in a [stateful](/cookbook/expert_more/statefulness) app.
 ```abap
 ELSEIF client->check_on_event( `SAVE` ).
 

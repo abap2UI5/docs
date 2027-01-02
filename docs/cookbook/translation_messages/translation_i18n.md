@@ -6,23 +6,20 @@ description: Translation in abap2UI5 - text elements, message classes and data e
 ---
 # Translation
 
-Standard UI5 apps handle translations with i18n files stored as frontend
-artifacts. abap2UI5 apps live on the ABAP backend and use ABAP's translation
-tools instead: text elements, message classes or data element descriptions.
+Translate an app with the ABAP tools: text elements, message classes or data
+element descriptions. They replace the i18n files of a standard UI5 app.
 
 ## Which Language
 
-Two locales are in play, and they are set in two places.
+Backend and frontend each have a language:
 
-The **backend** runs in the SAP logon language, `sy-langu`. Every text
-element, message class and data element label on this page comes back in it.
-The `sap-language` URL parameter overrides it per start.
-
-The **UI5 frontend** keeps a locale of its own for date and number
-formatting, the calendar and the built-in control texts (*Search*, *Cancel*,
-the month names). It follows `sap-language` when the URL has it. Without that
-parameter, set it with the URL parameter `sap-ui-language` or the bootstrap
-attribute `data-sap-ui-language`; with none of them, the browser decides.
+- The **backend** uses the SAP logon language, `sy-langu`, for every text on
+  this page. The URL parameter `sap-language` overrides it per start.
+- The **UI5 frontend** has a locale for date and number formats, the calendar
+  and the built-in control texts (*Search*, *Cancel*, the month names). It
+  follows `sap-language` when the URL has it. Without that parameter, set it
+  with the URL parameter `sap-ui-language` or the bootstrap attribute
+  `data-sap-ui-language`; with none of them, the browser decides.
 
 [Logon Language](/configuration/setup/logon_language) shows how to set both.
 
@@ -34,6 +31,11 @@ DATA(lv_msg_translated) = 'this is a translatable message in english'(001).
 client->message_box_display( lv_msg_translated ).
 ```
 
+Create the symbol in the text elements of the class, in SE24 or ADT, and
+translate it with transaction SE63. If the class has no texts in the logon
+language, the literal from the source is shown. To check a language, start the
+app with `sap-language=DE`.
+
 ## Messages
 Message classes translate messages and keep the translations in one place:
 ```abap
@@ -43,10 +45,9 @@ client->message_box_display( lv_msg_translated ).
 
 ## View Literals
 
-A title, a label or a button text is a literal in the view, and the same sources
-translate it. Read a text element or a message in ABAP and write it into the
-view with `t`. This parameter escapes the value, so a translation that happens
-to contain a brace is shown as text and not read as a binding:
+Write translated titles, labels and button texts into the view with `t`. This
+parameter escapes the value, so a brace in a translation is not read as a
+binding:
 
 ```abap
 )->ele( `Page`
@@ -59,33 +60,28 @@ to contain a brace is shown as text and not read as a binding:
         )->a( n = `press` v = client->_event( `READ` ) ).
 ```
 
-A text element is a character literal and `t` is a `string`. Handed over as it
-is, the class does not compile on a system (*not type-compatible with formal
-parameter*), although the checks without a system pass. Inside a string
-template, or assigned to a `string` variable first, it converts.
+A text element is a character literal and `t` is a `string`. Passed directly,
+the class does not compile on a system (*not type-compatible with formal
+parameter*), although the checks without a system pass. Put it in a string
+template, or assign it to a `string` variable first.
 
 The texts are read when the view is built, so each user gets the view in their
 logon language. `Z2UI5_CL_SMP_APP_519` is a whole page written this way.
 
 ## Numbers and Dates
 
-What a formatted amount or date *looks like* is decided by the frontend
-locale, not by the backend. A `sap.ui.model.type.Currency` or `Date` binding
-renders `1.234,56` or `1,234.56` and `15.01.2024` or `1/15/2024` according to
-`sap-ui-language`, from the same value. So bind the raw ABAP value and let the
-type format it; [Formatter](/cookbook/model/formatter) has the pattern per
-ABAP type. Do not format in ABAP with `sy-langu`: that would fix the notation
-to the backend's language, and an editable field could no longer be read
-back.
+Bind the raw ABAP value and let a UI5 type such as `sap.ui.model.type.Currency`
+or `Date` format it. The frontend locale then decides between `1.234,56` and
+`1,234.56`, or `15.01.2024` and `1/15/2024`. A value formatted in ABAP keeps the
+notation of the backend, and an editable field cannot be read back.
+[Formatter](/cookbook/model/formatter) has the pattern per ABAP type.
 
 ## Data Element
-The short, medium or long descriptions of data elements (DD04T) can be read
-and shown as well. The helper class below tries two approaches: first classic
-DDIC introspection via `cl_abap_elemdescr` and `GET_DDIC_FIELD` (available on
-all ABAP releases); if that fails (e.g., in ABAP Cloud, which restricts
-classic DDIC APIs), the XCO library (`XCO_CP_ABAP_DICTIONARY`). Dynamic method
-calls (`CALL METHOD ... =>( )`) keep the code compiling on systems without
-XCO:
+The helper class below reads the short, medium and long descriptions of a data
+element (DD04T). It tries `cl_abap_elemdescr` and `GET_DDIC_FIELD` first. If
+that fails, for example in ABAP Cloud, it uses the XCO library
+(`XCO_CP_ABAP_DICTIONARY`). The method calls are dynamic, so the code also
+compiles on systems without XCO:
 
 ::: code-group
 

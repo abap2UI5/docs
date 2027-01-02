@@ -4,18 +4,14 @@ description: The go-live checklist of an abap2UI5 installation - the six things 
 ---
 # Go-Live Checklist
 
-abap2UI5 is an HTTP handler: a package of ABAP classes and interfaces and one
-table, behind an ICF node. Run it like any other HTTP service of the system.
-
-A fresh installation starts without configuration; some defaults suit the first
-start, not production. Work through the list below once per system.
-[Operating It](#operating-it) names the page for each later task.
+A fresh installation starts without configuration, and some defaults do not suit
+production. Work through this list once per system before business users reach
+an app. [Operating It](#operating-it) names the page for each later task.
 
 ## Before Go-Live {#four-defaults-to-change-before-go-live}
 
-Rows 2 to 5 are fields of the
-[user exit](/advanced/extensibility/user_exits), a class of your own; the
-complete class is [below](#a-production-user-exit).
+Rows 2 to 5 are fields of the [user exit](/advanced/extensibility/user_exits), a
+class of your own - [copy it below](#a-production-user-exit).
 
 | # | What | Where | How to verify |
 |---|---|---|---|
@@ -33,23 +29,30 @@ Why each row matters:
   On ABAP Cloud there is no `SICF`: the
   [IAM app and the business role](/configuration/s4_public_cloud#_5-give-business-users-access-optional)
   take its place.
-- **Row 2.** The default is the public CDN with the newest UI5. A CDN serves
-  the whole JavaScript runtime into a logged-on session, and the newest
-  version can change without notice.
+- **Row 2.** The default is the public CDN with the newest UI5. Whoever serves
+  UI5 runs JavaScript in a logged-on session, and the newest version can change
+  without notice.
 - **Row 3.** By default the error response shows the full exception chain,
-  including the public attributes of the exception classes.
+  including the public attributes of the exception classes. Once it is hidden,
+  only the [monitor](/configuration/monitoring#switch-it-on) still gets the
+  chain: switch it on first.
 - **Row 4.** By default the policy is a `<meta>` tag. The browser enforces a
   header earlier, before it reads the page.
 - **Row 5.** The setting is on by default so that a proxy works at once. Any
-  client can send that header, so an installation without a proxy switches
-  the setting off.
+  client can send that header, so switch it off without a proxy.
 - **Row 6.** The security policy supports the latest release only.
 
-With the [Admin Cockpit](/configuration/monitoring#admin-cockpit) installed, its
-security traffic light shows rows 2, 3 and 5. Row 3 has to be green. Row 2 shows
-as "information" for any CDN, and so does row 5 for a trusted
-`X-Forwarded-Host`, which is right behind a proxy. Row 4 it does not check: the
-policy entries are green with the `<meta>` tag alone.
+The security traffic light of the
+[Admin Cockpit](/configuration/monitoring#admin-cockpit) checks three of the
+rows:
+
+- Row 3 has to be green.
+- Row 2 shows as "information" for any CDN.
+- Row 5 shows as "information" for a trusted `X-Forwarded-Host`, which is right
+  behind a proxy.
+
+Row 4 it does not check: the policy entries are green with the `<meta>` tag
+alone.
 
 ### A Production User Exit
 
@@ -113,31 +116,33 @@ blocked script names the directive of the policy that refused it.
 | Object | What it is | Where it comes from |
 |---|---|---|
 | The framework package and its sub-packages | `src/00` external libraries, `src/01` the engine and the embedded frontend, `src/02` the released API, `src/03` the ICF node, its handler and the BSP | an abapGit pull of a [release tag](https://github.com/abap2UI5/abap2UI5/releases/), on ABAP Cloud the tag `X.Y.Z-cloud` |
-| Table `Z2UI5_T_01` | the table of the app drafts: the saved app instance between two roundtrips, client-dependent. Each roundtrip writes one row; by default the newest two of an app's chain of roundtrips are kept, and a row expires after 4 hours - [Sizing](/configuration/sizing) | part of the package (`src/01/01`) |
+| Table `Z2UI5_T_01` | the app drafts: the saved app instance between two roundtrips, client-dependent - [Sizing](/configuration/sizing) | part of the package (`src/01/01`) |
 | An HTTP handler class and an ICF node | the node `/sap/bc/z2ui5` with its handler `z2ui5_cl_ui5_icf_handler`, or a class of yours calling `z2ui5_cl_ui5_http_handler=>run( )`, entered in the handler list of a node in `SICF` | part of the package (`src/03`, from 1.151.0 on), or created on each system - see the [Quickstart](/get_started/quickstart#a-node-of-your-own) |
 | A user exit class | a class of yours implementing `z2ui5_if_ui5_exit`, in a package of your own; it carries the production settings above | your package - see [User Exits](/advanced/extensibility/user_exits) |
 | BSP `Z2UI5` | the launchpad app in the UI5 ABAP repository - one view that loads the frontend from the node | part of the package (`src/03`); used only when apps run as [launchpad](/configuration/launchpad) tiles or in a [Fiori elements host](/advanced/fiori) |
 | The monitor tables `Z2UI5_T_20` to `Z2UI5_T_28`, `Z2UI5_T_34` to `Z2UI5_T_38` | the Admin Cockpit's own tables | only when the [cockpit](/configuration/monitoring#admin-cockpit) is installed |
 
-The ICF node serves the frontend itself, so an installation without a launchpad
-has no frontend deployment of its own. Only UI5 comes from the bootstrap source
-the exit names. A system whose code still uses the predecessor view builder, the
-built-in popups or the utility classes installs
+The ICF node serves the frontend itself; only UI5 comes from the bootstrap
+source the exit names. A system whose code still uses the predecessor view
+builder, the built-in popups or the utility classes installs
 [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) next to the framework.
 *Roundtrip* and *app draft* are explained in the
 [Glossary](/get_started/glossary).
 
 ## How a Release Is Tested
 
-Every release is checked on NetWeaver 7.02, on Standard ABAP and on ABAP
-Cloud, and in the browser on UI5 1.71 and on the current UI5 release. These
-checks run without an SAP system. What they cannot prove is your system: that
-a transport activates on your kernel, that your ICF node is configured, that
-a browser behind your proxy loads the page. Reports from real systems are
-collected on the framework's
+Every release is checked on NetWeaver 7.02, on Standard ABAP and on ABAP Cloud,
+and in the browser on UI5 1.71 and on the current UI5 release. These checks run
+without an SAP system, so test on your own system that:
+
+- the transport activates on your kernel
+- your ICF node is configured
+- a browser behind your proxy loads the page
+
+Reports from real systems are on the framework's
 [Verified on](https://github.com/abap2UI5/abap2UI5/blob/main/docs/verified-on.md)
-page. There is no fixed release cadence; the
-[changelog](/resources/changelog) shows when each release shipped.
+page. There is no fixed release cadence; the [changelog](/resources/changelog)
+shows when each release shipped.
 
 ## Operating It
 
@@ -157,6 +162,6 @@ page. There is no fixed release cadence; the
 
 ## Transport
 
-abap2UI5 ships as ABAP objects and travels through your existing transport
+abap2UI5 consists of ABAP objects and travels through your existing transport
 process. Order of the transports and the landscape:
 [Transport, Landscape](/configuration/transport).

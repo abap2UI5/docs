@@ -7,13 +7,12 @@ samples:
 ---
 # Step 10: App Structure
 
-Everything so far lived in one `main` method, and by now that method does five
-different jobs. Real apps — the framework's own, and the sample catalogs' —
-separate the phases into methods. This step rearranges the code that way and
-assembles every part of the tutorial — Step 8's selection screen above Step
-9's table — into the complete app.
+This step puts Step 8's selection form above Step 9's table and moves each job
+of `main` into a method of its own. Inside the methods you find the code of
+those two steps, apart from the title and the back button of the `Page`.
 
-Three calls are new:
+`client` becomes an attribute, so that the methods can use it. Three calls are
+new:
 
 | New call | What it does |
 | --- | --- |
@@ -21,8 +20,8 @@ Three calls are new:
 | `_event_nav_app_leave( )` | the press handler of a back button: it leaves this app |
 | `check_app_prev_stack( )` | true when another app called this one, so there is somewhere to go back to |
 
-The attribute spelling `b =` next to `n =` is new as well: it passes an ABAP
-boolean where `v =` passes a string.
+`b =` next to `n =` is new as well: it passes an ABAP boolean where `v =`
+passes a string.
 
 ## What It Does
 
@@ -285,52 +284,41 @@ into the row. There is no back button: no other app called this one.
 
 ## The Structure
 
-- **`main` is a pure dispatcher.** It keeps `client` in a protected attribute,
-  so the handler methods can use it without passing it around. Protected and
-  not public, because nothing binds it. Then it routes each roundtrip to the
-  method for its phase; the `CASE` in `on_event` decides which event.
-  Both dispatch shapes are fine, and
-  [App Structure](/cookbook/event_navigation/life_cycle) compares them: dispatch
-  by event name in the `IF` chain for a small app, this second level once there
-  are handler methods.
-- **State stays public, everything else protected.** Public attributes are the
-  browser-visible model — bound data and nothing more. The `client` reference
+- **`main` only dispatches.** It stores `client` and calls the method for the
+  phase; the `CASE` in `on_event` picks the event. A small app can keep
+  dispatching by event name in the `IF` chain, as in the steps before: see
+  [App Structure](/cookbook/event_navigation/life_cycle).
+- **Bound data is public, everything else protected**: the `client` reference
   and the methods are implementation.
 - **One method per screen, one per data operation.** `view_display` and
-  `popup_edit_display` build; `data_read` and `data_update` touch the database.
-  When an app grows, it grows along these methods. The two data methods are
-  the only places a `SELECT` or an `UPDATE` ever appears.
-- **A back button, when there is somewhere to go.** `navButtonPress` and
-  `showNavButton` give the page the standard back navigation, shown only when
-  this app was called from another one — see
+  `popup_edit_display` build; `data_read` and `data_update` are the only places
+  for a `SELECT` or an `UPDATE`.
+- **A back button, when there is somewhere to go.** It appears only when another
+  app called this one: see
   [Navigation](/cookbook/event_navigation/navigation/inner_app).
 
 ## What to Take Away
 
-- One controller class, one `main` method, all state in public attributes — that
-  is the whole app
-- The view is rebuilt only when the structure changes. Reading data, saving, and
-  opening or closing a popup do not need a fresh `view_display( )`
+- The app is one class: `main` dispatches, public attributes hold the bound data
+- Call `view_display( )` again only when the structure of the view changes.
+  Reading data, saving, and opening or closing a popup do not need it
 - Database access is plain ABAP in two methods, `data_read` and `data_update`
 
 ## Where to Go From Here
 
-The app is built — the walkthrough's last two steps take it out of the
-playground:
+The app is built. The last two steps take it out of the playground:
 
 - **[Step 11: From Playground to Production](/tutorials/step-11)** —
-  real data, the transport order, authorization, and the URL users start from,
-- **[Step 12: Unit Tests](/tutorials/step-12)** — the structure of
-  this step makes that possible: the data methods are testable without any
-  UI.
+  real data, the transport order, authorization, and the URL users start from
+- **[Step 12: Unit Tests](/tutorials/step-12)** — test the data methods without
+  any UI
 
-And for everything beyond the walkthrough:
+Beyond the tutorial:
 
-- the [Cookbook](/cookbook/) — every topic of this walkthrough as a
-  reference chapter, from [value helps](/cookbook/expert_more/value_help) to
-  [navigation between apps](/cookbook/event_navigation/navigation/inner_app),
+- the [Cookbook](/cookbook/) — every topic as a reference chapter, and more,
+  such as [value helps](/cookbook/expert_more/value_help)
 - the [sample catalog](https://abap2ui5.github.io/samples-site/) — complete,
-  tested apps for nearly every pattern, each one class like here.
+  tested apps, each one class like here
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

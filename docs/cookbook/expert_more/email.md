@@ -4,11 +4,11 @@ description: Send a mail from an abap2UI5 event handler with the classic BCS API
 ---
 # E-Mail
 
-abap2UI5 has no e-mail control — sending mail is plain ABAP via the Business Communication Services (BCS). An event handler takes the form fields and calls the BCS API.
+Send a mail from an event handler with the Business Communication Services (BCS); abap2UI5 has no API of its own for that. To open a prepared mail in the mail program of the user instead, use the frontend action [`urlhelper`](/cookbook/browser_interaction/url_handling#mail-sms-and-phone-links) with `TRIGGER_EMAIL`.
 
 ## Plain Text Mail
 
-The classic BCS API is `cl_bcs` for the send request, `cl_document_bcs` for the document and `cl_cam_address_bcs` for the addresses. The three classes are not released for ABAP Cloud, see [Compatibility](#compatibility).
+Use `cl_bcs` for the send request, `cl_document_bcs` for the document and `cl_cam_address_bcs` for the addresses. The three classes are not released for ABAP Cloud, see [Compatibility](#compatibility).
 
 <!-- playground: no Run button — cl_bcs is an on-premise class the browser runtime does not implement -->
 ```abap
@@ -80,7 +80,7 @@ CLASS zcl_sample_email IMPLEMENTATION.
 ENDCLASS.
 ```
 
-`send( )` hands the request to SAPconnect; the `COMMIT WORK` queues it, so a handler without it sends nothing and reports no error. `message_box_display( )` takes the exception object and shows its text.
+The `COMMIT WORK` queues the request in SAPconnect: a handler without it sends nothing and reports no error. `message_box_display( )` takes the exception object and shows its text.
 
 ## Attachment
 
@@ -99,10 +99,10 @@ lo_document->add_attachment(
 `i_attachment_type` is the three-letter document class of the SAP office functions — `PDF`, `XLS`, `BIN` — not the MIME type of the data URL.
 
 ::: tip
-SAPconnect (`SCOT`) must be configured for the mail to leave the system. `SOST` lists the send requests: a mail that waits there was queued but not sent, a mail that is missing was never committed.
+SAPconnect (`SCOT`) must be configured for the mail to leave the system. `SOST` lists the send requests: a mail that waits there is queued but not sent, a missing one was never committed.
 :::
 
 ## Compatibility
 
-- `cl_web_http_utility` does not exist on every release — older systems have `cl_http_utility=>if_http_utility~decode_x_base64( )` instead.
-- In ABAP Cloud (BTP ABAP Environment, S/4 Public Cloud) the released mail API is `cl_bcs_mail_message`; the handler keeps its structure, only the API class changes.
+- On older releases without `cl_web_http_utility`, use `cl_http_utility=>if_http_utility~decode_x_base64( )`.
+- In ABAP Cloud (BTP ABAP Environment, S/4 Public Cloud) the released mail API is `cl_bcs_mail_message`, see [Send by Mail](/tutorials/everyday/send_by_mail). The handler keeps its structure, only the API class changes.

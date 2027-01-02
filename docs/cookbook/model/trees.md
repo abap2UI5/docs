@@ -9,12 +9,12 @@ description: Trees in abap2UI5 - a nested internal table bound to sap.m.Tree, th
 ---
 # Trees
 
-Hierarchical data is bound as nested ABAP structures: each level holds a table
-of child nodes, which UI5 traverses to build the expandable tree control.
+A tree shows a nested internal table: each row holds a table of its child rows.
+Use `sap.m.Tree` for a list of nodes and `sap.ui.table.TreeTable` for nodes with
+several columns.
 
 ## Tree
-Define a type hierarchy where each node contains a child table of the next
-level:
+Define one row type per level, each with a table of the next level:
 ```abap
 CLASS zcl_sample_tree DEFINITION PUBLIC.
 
@@ -97,28 +97,21 @@ CLASS zcl_sample_tree IMPLEMENTATION.
 ENDCLASS.
 ```
 
-UI5 follows the name of the child table field (`nodes` above) to locate the
-sub-items at each level. The name must match across all levels but is free to
-choose.
-
-A `sap.m.Tree` shows at most 100 rows, the rows of opened nodes included. For
-a larger tree raise the limit of the view, see
-[More than 100 Rows](/cookbook/model/size_limit).
-
-The example binds `IS_SELECTED` to the item's `selected` property and puts
-the tree in `MultiSelect` mode, so the user's selection is synced back to
-ABAP. In the default mode `None` an item cannot be selected and `selected` is
-ignored.
+- **Child table:** its name (`nodes` above) is free to choose, but must be the
+  same on all levels.
+- **Selection:** in the mode `MultiSelect`, the user's selection is written into
+  `is_selected` through the `selected` property. In the default mode `None` an
+  item cannot be selected and `selected` is ignored.
+- **Size:** a `sap.m.Tree` shows at most 100 rows, the rows of opened nodes
+  included. For a larger tree raise the limit of the view, see
+  [More than 100 Rows](/cookbook/model/size_limit).
 
 ## The Expand State Across Roundtrips
 
-Changed data leaves the opened nodes open: an event handler that only changes
-the bound table needs nothing from this section. A `view_display( )` builds a
-new tree, which starts collapsed. The invisible companion control
-`z2ui5:Tree` keeps the state over such a rebuild: it saves it before every
-roundtrip and restores it after the render. Give the tree an `id`, declare
-the `z2ui5.cc` namespace on the view and put the companion next to the tree
-with `tree_id`:
+An event handler that only changes the bound table leaves the opened nodes
+open. A `view_display( )` builds a new tree, which starts collapsed. To keep the
+opened nodes, give the tree an `id` and put the invisible control `z2ui5:Tree`
+next to it, with that id as `tree_id`:
 
 ```abap
 )->a( n = `xmlns:z2ui5` v = `z2ui5.cc`
@@ -135,16 +128,17 @@ with `tree_id`:
     )->a( n = `tree_id` v = `tree1` )
 ```
 
-Without a `tree_id` the companion keeps nothing. A tree in the main view and
-one in a popup keep independent states, also under the same id.
+A tree in the main view and one in a popup keep independent states, also under
+the same id.
 
-Both ways remember an open node by its **position** in the nested table. When
-you insert or delete a row above it, another node is open afterwards.
+With or without `z2ui5:Tree`, an open node is remembered by its **position** in
+the nested table. When you insert or delete a row above it, another node is open
+afterwards.
 
 ## Reacting to Expand and Collapse
 
-`toggleOpenState` fires when the user opens or closes a node. Send the path
-of the node and whether it is expanded now:
+`toggleOpenState` fires when the user opens or closes a node. Send the path of
+the node and its new state:
 
 ```abap
 )->ele( `Tree`
@@ -155,14 +149,14 @@ of the node and whether it is expanded now:
                                                        ( `${$parameters>/expanded}` ) ) )
 ```
 
-The path names the node in the ABAP hierarchy: `/PRODH_NODES/1/NODES/0` is
-`prodh_nodes[ 2 ]-nodes[ 1 ]`, because the numbers in the path start at 0.
-The event also has an `itemIndex`, but that one counts the *visible* rows and
-shifts with every node that is open above it.
+The numbers in the path start at 0: `/PRODH_NODES/1/NODES/0` is
+`prodh_nodes[ 2 ]-nodes[ 1 ]`. Do not use the event parameter `itemIndex` to
+find the node: it counts the *visible* rows and shifts with every node that is
+open above it.
 
 ### Loading a Level on Demand
 
-A tree over a large hierarchy need not carry every level from the start:
+For a large hierarchy, read each level when the user opens it:
 
 1. Send the first level, with **one placeholder row** in the `nodes` table of
    every node that may have children. A node whose `nodes` table is empty
@@ -173,15 +167,14 @@ A tree over a large hierarchy need not carry every level from the start:
    the node stays open.
 
 [`Z2UI5_CL_SMPC_APP_496`](https://github.com/abap2UI5/samples-controls/blob/main/src/01/01/z2ui5_cl_smpc_app_496.clas.abap)
-is the complete app, including how the path is split into row numbers.
+is the complete app. It also splits the path into row numbers.
 
 ## `TreeTable`
 
-For fixed columns over a hierarchy — subtotals, a bill of material — the
-grid table `sap.ui.table.TreeTable` binds the same nested table through its
-`rows` aggregation. It needs to be told which component holds the children,
-and how many levels start open. Declare `xmlns:table` = `sap.ui.table` on the
-view:
+`sap.ui.table.TreeTable` shows a hierarchy with columns, such as subtotals or a
+bill of material. Bind the nested table to `rows`. `arrayNames` names the
+component with the children, `numberOfExpandedLevels` says how many levels start
+open. Declare `xmlns:table` = `sap.ui.table` on the view:
 
 ```abap
 )->ele( n = `TreeTable` ns = `table`
@@ -190,18 +183,18 @@ view:
                         |parameters: \{ arrayNames: ['NODES'], numberOfExpandedLevels: 1 \} \}|
 ```
 
-To expand or collapse from the backend, call the methods `expandToLevel` and
-`collapseAll` of the control by its id. Both exist on `sap.m.Tree` as well:
+To expand or collapse from ABAP, call `expandToLevel` or `collapseAll` on the
+control by its id. Both exist on `sap.m.Tree` as well:
 
 ```abap
 client->follow_up_action( val   = client->cs_event-control_by_id
                           t_arg = VALUE #( ( `tree` ) ( `expandToLevel` ) ( `3` ) ) ).
 ```
 
-`Z2UI5_CL_SMP_APP_545` in the samples repository is the worked example, with a
-sum per node computed in ABAP.
-[Building a View](/cookbook/view/definition#choosing-a-control) says when to
-prefer which of the two trees.
+[`Z2UI5_CL_SMP_APP_545`](https://github.com/abap2UI5/samples/blob/main/src/z2ui5_cl_smp_app_545.clas.abap)
+is a complete app with a sum per node, computed in ABAP. To choose between the
+two trees, see
+[Building a View](/cookbook/view/definition#choosing-a-control).
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

@@ -4,7 +4,7 @@ description: The user exit z2ui5_if_ui5_exit that shapes the start page abap2UI5
 ---
 # Setup
 
-abap2UI5 generates the `index.html` of a UI5 application — UI5 bootstrap, theme, UI5 version — on every page load. To change what ends up in it, implement the `z2ui5_if_ui5_exit` interface in an ABAP class of your own. Activate it and reload the page, there is nothing to register:
+abap2UI5 generates the start page (`index.html`) on every page load. To change its UI5 version, theme, CSS or bootstrap attributes, implement the interface `z2ui5_if_ui5_exit` in an ABAP class of your own. Activate the class and reload the page; there is nothing to register:
 
 ```abap
 CLASS zcl_a2ui5_user_exit DEFINITION PUBLIC.
@@ -32,7 +32,7 @@ ENDCLASS.
 - Implement `set_config_http_post` too, even empty. What it configures is on [User Exits](/advanced/extensibility/user_exits).
 - Keep it to one exit class per system: of several, only the first by name runs.
 
-These settings shape the page the HTTP endpoint generates. In the launchpad, in the BSP `Z2UI5` and on a page that embeds abap2UI5, UI5, its theme and the CSS come from that page, and the fields below have no effect.
+The fields below affect only the page the HTTP endpoint generates. In the launchpad, in the BSP `Z2UI5` and on a page that embeds abap2UI5 they have no effect: the host page brings UI5, theme and CSS.
 
 ## What You Can Configure
 
@@ -46,9 +46,9 @@ These settings shape the page the HTTP endpoint generates. In the launchpad, in 
 
 Security-relevant headers and the Content Security Policy meta tag are configured separately — see [Security](/configuration/security).
 
-The tab title is **not** on this list. The generated page always carries `<title>abap2UI5</title>`; the running app sets the title the user sees with the `set_title` frontend event — see [Title](/cookbook/browser_interaction/title).
+The tab title is **not** on this list: the running app sets it with the `set_title` frontend event — see [Title](/cookbook/browser_interaction/title).
 
 ## See Also
 
 - Official SAP documentation on [UI5 bootstrapping](https://ui5.sap.com/#/topic/a04b0d10fb494d1cb722b9e341b584ba) and [configuration options](https://ui5.sap.com/#/topic/91f2d03b6f4d1014b6dd926db0e91070).
-- The [User Exit](/advanced/extensibility/user_exits) page documents both methods and every field of `z2ui5_if_ui5_exit`.
+- [User Exits](/advanced/extensibility/user_exits): both methods and every field of `z2ui5_if_ui5_exit`.

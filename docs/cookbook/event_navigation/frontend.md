@@ -26,8 +26,8 @@ browser runs it:
 | in a view attribute, e.g. as the value of `press` | when the user clicks | none: `main` is not called |
 | as a statement in `main` | after the response of this roundtrip has arrived | the one that is already running |
 
-Compare this with `client->_event( )`, which always sends the click to the
-backend and runs `main`: see [Handling Events in ABAP](/cookbook/event_navigation/backend).
+`client->_event( )`, in contrast, sends the click to the backend and runs
+`main`: see [Handling Events in ABAP](/cookbook/event_navigation/backend).
 
 ![Three timelines: _event( ) sends the click to main( ) and gets a response; follow_up_action( ) in a view attribute runs in the browser only, with no roundtrip; follow_up_action( ) as a statement in main( ) runs in the browser after the response](/cookbook/event_navigation/frontend-action.svg)
 
@@ -36,8 +36,7 @@ backend and runs `main`: see [Handling Events in ABAP](/cookbook/event_navigatio
 The call is the same in both positions: same `val`, same `t_arg`, same `view`.
 
 **In a view attribute**, the result of the call is the value of the
-attribute. The action is attached to the control, and the browser runs it
-when the user clicks. The backend is not called:
+attribute, and the browser runs the action when the user clicks:
 
 ```abap
 )->tag( `Button`
@@ -45,11 +44,10 @@ when the user clicks. The backend is not called:
     )->a( n = `press` v = client->follow_up_action( client->cs_event-popup_close ) )
 ```
 
-(An action that takes no arguments needs no `t_arg`, and `val` can be passed
-without its name, as here.)
+An action without arguments needs no `t_arg`, and `val` no name.
 
-**As a statement** in `main`, the same call is scheduled. The browser runs
-the action once the response arrives, so *after* your backend work is done.
+**As a statement** in `main`, the browser runs the action once the response
+arrives, so *after* your backend work is done:
 
 ```abap
 IF client->check_on_event( `SAVE` ).
@@ -64,15 +62,13 @@ ENDIF.
 Every action in the list below works in both positions, with five
 exceptions: `hash_routing`, `hash_set`, `hash_replace`, `hash_attach_changed`
 and `app_state_set_active` are options of the backend's response and work
-only as a statement. Choose the position by *when* the action has to happen,
-not by what it does.
-
+only as a statement.
 
 ## The Frontend Actions {#the-frontend-events}
 
 Every frontend action is a constant of `z2ui5_if_client=>cs_event`. The
 generated [client API reference](/resources/api) lists all of them with their
-arguments, from the interface on `main`. The families:
+arguments. The families:
 
 | Family | Constants |
 | --- | --- |
@@ -84,13 +80,15 @@ arguments, from the interface on `main`. The families:
 | URL | the `hash_*` and `app_state_*` family |
 | other | `start_timer`, `stop_timer`, `keyboard_shortcut`, `store_data`, `play_audio`, `urlhelper`, the smart-control handshakes |
 
-`start_timer` raises a backend event once after a delay (`t_arg` = event
-name, milliseconds). An optional **third** argument `X` keeps the global busy
-indicator off for that tick. It is the `check_no_busy` of `_event( )` for a
-timer: a poll whose backend call takes longer than a second no longer flashes
-the overlay. A **fourth** argument `X` makes the timer repeat until
-`stop_timer` ends it. For a poll, `client->timer_set( )` is simpler: the
-framework keeps that timer running while the app has the screen -
+`start_timer` raises a backend event after a delay. Its `t_arg`:
+
+1. the event name
+2. the delay in milliseconds
+3. optional: `X` keeps the busy indicator down for that tick
+4. optional: `X` repeats the timer until `stop_timer` ends it
+
+For a poll, `client->timer_set( )` is simpler: the framework keeps that timer
+running while the app has the screen - see
 [Timer](/cookbook/browser_interaction/timer).
 
 `set_content_density` sets the size UI5 gives every control of the page:
@@ -147,8 +145,8 @@ ENDMETHOD.
 The URL has to be on the app's own origin; the frontend refuses any other
 with an error message. The same holds for `location_reload`, which navigates
 the current tab to the URL in its one argument. For an external site, use
-`urlhelper` with `REDIRECT`. It takes the target as a JSON argument and
-accepts any `http` or `https` address:
+`urlhelper` with `REDIRECT` and a JSON argument. It accepts any `http` or
+`https` address:
 
 ```abap
 client->follow_up_action(
@@ -159,10 +157,9 @@ client->follow_up_action(
 
 ## Calling control methods on the frontend
 
-The control-call constants — `control_by_id`, `control_global`, `binding_call`
-and `bind_element` — operate on a control, a global object, a binding or a
-whole view slot. Their arguments are **positional**: an empty argument between
-two filled ones keeps its slot as ``` `` ```.
+Four constants call a control, a global object, a binding or a whole view slot.
+Their arguments are **positional**: an empty argument between two filled ones
+keeps its place as ``` `` ```.
 
 | Event            | `t_arg` (positional)                                                                 |
 | ---------------- | ------------------------------------------------------------------------------------ |
@@ -171,12 +168,10 @@ two filled ones keeps its slot as ``` `` ```.
 | `binding_call`   | `id`, `aggregation`, `method`, `params…` — e.g. `filter` (path, operator, value1, value2) or `sort` (path, descending, group) on the aggregation's binding |
 | `bind_element`   | `index`, `_bind( table )` — element-bind a whole view slot to a table row, see below  |
 
-`control_by_id` calls any public control method that is not on the
-framework's **denylist**. The denylist blocks methods that would break
-abap2UI5 itself: destroying views, re-rendering, detaching the framework's
-handlers. Ordinary setters and toggles (`setVisible`, `toggleBy`,
-`enablePostButton`, …) work. A blocked method, an unknown id or a method the
-control does not have is logged in the browser console; the user sees nothing.
+`control_by_id` calls any public control method that is not on the framework's
+**denylist**: destroying views, re-rendering and detaching the framework's
+handlers are blocked. A blocked method, an unknown id or a method the control
+does not have is logged in the browser console; the user sees nothing.
 
 A control inside a bound aggregation has a generated id. Address it by
 position, as `<control id>/<aggregation>/<index>`, 0-based: `carousel/pages/2`
@@ -204,11 +199,10 @@ and does nothing:
                         t_arg = VALUE #( ( `msgPopover` ) ( `toggleBy` ) ( `${$source>/id}` ) ) ) )
 ```
 
-A `t_arg` argument that starts with a brace travels as **real JSON** rather than
-as a string. That is how `MESSAGE_TOAST` and `MESSAGE_BOX` take their UI5
-options — the object is the last argument of the call and is the option object
-of `sap.m.MessageToast.show( )` / `sap.m.MessageBox.<type>( )` 1:1, with the box
-type as the method:
+A `t_arg` argument that starts with a brace travels as **real JSON**. That is
+how `MESSAGE_TOAST` and `MESSAGE_BOX` take their UI5 options: the last argument
+is the option object of `sap.m.MessageToast.show( )` or
+`sap.m.MessageBox.<type>( )`, with the box type as the method:
 
 ```abap
 client->follow_up_action(
@@ -217,11 +211,10 @@ client->follow_up_action(
                      ( `{"contentWidth":"30rem","icon":"WARNING"}` ) ) ).
 ```
 
-Which options belong here and which stay on `client->message_box_display( )` is
-the subject of [Message](/cookbook/translation_messages/message).
+Which options belong here and which on `client->message_box_display( )`, see
+[Message](/cookbook/translation_messages/message).
 
-The same events work as a **statement** in `main`, with the identical `t_arg`.
-The browser then runs them after the response arrives:
+A control call as a **statement** in `main`, run after the response:
 
 ```abap
 " after backend processing, pick the branch of a wizard: setNextStep is the
@@ -232,13 +225,63 @@ client->follow_up_action(
 ```
 
 
+### How the arguments are read
+
+An argument of `control_by_id` is text. `X` and `true` become `true`, a blank
+and `false` become `false`; a string property takes the text as it is. For
+these methods the frontend converts the argument:
+
+| Methods | Argument |
+|---|---|
+| `to`, `backToPage`, `toDetail`, `toMaster`, `setActivePage` | the id of the page |
+| `goToStep`, `setNextStep`, `setCurrentStep`, `discardProgress` of a `Wizard` and its steps | the id of the step |
+| `openBy`, `toggleBy` | the id of the control to open next to |
+| `setSelectedItem`, `setSelectedSection` | the id of the item or section; empty clears the selection |
+| `setSticky`, `setHiddenInPopin`, `setP13nData` | a JSON array, e.g. `["ColumnHeaders"]` |
+
+Four methods are the frontend's own, because UI5 has none an app could call
+with text:
+
+| Method | What it does |
+|---|---|
+| `css` | sets one CSS property of the control: `width`, `height` and their `min-` / `max-` forms, `color`, `background-color`, `font-size` or `opacity`. An empty value removes it, and the next rendering of the control loses it |
+| `expandSelected`, `collapseSelected` | opens or closes the selected nodes of a `Tree` or `TreeTable` |
+| `setAsyncURLHandler` | which links in the texts of a `MessagePopover` can be clicked: `ALLOW_ALL`, `RELATIVE_ONLY` or `DENY_ALL` |
+
+```abap
+" select the second row of the table with the id `tab`
+client->follow_up_action( val   = client->cs_event-control_by_id
+                          t_arg = VALUE #( ( `tab` ) ( `setSelectedItem` ) ( `tab/items/1` ) ) ).
+```
+
+When the control has a property for it, bind that instead (`sticky`,
+`hiddenInPopin`): a bound value survives the next `view_display( )`.
+
+### Icons of another font
+
+UI5 knows the font `SAP-icons` by itself. An icon of another collection, such
+as `sap-icon://SAP-icons-TNT/application-service`, stays empty until its font
+is registered, and only the browser console says so. Pass the name of the
+collection and the folder of its font:
+
+```abap
+client->follow_up_action( val   = client->cs_event-control_global
+                          t_arg = VALUE #( ( `ICON_POOL` )
+                                           ( `registerFont` )
+                                           ( `SAP-icons-TNT` )
+                                           ( `sap/tnt/themes/base/fonts/` ) ) ).
+```
+
+Once per page is enough. The call runs after the view of the same response has
+rendered, so show the first icon with a later `view_display( )`:
+`Z2UI5_CL_SMP_APP_518` starts a timer of 0 ms for it.
+
 ### Element-binding a view slot: `bind_element`
 
 `bind_element` binds a whole view slot (popup, popover, main, …) to one row of a
-bound table — the abap2UI5 equivalent of `oControl.bindElement( )`. All
-*relative* bindings in that slot (`{NAME}`, `{CATEGORY}`, nested aggregations)
-then resolve against the selected row, so a detail popup needs no data copied
-into event arguments:
+bound table, like `oControl.bindElement( )` in UI5. All *relative* bindings in
+that slot (`{NAME}`, `{CATEGORY}`, nested aggregations) then resolve against
+that row, so a detail popup needs no copy of the data:
 
 ```abap
 client->popup_display( popup->stringify( ) ).
@@ -250,21 +293,18 @@ client->follow_up_action(
     t_arg = VALUE #( ( |{ lv_tabix - 1 }| ) ( client->_bind( t_product ) ) ) ).
 ```
 
-The `view` parameter selects the slot to bind; `t_arg` carries the row index and
-the table's binding path. The index counts from 0, so an ABAP row number goes in
-minus one. An index that is no such number is logged, and the slot keeps its
-binding. Sample `Z2UI5_CL_SMP_APP_470` is the complete example; it reads the
-0-based index off the pressed row.
+An index that is no such number is logged, and the slot keeps its binding.
+Sample `Z2UI5_CL_SMP_APP_470` is the complete example; it reads the 0-based
+index off the pressed row.
 
 ### The `view` parameter
 
-`control_by_id` looks the control up by id. The `view` parameter of
-`follow_up_action( )` (default `cs_view-main`) scopes this lookup:
+The `view` parameter of `follow_up_action( )` says where `control_by_id` looks
+for the id:
 
-- omit it (or pass `cs_view-main`) — the id is resolved across all open views;
-- pass `cs_view-popup` / `cs_view-popover` / `cs_view-nested` / … — the lookup
-  is scoped to a control hosted in that view (e.g. a control living inside a
-  popup).
+- `cs_view-main`, the default: in all open views
+- `cs_view-popup`, `cs_view-popover`, `cs_view-nested`, `cs_view-nested2`: in
+  that view only
 
 ```abap
 " call a method on a control that lives inside the popup view
@@ -274,25 +314,28 @@ binding. Sample `Z2UI5_CL_SMP_APP_470` is the complete example; it reads the
                          t_arg = VALUE #( ( `NavCon` ) ( `to` ) ( `${$parameters>/selectedKey}` ) ) ) )
 ```
 
-The slot is only ever the `view` parameter — a `` `MAIN` `` written into `t_arg`
-shifts every argument by one and the call fails on the frontend; see
+Do not write the slot into `t_arg`: a `` `MAIN` `` there shifts every argument
+by one and the call fails on the frontend; see
 [Deprecations](/resources/deprecations#the-view-slot-of-a-control-call).
 
-`control_global` ignores `view` (it is not resolved by id), and `binding_call`
-always resolves its id across all open views. For `bind_element`, `view` selects
-the slot to element-bind (see above).
+`control_global` ignores `view`, and `binding_call` always looks in all open
+views. For `bind_element`, `view` is the slot to bind.
 
 ## Raw JavaScript
 
 The backend cannot send JavaScript to the browser. A `val` that is not one of
-the `cs_event` names is not run, only logged in the browser console. What a
-script was typically used for has a `cs_event-*` replacement:
-`control_global` for the UI5 globals (`MessageToast`, `MessageBox`,
-`BusyIndicator`, …), `control_by_id` for a control method, `hash_back` for
-`history.back( )`. Frontend code of the app's own ships as a
-[Custom Control](/advanced/extensibility/custom_control) in the customer
-frontend BSP, with a defined interface and reviewable code; the removed form
-is on [Deprecations](/resources/deprecations#the-z2ui5-frontend-global).
+the `cs_event` names is not run, only logged in the browser console. Use
+instead:
+
+- `control_global` for the UI5 globals (`MessageToast`, `MessageBox`,
+  `BusyIndicator`, …)
+- `control_by_id` for a control method
+- `hash_back` for `history.back( )`
+- a [Custom Control](/advanced/extensibility/custom_control) in the customer
+  frontend BSP for frontend code of your own
+
+The removed form is on
+[Deprecations](/resources/deprecations#the-z2ui5-frontend-global).
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

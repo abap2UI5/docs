@@ -7,21 +7,18 @@ description: Keep the on-screen keyboard down or ask for a digit or phone layout
 ---
 # Soft Keyboard
 
-On a touch device the on-screen keyboard comes up whenever an input receives
-focus. Two cases need control over it: keeping it down, for example on a
-handheld used mainly for barcode scanning, and asking for a *different*
-layout, such as a digit pad for a quantity or a phone layout for a number.
-
-Both are the `inputMode` property of the control `z2ui5:InputExt`.
+The `inputMode` property of the control `z2ui5:InputExt` controls the on-screen
+keyboard of a touch device. It keeps the keyboard down, for example on a
+handheld used for barcode scanning, or asks for a layout, such as a digit pad
+for a quantity.
 
 ## The control
 
-`z2ui5.cc.InputExt` is a `sap.m.Input` in every respect — same value binding,
-same suggestions, same value state, same events — with one property added:
+`z2ui5.cc.InputExt` is a `sap.m.Input` with one property added:
 
 | Property | What it does |
 |---|---|
-| `inputMode` | the HTML `inputmode` of the inner `<input>`: `none` keeps the keyboard down, `numeric`, `decimal`, `tel`, `email`, `url`, `search`, `text` ask for that layout. Empty leaves the field exactly as `sap.m.Input` rendered it |
+| `inputMode` | the HTML `inputmode` of the inner `<input>`: `none` keeps the keyboard down, `numeric`, `decimal`, `tel`, `email`, `url`, `search`, `text` ask for that layout. Empty: the standard keyboard |
 
 Declare the namespace on the view and build the field as `z2ui5:InputExt`:
 
@@ -60,9 +57,8 @@ No new view and no frontend action is needed.
 ## Why it is a property and not an action
 
 UI5 replaces the field's DOM on every re-render, and an `inputmode` written
-there once is lost without a message. `InputExt` writes the mode on every
-rendering, so it survives a roundtrip. The former frontend action was removed
-for this reason — see [Deprecations](/resources/deprecations).
+there once is lost. `InputExt` writes the mode on every rendering. For the
+removed frontend action, see [Deprecations](/resources/deprecations).
 
 ## An unknown mode is refused, not guessed
 

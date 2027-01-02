@@ -4,41 +4,23 @@ description: The abap2UI5 MCP server - the tools an AI coding agent gets to boot
 ---
 # MCP Server
 
-An AI coding agent can write an abap2UI5 app, but without a system it cannot
-find out whether the app **works**.
-[**abap2UI5/mcp-server**](https://github.com/abap2UI5/mcp-server) gives it the
-tools for that. It is an [MCP](https://modelcontextprotocol.io) server: a
-program your AI client starts in the background, which gives the agent tools
-it can call by itself. With them the agent can check a view and **look at a
-picture of it**, deploy the class into a local sandbox, transpile it to Node
-beside the framework, boot the app in a headless browser and read the errors.
-All of that runs on your machine, with **no SAP system involved**.
+[**abap2UI5/mcp-server**](https://github.com/abap2UI5/mcp-server) lets an AI
+coding agent find out whether the app it wrote **works**. The agent can search
+the samples, check a view and **look at a picture of it**, run the app in a
+headless browser and read the errors. All of that runs on your machine, with
+**no SAP system involved**.
 
-It is published as `@abap2ui5/mcp-server` on npm and needs Node.js 22 or later.
-In Claude Code, one command registers it
-([other clients](#registering-it-with-your-client)):
-
-```sh
-claude mcp add abap2ui5 -- npx --yes -p @abap2ui5/mcp-server abap2ui5-mcp
-```
-
-The agent then works in this order:
-
-1. `examples` - has somebody built it already?
-2. `app_guide` - how an app is built.
-3. `validate_view` and `screenshot_view` - is the view legal, and what does it
-   look like? Takes seconds and needs no system.
-4. `deploy_app` - takes the ABAP class and lints it.
-5. `build_backend` - transpiles it to Node.
-6. `run_app` - starts it headless: errors and a screenshot.
-7. `pitfalls` - what a green run still does not prove.
+The server is the npm package `@abap2ui5/mcp-server` and needs Node.js 22 or
+later. [Registering it](#registering-it-with-your-client) takes one command or a
+few lines of JSON; the Claude Code plugin, the Copilot plugin and the VS Code
+extension [do it for you](/get_started/ai#in-your-assistant).
 
 ## What "MCP" means here
 
-MCP (Model Context Protocol) is a standard way for an AI client to talk to a
-tool server. You register the server once with your client; from then on the
-agent sees the tools with their descriptions and decides when to call one. You
-do not call the tools yourself.
+[MCP](https://modelcontextprotocol.io) (Model Context Protocol) is a standard
+way for an AI client to talk to a tool server. You register the server once and
+the client starts it in the background. The agent then sees the tools with their
+descriptions and calls them by itself.
 
 It works with any MCP client: Claude Code, Cursor, VS Code (Copilot agent
 mode), Claude Desktop.
@@ -46,8 +28,7 @@ mode), Claude Desktop.
 ## Setting it up
 
 For the usual case, follow
-[AI Setup: The Recommended Path](/advanced/ai_path). This section is the
-complete reference.
+[AI Setup: The Recommended Path](/advanced/ai_path).
 
 The setup has **levels**: stop at the level whose tools you want.
 
@@ -67,18 +48,18 @@ answers with a message that names what it needs; the server starts either way.
 
 The knowledge tools (`app_guide`, `api_reference`, `pitfalls`, `capabilities`,
 `examples`, `read_example`, `docs_search`, `addons`, `scaffold_app`,
-`add_agent_setup`, `generation_rules`) read files the repositories commit. With
-no checkout there, they read the same files from GitHub, kept for a day in a
-per-user cache. `A2UI5_MCP_REMOTE=0` or `A2UI5_MCP_OFFLINE=1` switches that off.
-`docs_search` lists the pages through GitHub's API, which allows 60
-unauthenticated requests an hour; a `GITHUB_TOKEN` in the environment raises
-that. `playground_link`, `test_data` and `report_issue` need no setup either.
+`add_agent_setup`, `generation_rules`) read files of the abap2UI5 repositories
+from GitHub and keep them for a day in a per-user cache. `A2UI5_MCP_REMOTE=0` or
+`A2UI5_MCP_OFFLINE=1` switches that off. `docs_search` lists the pages through
+GitHub's API, which allows 60 unauthenticated requests an hour; a `GITHUB_TOKEN`
+in the environment raises that. `playground_link`, `test_data` and
+`report_issue` need no setup either.
 
 ### Level 1 — check and see views
 
 `validate_view` and `screenshot_view` reconstruct the view your ABAP builds,
-check it against the UI5 API and photograph it: seconds per answer, no backend,
-no transpile. Most work happens at this level.
+check it against the UI5 API and photograph it. An answer takes seconds and
+needs no backend.
 
 `validate_view` and `fix_view` work as soon as the server is registered: the
 linter is a peer dependency, so npm installs it along.
@@ -112,8 +93,8 @@ git clone https://github.com/abap2UI5/mcp-server && cd mcp-server && npm ci
 
 ### Level 2 — the sample catalogs and deploying (about 110 MB)
 
-The Level 0 tools read local clones instead of the GitHub mirror: they work
-offline and are as current as your last pull. A server started through `npx`
+With clones, the Level 0 tools work offline and are as current as your last
+pull. A server started through `npx`
 finds a clone only through the variable named beside it below, set in
 [its registration](#registering-it-with-your-client). This level also adds
 `scope_of`, which reads the OpenUI5 sources and needs an OpenUI5 checkout as
@@ -127,23 +108,19 @@ git clone https://github.com/abap2UI5/samples-stack     # SAMPLES_STACK_HOME
 cd abap2UI5 && npm ci && cd ../samples-controls && npm ci
 ```
 
-`examples` needs only the clones, no install. It searches **every app the
-three repositories hold** (several hundred) for a working use of a control or
-pattern, such as a value help, a tree or navigation between two apps, and
-answers with a whole class to read. One of the three clones is enough; a
-missing clone is reported in the answer, not fatal. All three are sources of
-the one [sample catalog](https://abap2ui5.github.io/samples-site/), which says
-what each covers:
+`examples` needs only the clones, no install. One of the three sample clones is
+enough; the answer names the missing ones. The
+[sample catalog](https://abap2ui5.github.io/samples-site/) says what each
+covers:
 [Learn](https://abap2ui5.github.io/samples-site/#learn),
 [Controls](https://abap2ui5.github.io/samples-site/),
 [Stack](https://abap2ui5.github.io/samples-site/).
 
 ### Level 3 — see the running app (a browser, and a build)
 
-Adds the run loop: `deploy_app`, `build_backend`, `run_app`, `interact_app`,
-`run_unit_tests` and `verify_app`. The browser is for `run_app`,
-`interact_app` and the boot stage of `verify_app`. `run_unit_tests` and the
-four `app_*` tools need the build alone, `deploy_app` neither.
+The browser is for `run_app`, `interact_app` and the boot stage of
+`verify_app`. `run_unit_tests` and the four `app_*` tools need the build alone,
+`deploy_app` neither.
 
 ```sh
 npx playwright install chromium
@@ -162,9 +139,9 @@ Then one `build_backend`. What it builds depends on what is there:
   already transpiled — once per release into `~/.abap2ui5-mcp`, and transpiles
   only the deployed apps against it. The first build takes up to a minute, every
   later one seconds.
-- **`mode: "full"`** runs the corpus build: the framework and every port
-  transpiled from source. **Budget tens of minutes** — it is for a checkout on
-  an unreleased commit, not for an app of your own.
+- **`mode: "full"`** transpiles the framework and every port of
+  samples-controls from source. It takes **tens of minutes** and is for a
+  checkout on an unreleased commit, not for an app of your own.
 
 ### Registering it with your client
 
@@ -179,8 +156,8 @@ registers it for all of them. From a checkout instead:
 `claude mcp add abap2ui5 -- node /path/to/mcp-server/server.mjs`.
 
 **Cursor** (`.cursor/mcp.json`), **Claude Desktop**
-(`claude_desktop_config.json`) and anything else reading the standard stdio
-shape. **VS Code** (`.vscode/mcp.json`) wants the same object under a top-level
+(`claude_desktop_config.json`) and any other client that reads this JSON.
+**VS Code** (`.vscode/mcp.json`) wants the same object under a top-level
 `"servers"` key instead of `"mcpServers"`:
 
 ```json
@@ -198,7 +175,7 @@ To run a checkout instead, swap those two lines for `"command": "node"` and
 `"args": ["/path/to/mcp-server/server.mjs"]`.
 
 **With clones** of Level 1 or 2, add an `env` object beside `args`, with one
-entry per clone. A server run through npx does not find them otherwise:
+entry per clone:
 
 ```json
 "env": {
@@ -226,30 +203,30 @@ A tool or option newer than 1.0.0 names its release.
 
 | Tool | What the agent gets |
 | --- | --- |
-| `setup_status` | What resolves, what is built, what is missing and how to fix it — in one read. The tool to call first, and whenever another one says something is missing |
-| `capabilities` | Whether abap2UI5 can express a UI5 feature **at all**, from the verified capability map. Call it before writing ABAP |
-| `app_guide` | **How to build an app**, live from the framework checkout: the app class template, lifecycle, the view-builder chain, binding, events, popups, navigation, portability |
-| `scaffold_app` | The files a new project starts from, live from app-template — both lint configs, the CI workflow, the abapGit metadata, an `AGENTS.md`, the skills and a working app class. `{ class: "zcl_my_app" }` renames it throughout, including the sidecar's `CLSNAME`, which is what decides whether the object activates |
+| `setup_status` | What resolves, what is built, what is missing and how to fix it. The tool to call first, and whenever another one says something is missing |
+| `capabilities` | Whether abap2UI5 can express a UI5 feature **at all**, from the verified capability map |
+| `app_guide` | **How to build an app**: the app class template, lifecycle, the view-builder chain, binding, events, popups, navigation, portability |
+| `scaffold_app` | The files a new project starts from, as in app-template: both lint configs, the CI workflow, the abapGit metadata, an `AGENTS.md`, the skills and a working app class. `{ class: "zcl_my_app" }` renames it throughout, including the `CLSNAME` in its `.clas.xml` |
 | `add_agent_setup` | Set up an **existing** project for AI work, from app-template: `AGENTS.md`, the skills, `.mcp.json`, both lint configs and the CI job, written into `project_dir`. Never overwrites a file; `package.json` and `.gitignore` only gain what is missing |
 | `examples` | Search the three sample catalogs for a working use of a control or a pattern. Answers with a class to read, not a snippet |
 | `read_example` | The source of a sample an `examples` hit named — the whole class, from the checkout or fetched from GitHub |
-| `addons` | Whether an [add-on](/resources/addons) already does it, from the catalog of abap2UI5-addons: every add-on in groups, the ones matching a `query`, or one `repo` in full — the classes an app calls, a usage snippet and the abapGit repositories to install, in order. Since 1.3.0 |
-| `api_reference` | The client API an app calls, `z2ui5_if_client`, parsed live **with its ABAP-Doc**: methods, parameters, defaults and the `cs_*` constants, looked up instead of guessed |
+| `addons` | Whether an [add-on](/resources/addons) already does it: every add-on in groups, the ones matching a `query`, or one `repo` in full — the classes an app calls, a usage snippet and the abapGit repositories to install, in order. Since 1.3.0 |
+| `api_reference` | The client API an app calls, `z2ui5_if_client`, **with its ABAP Doc**: methods, parameters, defaults and the `cs_*` constants |
 | `docs_search` | Full-text search over this documentation: page, heading, snippet and the published URL |
 | `generation_rules` | The rulebook for porting a UI5 demo-kit sample into the samples-controls corpus — a different job from `app_guide` |
-| `pitfalls` | The catalogs of defects **a green run does not catch**: `{ area: "abap" }` for abapGit import, activation, extended check, downport and runtime; `{ area: "view" }` for the oldest UI5 release. Every entry is a defect that actually shipped |
+| `pitfalls` | The catalogs of defects **a green run does not catch**: `{ area: "abap" }` for abapGit import, activation, extended check, downport and runtime; `{ area: "view" }` for the oldest UI5 release |
 | `scope_of` | In/out-of-scope verdict for a UI5 control (since ≤ 1.71, not deprecated) |
-| `validate_view` | **Seconds, not minutes**: the [linter](/advanced/linter)'s checks, from ABAP source or raw XML, judged by your project's own `abap2ui5lint.jsonc`. Findings come with severity, message, line and column, and what each rule that fired *means* |
+| `validate_view` | The [linter](/advanced/linter)'s checks, from ABAP source or raw XML, judged by your project's own `abap2ui5lint.jsonc`. Findings come with severity, message, line and column, and what each rule that fired *means* |
 | `fix_view` | The linter's **mechanical** fixes applied, and the corrected source handed back. Nothing is written, unless the call names a `file` and sets `write: true` |
-| `screenshot_view` | **See the view in seconds**, with no build and no backend: reconstructed, rendered and returned as an image. Several viewports in one session, any theme, and preview data for the tables a `SELECT` would fill |
+| `screenshot_view` | The **view as an image**, with no build and no backend. Several viewports in one session, any theme, and preview data for the tables a `SELECT` would fill |
 | `deploy_app` | Write the class, its abapGit metadata file (`.clas.xml`) and its test classes into a gitignored sandbox and abaplint it against the full framework context |
 | `lint_abap` | The same abaplint run **without deploying**: the sandbox stays as it was, and a removed abap2UI5 API comes with its replacement. Since 1.4.0 |
 | `deploy_folder` | Every ABAP object of a folder (classes with their includes, interfaces, tables, data elements) into the sandbox in one call, then abaplint — for an app of more than one class. All or nothing. Since 1.4.0 |
 | `read_app` | A deployed app's source, read back as it sits in the sandbox, and whether the built backend already carries it |
-| `build_backend` | Get the transpiled Node backend — the framework's released build, or its npm package, with only the deployed apps transpiled on top |
+| `build_backend` | Builds the local [Node backend](#setting-it-up) with the deployed apps |
 | `build_log` | The last build's full output, page by page — the error the result's short tail cut off |
-| `run_app` | Boot any app class headless, return boot status, real page errors (benign UI5 noise filtered) and a full-page **screenshot as an image**. The *running* app, so it needs a `build_backend` first. Since 1.6.0, `ui5` boots it on another UI5 release (`"oldest"` is the newest 1.71 patch, `"newest"`, `"both"` for two pictures, or a release number) and `a11y: true` checks accessibility |
-| `interact_app` | Boot the app, then click, fill, press and wait through a short script, and get the screenshot after it: the **event branch** of an app, without a system |
+| `run_app` | Boot any app class headless, return boot status, real page errors and a full-page **screenshot as an image**. Needs a `build_backend` first. Since 1.6.0, `ui5` boots it on another UI5 release (`"oldest"` is the newest 1.71 patch, `"newest"`, `"both"` for two pictures, or a release number) and `a11y: true` checks accessibility |
+| `interact_app` | Boot the app, click, fill, press and wait through a short script, and get the screenshot after it |
 | `app_list` | The app classes the built backend can start — the deployed apps and the framework's own |
 | `app_start` | Start an app and get its **agent snapshot**: fields with path, label, kind and value, actions with event and arguments, tables, messages — over the abap2UI5 JSON protocol, no browser |
 | `app_describe` | The current snapshot of a session, from memory — no roundtrip |
@@ -263,27 +240,24 @@ A tool or option newer than 1.0.0 names its release.
 | `test_data` | Rows for the database tables of a project folder, from their `.tabl.xml`, written as `data/<table>.tabu.json` beside the folder. The local backend inserts them at boot, so an app that reads its own tables shows data. Since 1.6.0 |
 | `playground_link` | A link that runs the class in the browser playground, with the source in the URL fragment: nothing is built or uploaded. Since 1.6.0 |
 | `build_static` | A project folder as a **static site** that runs the app with no server: the backend is transpiled into the browser tab. `self_contained: true` ships UI5 inside the site. Since 1.5.0 |
-| `migrate_report` | Convert a **classic ABAP report** into an app class of the abap-cloud-gui add-on, with its converter report2UI5, which converts the user interface and copies the logic as it is: the class files, the migration report (TODOs, what was not carried over) and the refusals with `file:row:col`. `deploy: true` also builds it here and answers the agent snapshot of its selection screen. Needs an abap-cloud-gui checkout of `main`: release 1.0.0 has an older converter |
+| `migrate_report` | Convert a **classic ABAP report** into an app class of the abap-cloud-gui add-on, with its converter report2UI5, which converts the user interface and copies the logic as it is: the class files, the migration report (TODOs, what was not carried over) and the refusals with `file:row:col`. `deploy: true` also builds it here and answers the agent snapshot of its selection screen. Needs an abap-cloud-gui checkout of `main` or of the tag `1.153.0`: release 1.0.0 has an older converter |
 | `backend` | `status` / `start` / `stop` / `restart` of the local express backend |
 | `remove_app` | Delete a dev app from the sandbox, or list what is deployed |
 | `report_issue` | A GitHub issue drafted for a defect in abap2UI5 or its tools, for **you** to file: a link with the text filled in, the markdown and open issues that look the same. Posts nothing. Since 1.4.0 |
 | `tool_help` | The full description of one tool and of each of its arguments. The tool list an agent sees carries short texts only. Since 1.6.0 |
 
 **`screenshot_view` or `run_app`.** `screenshot_view` photographs the **view**
-(seconds, no backend, mock data), `run_app` photographs the **running app** (a
-build, a real roundtrip, real behavior). Most iterations should end at the
-first.
+(seconds, no backend, mock data), `run_app` the **running app** (a build and a
+real roundtrip).
 
 **`interact_app` or the `app_*` tools.** Both drive the running app.
-`interact_app` clicks through a headless browser, by control id, CSS selector or
-visible text, and hands back a picture. `app_start` and `app_act` speak the
-protocol and hand back data: which fields the screen has and what is in them,
-which events it offers, what the messages say. They refuse an act the screen
-does not allow, and name what it does allow. Use the first for what only a
-rendered page shows, the second for what an event *does*.
-[Agent-Operable Apps](/advanced/agents) describes the
-snapshot and the tools, which the VS Code extension, the agent add-on and
-cap2UI5 implement as well.
+
+- `interact_app` clicks through a headless browser, by control id, CSS selector
+  or visible text, and hands back a picture. Use it for what only a rendered
+  page shows.
+- `app_start` and `app_act` hand back data: the fields, the events, the
+  messages. Use them for what an event *does*.
+  [Agent-Operable Apps](/advanced/agents) describes them and the snapshot.
 
 **`migrate_report`** takes the source of an existing report, and its
 `.prog.xml` for the real selection texts, and hands back a class that keeps the
@@ -327,8 +301,7 @@ use a development system, and read every answer.
 
 With `A2UI5_MCP_SYSTEM_WRITE=1` set **in addition to** `A2UI5_MCP_SYSTEM_URL`,
 system mode lists three more tools that put a class on the system over the ADT
-REST API. Without that variable they are not listed, and a call by name is
-refused before anything is sent.
+REST API.
 
 | Tool | What it does |
 | --- | --- |
@@ -350,30 +323,26 @@ Restrictions:
   the certificate check switched off, the three tools refuse.
 - **No lock is left behind.** Once the class is locked, the unlock is sent
   whatever happens.
-
-Only the class is written, not its local class includes and no other object
-type. Use abapGit to bring a whole repository onto a system.
+- **Only the class is written**, not its local class includes and no other
+  object type. Use abapGit to bring a whole repository onto a system.
 
 ## The intended loop
 
-1. `capabilities` — check the feature is expressible, and how, before writing
-   any ABAP.
-2. `app_guide` — once per session, before writing any ABAP.
-3. `scaffold_app` — when the user wants a project of their own rather than a
-   class to paste into one that exists.
-4. Write the class, then `validate_view` **and** `screenshot_view` — the
-   findings and the picture, both in seconds. **Most iterations should end
-   here.**
-5. `deploy_app` — abaplint against the full framework context, with the
-   app's test classes if it has any. `lint_abap` runs the same lint while
-   writing, without a deploy.
-6. `build_backend` — only the deployed apps are transpiled: seconds on the
-   npm package, a minute or two in a checkout.
-7. `run_app` — read the errors, look at the screenshot; `interact_app` to
-   drive an event, `run_unit_tests` for the assertions. Then edit, validate,
-   deploy, build, run again. `verify_app` does all of it in one call.
+1. `capabilities` — can abap2UI5 express the feature, and how?
+2. `examples` and `app_guide` — has somebody built it already, and how is an
+   app built?
+3. `scaffold_app` — only for a new project.
+4. Write the class, then `validate_view` **and** `screenshot_view`. **Most
+   iterations should end here.**
+5. `deploy_app`, with the app's test classes if it has any. `lint_abap` runs
+   the same lint while writing, without a deploy.
+6. `build_backend`.
+7. `run_app` — read the errors, look at the screenshot. `interact_app` or
+   `app_act` drives an event, `run_unit_tests` runs the assertions. After a
+   change, `verify_app` validates, deploys, builds, tests and boots in one call.
 8. `pitfalls` before finishing — the defects no check here can see: what the
-   class does on a *real* system, and what the view does on the *oldest* one.
+   class does on a *real* system, and what the view does on the *oldest* UI5
+   release.
 
 ## Good to know
 
@@ -389,15 +358,13 @@ type. Use abapGit to bring a whole repository onto a system.
   thirty. `A2UI5_MCP_LINT_TIMEOUT_MS`, `A2UI5_MCP_SCOPE_TIMEOUT_MS`,
   `A2UI5_MCP_UNIT_TIMEOUT_MS` and `A2UI5_MCP_BUILD_TIMEOUT_MS` override them, in
   milliseconds.
-- **Offline:** with the samples-controls checkout, UI5 modules are served
-  from its local `@openui5` packages, so booting needs no network; without it
-  they come from the CDN. Theme CSS is the exception: with network access it
-  loads from the CDN and screenshots come out styled; without, apps render
-  unstyled but structurally complete. `A2UI5_MCP_OFFLINE=1` forces the
-  hermetic behavior.
-- **Deployment to a real system** is done with abapGit. This server covers the
-  local development loop; the one exception is the opt-in
-  [`system_write_class`](#writing-a-class-to-the-system), for a single class.
+- **Offline:** UI5 modules come from the CDN. With the samples-controls checkout
+  they come from its local `@openui5` packages, so booting needs no network.
+  Only the theme CSS still comes from the CDN: without network, apps render
+  complete but unstyled. `A2UI5_MCP_OFFLINE=1` forces the offline behavior.
+- **Deployment to a real system** is done with abapGit. The one exception is the
+  opt-in [`system_write_class`](#writing-a-class-to-the-system), for a single
+  class.
 
 ## Next Steps
 

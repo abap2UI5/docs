@@ -24,11 +24,12 @@ that object to the ABAP class as startup parameters.
 - **The frontend comes from the abap2UI5 service itself**
   (`/sap/bc/z2ui5?z2ui5-bundle`), so it always has the version of the backend.
 - No controller code and no launchpad target mapping for `z2ui5` is needed.
+- Let the ABAP class check who may run it and with which object: see
+  [Who may start which class](#who-may-start-which-class).
 
 ## The package
 
-The control comes from npm like any dependency, and is named in three places
-of the Fiori elements app:
+The control is named in three places of the Fiori elements app:
 
 | File | Entry |
 |---|---|
@@ -147,10 +148,9 @@ sap.ui.define([], () => {
 - The section is bound to the object, so `ID` is the key of the customer on
   the page. Nothing starts before the page has one, and another customer ends
   the running abap2UI5 session and starts a new one with its key.
-- `targetType: 'any'` is needed for `params`. An OData V4 binding converts the
-  value of a service property into the type of the control property. `params` is
-  an object, and an `Edm.String` does not convert into one ("Don't know how to
-  format String to object"). With it, the formatter gets the key as it is.
+- `params` needs `targetType: 'any'`. Without it, the OData V4 binding tries to
+  convert the key into the type of the control property, an object, and fails
+  with "Don't know how to format String to object".
 - The control needs a height - a section gives it none of its own.
 
 ## OData V2: an object page extension
@@ -223,10 +223,8 @@ sap.ui.define([], () => {
   starts the app again.
 - An OData V2 binding hands over the values as they are, so a composite
   binding with a formatter is all `params` needs - no `targetType`.
-- The templates keep the object page and bind it to the next object, so the
-  control stays on the page. When the user opens another country, the running
-  abap2UI5 session ends and the control starts a new one in place with the new
-  fields.
+- When the user opens another country, the running abap2UI5 session ends and the
+  control starts a new one in place with the new fields.
 - The control needs a height here too.
 
 ## The ABAP class
@@ -261,7 +259,7 @@ the formatter named.
 
 ## Running it in production
 
-Three things to settle before an embedded section goes live: authorizations,
+Settle three things before an embedded section goes live: authorizations,
 upgrades and load.
 
 ### Who may start which class
@@ -288,12 +286,11 @@ implement `z2ui5_if_app`; who may run what is decided in two places (all layers:
   container, or `nav_app_call( )` from another app. The node cannot make this
   decision: the class name is in the body of the POST.
 
-The parameters are user input too: a credit check started with
-`salesorder = 4711` can be started with any other number. So the class checks
-the object as well, not only the app. Reading through a CDS view entity with an
-access control applies that access control, and EML on the RAP business object
-runs its authorization control; a plain `SELECT` on the database table checks
-nothing.
+The parameters are user input too, so the class checks the object as well: a
+credit check started with `salesorder = 4711` can be started with any other
+number. A read through a CDS view entity with an access control applies that
+access control, and EML on the RAP business object runs its authorization
+control; a plain `SELECT` on the database table checks nothing.
 
 ```abap
 METHOD z2ui5_if_app~main.
@@ -322,8 +319,7 @@ ENDMETHOD.
 
 An upgrade of abap2UI5 is an abapGit pull on the development system and a
 transport to production. Test the embedded sections on the quality system, as
-for a SAPUI5 upgrade. Browser and server always run the same version, because
-the frontend comes from the backend.
+for a SAPUI5 upgrade.
 
 Pin a [release](https://github.com/abap2UI5/abap2UI5/releases/) rather than
 tracking `main` ([Go-Live Checklist](/configuration/productive_usage)). To keep
@@ -349,10 +345,9 @@ What a page costs:
 | Another object is opened | one POST per container - a new start with the new key |
 | Nobody touches the section | nothing |
 
-The server time of a [roundtrip](/get_started/glossary) is the app's `main( )`
-plus reading and writing its app draft. So read only what the section shows when
-it starts, and leave the expensive part to a button. From abap2UI5 1.147.0 on,
-the [roundtrip monitor](/configuration/monitoring) measures the time per class.
+Read only what the section shows when it starts, and leave the expensive part to
+a button. From abap2UI5 1.147.0 on, the
+[roundtrip monitor](/configuration/monitoring) measures the time per class.
 
 Do not switch an embedded app to `set_session_stateful( )`: it turns every
 container into an open ABAP session with its memory for as long as the page
@@ -403,9 +398,6 @@ ABAP, not ABAP Cloud.
 ## Superseded: `Component.create` in a controller extension
 
 The add-on `abap2UI5-addons/fiori-elements-integration` (no longer published)
-embedded abap2UI5 by hand: a controller extension registered the launchpad
-integration, created the `z2ui5` component with `Component.create` and put it
-into a `VBox` in a `ComponentContainer`, and a launchpad target mapping for
-`z2ui5` had to exist. The control replaces all of it with a fragment bound to
-the object: no controller code, no target mapping, and the parameters go in
-by name, not by position. Move an app built that way to the control.
+embedded abap2UI5 by hand, with `Component.create` in a controller extension and
+a launchpad target mapping for `z2ui5`. Move an app built that way to the
+control: it needs neither, and the parameters go in by name, not by position.

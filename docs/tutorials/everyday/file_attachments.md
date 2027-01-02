@@ -6,16 +6,15 @@ description: Store files in a RAP business object and give them back - upload wi
 ---
 # File Attachments
 
-A contract as PDF, a photo of the damage, the signed delivery note: a file is
-kept with the record it belongs to and given back later. The job has four
-parts - upload, list, download, delete - and one decision: the business
-object decides what it stores, not the app.
+Store files - a contract, a photo, a signed delivery note - in a RAP business
+object: upload, list, download and delete.
 
-The worked example is `Z2UI5_CL_SMPS_APP_016` in
+The deep action parameter used here needs ABAP Platform 2025 or ABAP Cloud; for
+older systems see [Limits and Variants](#limits-and-variants). The worked
+example is `Z2UI5_CL_SMPS_APP_016` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
-`11`). Its business object `Z2UI5_R_SMPS_FIL` keeps one row per file and
-takes new files only through its static action `uploadFile`. To install it,
-see [Getting the Sample](/tutorials/everyday/#getting-the-sample).
+`11`). Its business object `Z2UI5_R_SMPS_FIL` keeps one row per file. To
+install it, see [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Shape of the App
 
@@ -36,10 +35,9 @@ static action uploadFile deep parameter z2ui5_a_smps_file_upload result [1] $sel
 ```
 
 The action is the only way in, so every file goes through the same checks,
-whether it comes from this app, a Fiori elements UI or another program. For
-example, the behavior pool refuses an empty file with a message. The
-parameter is deep: a description on the first level, and the file one level
-below, as content, MIME type and name.
+whichever program sends it. The behavior pool of the sample refuses an empty
+file with a message. The parameter is deep: a description on the first level,
+and the file one level below, as content, MIME type and name.
 
 ## Step 2: Upload
 
@@ -73,17 +71,19 @@ MODIFY ENTITIES OF z2ui5_r_smps_fil
 ```
 
 `COMMIT ENTITIES RESPONSE OF` saves it. After a refusal from either statement,
-call `ROLLBACK ENTITIES` and show the messages in a message box. Afterwards
-clear the attribute that held the data URL: the app instance is kept between
-roundtrips, and the file would travel along with each of them. Then call
-`view_display( )` again, so the FileUploader no longer shows the file that was
-uploaded.
+call `ROLLBACK ENTITIES` and show the messages in a message box.
+
+After a successful save:
+
+1. Clear the attribute that held the data URL. Otherwise the file stays in the
+   app draft and is written again with every roundtrip.
+2. Call `view_display( )` again, so the FileUploader no longer shows the
+   uploaded file.
 
 ## Step 3: List Without the Content
 
 EML reads by key, so the list is a `SELECT` on the CDS view. Leave the
-content column out. The list needs the size of a file, not its bytes, and a
-bound table goes to the browser in full:
+content column out: a bound table goes to the browser in full.
 
 ```abap
 SELECT FROM z2ui5_r_smps_fil
@@ -119,34 +119,36 @@ client->follow_up_action(
                      ( |{ s_file-filename }| ) ) ).
 ```
 
-The frontend refuses data URLs of an active type such as HTML or SVG, so a
-stored file cannot run as a page in the user's browser - see
+The frontend refuses to download an active type: HTML, SVG, and XML sent as
+`text/xml`. Nothing happens on the screen, and the refusal is only logged. So
+refuse HTML and SVG files at the upload, and send an XML file as
+`application/octet-stream` - see
 [Upload, Download](/cookbook/device_capabilities/upload_download#download).
 
 ## Step 5: Delete
 
-`MODIFY ENTITIES ... DELETE FROM` by key and a COMMIT. The business object
-decides whether a file may be deleted; the app only shows its answer.
+Call `MODIFY ENTITIES ... DELETE FROM` by key, then `COMMIT ENTITIES`. The
+business object decides whether a file may be deleted. After a refusal, roll
+back and show its messages, as for the upload.
 
 ## Limits and Variants
 
-- **File size.** The file travels base64-encoded inside one roundtrip and is
-  held in one work process, decoded and copied into the business object.
-  Request limits of the ICF and the memory of the session end this long
-  before the sample does. Files of tens of megabytes belong in a document
-  store - SAP Document Management, an object store on BTP - with the
-  business object keeping a reference.
+- **File size.** The file travels base64-encoded inside one roundtrip, so the
+  request limit of the ICF and the memory of the session limit its size. Refuse
+  a large file in the browser with `maximumFileSize` (in megabytes) on the
+  FileUploader. Files of tens of megabytes belong in a document store - SAP
+  Document Management, an object store on BTP - with the business object keeping
+  a reference.
 - **Attachments of an existing record.** Here the file is its own business
-  object. To attach files to, say, a travel, model the file as a child
-  entity of the travel and create it by association, or keep the travel's
-  key in the file's table.
+  object. To attach files to a travel, model the file as a child entity of the
+  travel and create it by association, or keep the travel's key in the file's
+  table.
 - **Several files at once.** `UploadSet` takes many files and drag and drop -
   `Z2UI5_CL_SMP_APP_517` in [abap2UI5/samples](https://github.com/abap2UI5/samples)
   shows it.
-- **Release.** A deep action parameter with `@Semantics.largeObject` needs
-  ABAP Platform 2025 or a current ABAP Cloud release. On older systems, pass
-  the file to an action with a flat parameter, or create the instance with
-  the content field directly.
+- **Older releases.** Without deep action parameters, pass the file to an
+  action with a flat parameter, or create the instance with the content field
+  directly.
 
 ## Related
 

@@ -4,35 +4,28 @@ description: Apps written the way you write a classic ABAP report - selection sc
 ---
 # Apps Written Like Reports
 
-ABAP Cloud has no selection screen, no `WRITE` list and no `CL_SALV_TABLE`. The
-[abap-cloud-gui](https://github.com/abap2UI5-addons/abap-cloud-gui) add-on
-brings the programming model of a classic report to abap2UI5 instead. A class
-inheriting from `z2ui5_cl_cgui_report` has the event blocks as methods and
-`PARAMETERS` and `SELECT-OPTIONS` as attributes. `write( )`, `alv( )` and
-`message( )` are calls. It runs as an abap2UI5 app, on ABAP Cloud as well as on
-NetWeaver down to 7.02, and no UI5 view is written by hand.
+The [abap-cloud-gui](https://github.com/abap2UI5-addons/abap-cloud-gui) add-on
+lets you write an abap2UI5 app like a classic report, without a UI5 view. Use it
+where ABAP Cloud has no selection screen, no `WRITE` list and no
+`CL_SALV_TABLE`; it also runs on NetWeaver down to 7.02. A class inheriting from
+`z2ui5_cl_cgui_report` has the event blocks as methods and `PARAMETERS` and
+`SELECT-OPTIONS` as attributes. `write( )`, `alv( )` and `message( )` are calls.
 
 To convert the user interface of an existing report instead of writing a new
 one, see [Migrating Classic Reports](/advanced/report_migration).
 
 ## Installing It
 
-With abapGit, after abap2UI5: the release
-[v1.0.0](https://github.com/abap2UI5-addons/abap-cloud-gui/releases/tag/v1.0.0)
-of the repository, or the zip attached to it -
-`abap-cloud-gui-1.0.0-702.zip` is the copy downported to 7.02. The package
-holds classes, interfaces and the two tables of the variants and the
-layouts; nothing else is set up.
+With abapGit, after abap2UI5 and the
+[ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) add-on: the tag
+`1.153.0` of the [repository](https://github.com/abap2UI5-addons/abap-cloud-gui)
+or later, `1.153.0-702` on NetWeaver 7.02 to 7.40. The package holds classes,
+interfaces and the two tables of the variants and the layouts; nothing else is
+set up.
 
-The `main` branch differs from that release:
-
-- It also needs the
-  [ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) add-on, installed
-  before it.
-- Its samples are named `z2ui5_cl_cgui_app_smp_01` and up.
-- What only a classic report has, such as dynpros, `READ LINE` and
-  `SET PARAMETER ID`, is in the subclass `z2ui5_cl_cgui_classic`. Inherit from
-  it when you need one of these.
+What only a classic report has, such as dynpros, `READ LINE` and
+`SET PARAMETER ID`, is in the subclass `z2ui5_cl_cgui_classic`. Inherit from it
+when you need one of these. The older release v1.0.0 does not have that class.
 
 ## A First Report
 
@@ -131,14 +124,13 @@ reference for all of it.
 ## Trying It in the Browser
 
 The samples of the add-on run on its own page,
-[abap2ui5-addons.github.io/abap-cloud-gui](https://abap2ui5-addons.github.io/abap-cloud-gui/),
-a copy of the abap2UI5 playground that carries the add-on. It shows each
-classic report beside the class report2UI5 writes from it, and that class
-running as an abap2UI5 app. A report of your own can be pasted there,
-converted and started the same way. The
-[abap2UI5 playground](https://abap2ui5.github.io/browser-playground/) itself
-does not carry the add-on.
+[abap2ui5-addons.github.io/abap-cloud-gui](https://abap2ui5-addons.github.io/abap-cloud-gui/).
+It shows each classic report beside the class report2UI5 writes from it, and
+that class running as an abap2UI5 app. Paste a report of your own there to
+convert and start it the same way. The
+[abap2UI5 playground](https://abap2ui5.github.io/browser-playground/) does not
+carry the add-on.
 
-In a system, the samples are part of the package:
-`?app_start=z2ui5_cl_cgui_sample_05` starts a complete flight report with a
-selection screen, an ALV grid, a classic list and a drilldown.
+In a system, the samples are part of the package. A complete flight report with
+a selection screen, an ALV grid, a classic list and a drilldown is
+`?app_start=z2ui5_cl_cgui_app_smp_05`.

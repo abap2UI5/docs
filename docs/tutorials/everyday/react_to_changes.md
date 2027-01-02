@@ -7,20 +7,16 @@ description: Do something whenever a RAP business object changes - a log, a mail
 ---
 # React to Changes
 
-Every new ticket should be logged, a manager informed when a status changes,
-a follow-up document created when an order is released. A reaction written
-into the app's Save handler does not run when a second app, a Fiori elements
-UI or a background job changes the same data.
+Log, notify or create a follow-up document whenever a business object changes,
+whichever program changed it. Code in the app's Save handler misses the changes
+of other apps, Fiori elements UIs and background jobs. With RAP business events,
+the business object announces the change and a handler class reacts.
 
-The reaction belongs to the business object, not to one of its screens. RAP
-business events are the mechanism: the business object announces what
-happened, a handler reacts, and neither knows the other.
-
-The worked example is package `05` of
+Business events need ABAP Platform 2021 or ABAP Cloud. The worked example is
+package `05` of
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack):
 `Z2UI5_CL_SMPS_APP_011` creates and changes tickets, `Z2UI5_CL_SMPS_APP_012`
-shows the log the handler writes. Business events need ABAP Platform 2021 or
-ABAP Cloud. To install it, see
+shows the log the handler writes. To install it, see
 [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Shape of the Solution
@@ -44,20 +40,17 @@ event TicketCreated;
 event StatusChanged parameter Z2UI5_R_SMPS_TCK_STAT;
 ```
 
-A **notification** event says "this instance changed" and leaves it to the
-handler to read the current state. A **data** event carries the state along,
-so the handler needs no read - but the data may be outdated by the time the
-handler runs. Take the notification when the handler needs the latest state;
-take the data event when it needs the state at the moment of the change, as
-an audit log does.
+- A **notification** event carries the key. Take it when the handler needs the
+  latest state, and read that state in the handler.
+- A **data** event carries the state at the moment of the change, which may be
+  outdated when the handler runs. Take it for an audit log, for example.
 
 ## Step 2: Raise in the Save Sequence
 
-Events are raised where the business object knows the transaction went
-through - in the additional save of the behavior pool, which sees what was
-created and updated. The behavior definition has to ask for it with
-`managed with additional save implementation in class …`; the method is a
-redefinition in a local class that inherits from `cl_abap_behavior_saver`:
+Raise the event in the additional save of the behavior pool, which sees what was
+created and updated. Declare the additional save in the behavior definition with
+`managed with additional save implementation in class …`, and redefine
+`save_modified` in a local class that inherits from `cl_abap_behavior_saver`:
 
 ```abap
 METHOD save_modified.
@@ -69,8 +62,7 @@ METHOD save_modified.
 ENDMETHOD.
 ```
 
-Raised here, an event is raised only for data that is saved: a validation
-that refuses the save also prevents the event. The sample raises
+A validation that refuses the save also prevents the event. The sample raises
 `StatusChanged` for every updated ticket, also when the status stayed the
 same.
 
@@ -89,25 +81,23 @@ CLASS lhe_ticket DEFINITION INHERITING FROM cl_abap_behavior_event_handler.
 ENDCLASS.
 ```
 
-The declaration is the registration; nothing is registered anywhere else.
-A second handler for the same event runs as well, and deleting one leaves
-the business object unchanged. The handler receives all instances of the
-transaction as one table, so it writes its log rows with one `INSERT`.
+The declaration is the registration; nothing is registered anywhere else. An
+event can have several handlers. Each receives all instances of the transaction
+as one table, so the sample writes its log rows with one `INSERT`.
 
 The handler runs **after** the transaction that raised the event, in a
 session of its own. Two consequences:
 
-- An error in the handler does not undo the change. Handle failures in the
-  handler - log them, retry them - instead of expecting the save to fail.
+- An error in the handler does not undo the change, and the user does not see
+  it. Log or retry failures in the handler.
 - The app that saved does not see the result in the same roundtrip. The log
   row exists a moment later.
 
 ## Step 4: Show the Result on Screen
 
-The abap2UI5 apps take no part in the event mechanism: one changes tickets
-through EML as any app would, the other reads the log table. Because the
-handler runs after the save, the log screen shows a new row on its next
-read - the sample has a refresh button for it.
+The apps contain no event code: one changes tickets through EML, the other reads
+the log table. The log screen shows a new row on its next read; the sample has a
+refresh button for it.
 
 For a screen that should update by itself:
 

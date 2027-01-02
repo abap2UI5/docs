@@ -214,6 +214,8 @@ No events of its own.
 
 Module `z2ui5.cc.MessageManager` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/MessageManager.js)). Extends `sap.ui.core.Control`.
 
+Used on [Message](/cookbook/translation_messages/message).
+
 | Property | Type | Default |
 |---|---|---|
 | `items` | `object` |  |
@@ -267,6 +269,8 @@ Used on [Native Mobile Shell](/integration/mobile_shell).
 ## `z2ui5:SmartMultiInputExt`
 
 Module `z2ui5.cc.SmartMultiInputExt` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/SmartMultiInputExt.js)). Extends `sap.ui.core.Control`.
+
+Used on [Smart Controls](/cookbook/expert_more/smart_controls).
 
 | Property | Type | Default |
 |---|---|---|

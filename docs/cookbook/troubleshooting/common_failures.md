@@ -6,37 +6,35 @@ description: Why an abap2UI5 app fails, by symptom and by error text, and where 
 ---
 # Common Failures
 
-Not every problem raises an ABAP exception: many failures surface only in the browser or fail silently. The sections below cover the ten most common ones, each with its symptom and where to find the cause.
+Many failures raise no ABAP exception: they surface only in the browser, or not at all. The first sections cover the ten most common ones by symptom. If you have an error text, go to the [Error Index](#error-index).
 
 ::: tip Developer Tools first
-Press `Ctrl+F12` in the running app to open the built-in [Developer Tools](/configuration/debugging). Its **Error** and **Log** tabs (under **Problems**) and its **Request** and **Response** tabs (under **Roundtrips**) show most of what the browser-DevTools steps below look for, without leaving the app.
+Press `Ctrl+F12` in the running app to open the built-in [Developer Tools](/configuration/debugging). **Problems** has the tabs **Error** and **Log**, **Roundtrips** the tabs **Request** and **Response**. They show most of what the steps below look for in the browser DevTools.
 :::
 
 ## Binding-Path Mismatch
 
-A `_bind` path does not resolve against the JSON model on the frontend. Typical causes: the public attribute was renamed, the data was never sent, or the path is mistyped. **No** ABAP exception is raised; the control renders empty or with a default value.
+A path in the view does not exist in the JSON model on the frontend. Typical causes: a hand-written path is mistyped or not in upper case, or its attribute was renamed or is bound nowhere with `_bind( )`. **No** ABAP exception is raised; the control renders empty or with a default value.
 
 Where to look:
-- **Developer Tools.** Under **View & Data**, the **Bindings** view of a slot lists the attributes the view binds that the model does not carry. Start here: UI5 itself usually logs nothing for a path it cannot resolve.
-- **Network tab.** Inspect the abap2UI5 response payload of the roundtrip that sent the view — the JSON model is in it under `MODEL`. If the field is absent or named differently than your binding path, that is the cause. A later response carries the model only when a bound value changed.
-- **ABAP side.** Nothing: the backend never learns that the binding failed. Before a run, the [linter](/advanced/linter) reports a hand-written path without a match (`unknown-binding-path`).
+- **Developer Tools.** Under **View & Data**, the **Bindings** view of a slot lists the attributes the view binds that the model does not have. Start here: UI5 usually logs nothing.
+- **Network tab.** The response of the roundtrip that sent the view has the JSON model under `MODEL`. Look for the field and compare its name with your path. A later response has `MODEL`, or `MODEL_PATCH` with the changes, only when a bound value changed.
+- **Linter.** The backend never learns that the binding failed. The [linter](/advanced/linter) reports a hand-written path without a match before the run (`unknown-binding-path`).
 
-Binding silently drops the write-back when the path is invalid — your ABAP attribute keeps its old value after the next event. Check the attribute value in the debugger if data is not updating.
+User input is lost as well: the ABAP attribute keeps its old value after the next event.
 
 ## Bound Attribute Not Public
 
-`_bind( )` resolves attributes via dynamic `ASSIGN` and only sees the `PUBLIC SECTION`. Anything declared `PROTECTED` or `PRIVATE` — or a local variable — cannot be found, and the framework raises `z2ui5_cx_ui5_util_error` with
+`_bind( )` finds only attributes of the `PUBLIC SECTION`. For a `PROTECTED` or `PRIVATE` attribute, or a local variable, the framework raises `z2ui5_cx_ui5_util_error` with
 
 ```
 BINDING_ERROR - No class attribute for binding found -
 Please check if the bound values are public attributes of your class
 ```
 
-Nothing catches it on the way out, so the roundtrip answers 500 and the message lands in the error dialog. (A `_bind( val = … tab = … )` cell binding raises the same thing under `BINDING_ERROR_TAB_CELL_LEVEL`, with the row and the table it looked in.)
+The roundtrip answers 500, and the message appears in the error dialog. (A cell binding `_bind( val = … tab = … )` raises it as `BINDING_ERROR_TAB_CELL_LEVEL`, with the row and the table.)
 
-Where to look:
-- **The error text itself.** Unlike a binding-path mismatch, this failure is reported by name.
-- **Check the visibility of the attribute** in the class definition. Helper variables that never appear in a `_bind( )` call can stay private; anything you bind must move to `PUBLIC SECTION`.
+**Fix**: move every attribute you bind to the `PUBLIC SECTION`. Attributes that are not bound can stay private.
 
 See [App Structure → Bound Attributes Must Be Public](/cookbook/event_navigation/life_cycle#bound-attributes-must-be-public).
 
@@ -52,95 +50,95 @@ ABAP and UI5 do not share a type system:
 The control renders the raw value, parses it wrong, or treats it as empty.
 
 Where to look:
-- **Symptom**: a `DatePicker` shows the date in the wrong pattern or ignores the locale. A `CheckBox` is always unchecked although the flag is `'X'`: the attribute is a `c LENGTH 1`, not `abap_bool`. Numeric inputs lose decimals or render with the wrong separator.
+- **Symptom**: a `DatePicker` ignores the locale or shows the wrong pattern. A `CheckBox` is always unchecked although the flag is `'X'`. Numeric inputs lose decimals or show the wrong separator.
 - **Fix**: type the flag `abap_bool` and bind it directly; attach a `sap.ui.model.type.Date` / `Float` / `Currency` to the binding where the locale or the pattern matters, or write a formatter.
 
 See [Binding → Data-Type Mapping](/cookbook/model/binding#data-type-mapping) for the type-mapping table and [Formatter](/cookbook/model/formatter) for the patterns.
 
 ## Write-Back Through a Typed Formatter
 
-When `_bind( )` is wrapped in a `parts: [ … ], type: 'sap.ui.model.type.…'` binding, the type owns both directions — display and parse. If the value the user types does not match the formatter's expectations (locale, pattern, decimals, currency code), UI5 raises a parse exception and drops the write-back on the frontend. The ABAP attribute keeps its old value, and the next event arrives with stale data.
+In a binding with `parts: [ … ], type: 'sap.ui.model.type.…'`, the type formats the value for display and parses the input. If the input does not match the locale, pattern, decimals or currency code, UI5 drops the write-back. The ABAP attribute keeps its old value, and the next event arrives with stale data.
 
 Where to look:
 - **The field itself.** UI5 marks it as invalid and shows the type's message, for example `Enter a valid date …`.
-- **Fix**: verify that `formatOptions` and `constraints` cover both the display and the parse direction, and that every entry in `parts` uses `path = abap_true` so the raw model path is injected — not the full `{…}` binding string.
+- **The user typed something invalid.** `t_model_skipped` is empty then. Send the number of messages with the event and refuse the save, see [A Binding with a UI5 Type](/cookbook/model/binding#a-binding-with-a-ui5-type).
+- **Fix**: verify that `formatOptions` and `constraints` cover both the display and the parse direction, and that every entry in `parts` uses `path = abap_true`, which gives the raw model path instead of the full `{…}` binding string.
 
 See [Formatter](/cookbook/model/formatter).
 
 ## Malformed XML
 
-`z2ui5_cl_ui5_view_builder` produces XML; UI5 parses it on the frontend. A view it cannot build ends in the error dialog, and the message names the cause:
+UI5 parses the view XML on the frontend. A view it cannot build ends in the error dialog, and the message names the cause:
 
 - **XML syntax error** in a hand-written XML string (unclosed tag, bad escape) — `XML parse Error for …`, with the reason and the line.
 - **Unknown control or namespace** — `failed to load sap/m/NotAControl.js …`, or `openui5 SDK is loaded, module: … is not available in openui5`.
 - **Wrong child type** — `"…" is not valid for aggregation "…" of …`. Where the aggregation accepts an interface, UI5 only logs this, and the layout comes out wrong without an error. See the warning on the [Building a View](/cookbook/view/definition) page.
 
-ABAP notices none of these: `view_display( )` accepts any string, and the roundtrip answers 200. The view builder itself refuses only what it can see — an invalid XML name, a duplicate attribute, one `end( )` too many — with `VIEW_BUILDER_ERROR`. The [linter](/advanced/linter) finds the rest without a system.
+ABAP notices none of these: `view_display( )` accepts any string, and the roundtrip answers 200. The view builder refuses only an invalid call, with [`VIEW_BUILDER_ERROR`](#view-builder-error). The [linter](/advanced/linter) finds such errors without a system.
 
 ## Forgotten `view_display( )` After a Structural Change
 
-abap2UI5 does not re-render automatically. After `check_on_init( )`, after a navigation return, or whenever the **structure** of the view has to change (different controls, a new dialog, a switch between screens), the handler must call `client->view_display( view->stringify( ) )`. Skip the call and the frontend keeps the previous view tree — the new controls never reach the browser.
+The frontend keeps the previous view until the app sends a new one. Call `client->view_display( view->stringify( ) )` in the `check_on_init( )` branch, after a navigation return, and whenever the **structure** of the view changes (different controls, another screen).
 
 Where to look:
-- **Symptom**: blank page on first load (the `check_on_init` branch is missing `view_display`), or a button that "does nothing visible" even though state changed and the handler ran.
-- **ABAP debugger**: confirm the `ELSEIF client->check_on_event( ... )` branch executes. The bug is almost always a missing `view_display( )` call, not a wrong event.
+- **Symptom**: blank page on first load (the `check_on_init` branch is missing `view_display`), or a button without a visible effect although the handler ran.
+- **ABAP debugger**: check that the `ELSEIF client->check_on_event( ... )` branch runs. If it does, look for a missing `view_display( )` call.
 
 See [App Structure → The View Is Only Sent When You Call `view_display`](/cookbook/event_navigation/life_cycle#the-view-is-only-sent-when-you-call-view-display).
 
 ## Re-Rendering on Every Event
 
-The opposite mistake: calling `view_display( )` from every event handler, even when only model data changed. The XML is rebuilt and re-sent on every roundtrip, which causes:
+The opposite mistake: every event handler calls `view_display( )`, even when only data changed. The effects:
 - visible flicker on each click,
 - lost scroll position in tables,
 - lost focus and cursor position in inputs,
 - slower responses on large views.
 
-Rebuild only when the view structure changes. For pure state changes (an edit, a save, a row update, a popup close), change the public attribute and return — the framework compares the bound values before and after `main( )`, sends what changed, and the view rebinds.
+Call it only when the view structure changes. For everything else (an edit, a save, a row update, a popup close), change the public attribute and return: the framework sends the changed bound values, and the view shows them.
 
 See [App Structure → Lifecycle Pitfalls](/cookbook/event_navigation/life_cycle#lifecycle-pitfalls).
 
 ## Popup Not Destroyed
 
-`client->popup_display( )` opens a dialog on top of the existing main view. The popup stays open until the handler that finishes the workflow (Save, Cancel, OK) calls `client->popup_destroy( )`. A roundtrip that only changes data leaves it where it is, and its modal layer keeps the page behind it out of reach. Unasked, it closes only when the user presses Escape, when a new `view_display( )` replaces the screen, or when the app calls or leaves another app.
+A popup stays open until the handler that ends it (Save, Cancel, OK) calls `client->popup_destroy( )`, and it blocks the page behind it. It also closes when the user presses Escape, when a new `view_display( )` replaces the screen, or when the app calls or leaves another app.
 
 Where to look:
 - **Symptom**: the dialog is still open after Save or Cancel although the handler ran, and the page behind it cannot be clicked.
-- **Pair every `popup_display( )` with an explicit `popup_destroy( )`** in **every** branch that ends the dialog — Save and Cancel both need it, not just the happy path.
+- **Fix**: call `popup_destroy( )` in **every** branch that ends the dialog, Save and Cancel alike.
 
 See [Popup](/cookbook/popup_popover/popup) and the worked example in [the tutorial's Popups step](/tutorials/step-7).
 
 ## Event-Name Casing Mismatch
 
-``client->check_on_event( `POST` )`` matches only if the XML fires the event with the exact same string — case included. Typical mistakes: ``press = client->_event( `post` )`` paired with ``ELSEIF client->check_on_event( `POST` )``, or stray whitespace from a string template. The branch is skipped, no handler runs, and the click appears to do nothing.
+``client->check_on_event( `POST` )`` matches only if the XML fires the event with the exact same string — case included. Typical mistakes: ``press = client->_event( `post` )`` paired with ``ELSEIF client->check_on_event( `POST` )``, or stray whitespace from a string template. No branch runs, and the click appears to do nothing.
 
 Where to look:
-- **Browser network tab**: the request payload contains the event name as the browser sent it. Compare it character-for-character against the literal in your `check_on_event( )`.
-- **Declare a constant per event name** in the class and reference it at both ends — typos then fail to compile instead of failing silently at runtime. `client->cs_event-*` are the frontend actions of `follow_up_action( )`, not names for your own events.
+- **Browser network tab**: the request contains the event name. Compare it with the literal in your `check_on_event( )`.
+- **Fix**: declare a constant per event name and use it at both ends, so a typo fails to compile. `client->cs_event-*` are the frontend actions of `follow_up_action( )`, not names for your own events.
 
 ## State Lost Between Events
 
-Between two events the app instance is serialized into the [app draft](/get_started/glossary), a record on the **server**, and read back on the next request; the browser only carries the draft id. **Attributes** of serializable types survive — at any visibility, `PROTECTED` and `PRIVATE` included. What does not survive is everything that is not an attribute or cannot be written: local variables, `DATA(...)` declarations inside an event handler, open database cursors, acquired locks, and `REF TO` references to non-serializable objects.
+Between two events the app instance is stored in the [app draft](/get_started/glossary), a record on the **server**.
+
+- **Survives**: attributes of serializable types, at any visibility.
+- **Is lost**: local variables, `DATA(...)` declarations inside an event handler, open database cursors, locks, and references to objects that are not serializable.
 
 Where to look:
-- **Symptom**: a value set in one event is empty on the next. A calculated value built up in `check_on_init` is gone by the time the user clicks. A singleton or "global" state appears to reset between roundtrips.
-- **Fix**: move surviving state out of the method into an attribute with a concrete, serializable type — it does not have to be public for that; only `_bind( )` needs public. If serialization itself is the problem the roundtrip says so, with `APP_SERIALIZATION_ERROR`. For resources that must live server-side across events (file handles, persistent locks, expensive caches), see [Statefulness](/cookbook/expert_more/statefulness).
+- **Symptom**: a value set in one event, or calculated in `check_on_init`, is empty on the next event. A singleton or other global state is reset.
+- **Fix**: keep the value in an attribute with a concrete, serializable type. Only `_bind( )` needs it to be public. An attribute that cannot be serialized can also end in `APP_SERIALIZATION_ERROR`. For file handles, locks or expensive caches across events, see [Statefulness](/cookbook/expert_more/statefulness).
 - **The app draft expires.** Four hours by default. The next click in an app left open longer ends in the dialog *Session expired - restart the app*. A bookmark or an app state link starts the app fresh, with a toast saying so.
 
 ## Error Index
 
-The sections above start from a behavior — nothing renders, data does not
-update. This index starts from a literal message, in the error dialog of a
-failed roundtrip or in the browser console. Each entry names the cause and
-where the fix is explained.
+Error texts from the error dialog and the browser console, each with its cause
+and the fix.
 
 ### `The app 'ZCL_...' does not exist in the system or does not implement z2ui5_if_app.`
 
-The framework could not start the class named in `?app_start=` — a typo in
-the URL, a class that exists but is not activated, or a class that does not
-implement `z2ui5_if_app`. The roundtrip answers 500 and shows this message.
-Fix the name, activate the class or add the interface; the
-[Quickstart's verify step](/get_started/quickstart#_3-first-launch) covers the other
-first-launch failures around it.
+The class named in `?app_start=` has a typo, is not activated, or does not
+implement `z2ui5_if_app`. Fix the name, activate the class or add the
+interface. The [Quickstart](/get_started/quickstart#_3-first-launch) covers
+other failures of the first launch.
 
 ### `APP_START_ERROR - the app '...' could not be started.`
 
@@ -176,8 +174,7 @@ text names it:
 
 ### `BINDING_ERROR - No class attribute for binding found - Please check if the bound values are public attributes of your class`
 
-A `_bind( )` on an attribute that is not in the `PUBLIC SECTION`, or on a
-local variable. See
+A `_bind( )` on an attribute that is not public, or on a local variable. See
 [Bound Attribute Not Public](#bound-attribute-not-public).
 
 ### `BINDING_ERROR_TAB_CELL_LEVEL - Row index out of range`
@@ -191,10 +188,8 @@ table state. Up to 1.153.0 an empty table does not raise this error.
 ### `BINDING_ERROR_TAB_CELL_LEVEL - No class attribute for binding found in row <n> of '<table>' - Please check if the bound values are public attributes of your class`
 
 The same cell binding, but `val` is not a field of the row `tab_index` names.
-The cell is found by **reference**, not by value, so the classic case is a
-copy: a helper variable or a work area holding the same value instead of the
-row's own component, `tab[ n ]-comp`. Bind the component of the table row
-itself.
+The usual cause is a copy, such as a work area with the same value. Bind the
+component of the table row itself, `tab[ n ]-comp`.
 
 Two more texts carry the prefix `BINDING_ERROR_TAB_CELL_LEVEL`:
 `config-tab is no standard table` (a cell binding needs a `STANDARD TABLE`) and
@@ -212,21 +207,31 @@ built.
 public attribute of the object, `mo_data->mv_value`, or the data itself,
 `lr_data->*`.
 
+### `Binding Error - Two different filters used for the same attribute (...)`
+
+One attribute is bound twice, once with `omit_initial` and once with
+`omit_initial_paths`. Use the same option in every `_bind( )` of the attribute.
+
+### `Binding Error - _bind( json = abap_true ) needs an attribute that HOLDS JSON text ...`
+
+`json` was set for a structure, a table or an object. Write the JSON into a
+`string` attribute and bind that one; see
+[Compose the JSON in ABAP](/cookbook/model/binding#compose-the-json-in-abap).
+
 ### `APP_SERIALIZATION_ERROR - the app state could not be serialized. Please check if all generic data references are public attributes of your class`
 
-Between two events the app instance is serialized, and one attribute cannot
-be: typically a generic data reference (`REF TO data`) that is not public. The
-chained previous exception names the attribute that gave up. Make the reference
-public. A reference to an object whose class lacks `if_serializable_object` is
-not the cause: it raises nothing and comes back initial - see
-[State Lost Between Events](#state-lost-between-events) above and
-[Statefulness](/cookbook/expert_more/statefulness) for resources that must
-live across events.
+One attribute cannot be serialized, typically a generic data reference (`REF TO
+data`) that is not public. The previous exception in the chain names the
+attribute. Make the reference public.
+
+A reference to an object whose class lacks `if_serializable_object` is not the
+cause: it raises nothing and comes back initial. See
+[State Lost Between Events](#state-lost-between-events).
 
 ### `APP_SERIALIZATION_ERROR - the data reference '...' is READ-ONLY: ...`
 
-A `REF TO data` attribute is declared `READ-ONLY`. The framework has to clear
-it to write the app draft and cannot. Remove `READ-ONLY`.
+A `REF TO data` attribute is declared `READ-ONLY`, so the framework cannot
+write the app draft. Remove `READ-ONLY`.
 
 ### `NAV_APP_TARGET_NOT_BOUND - the app passed to nav_app_call/nav_app_leave is not bound`
 
@@ -235,22 +240,22 @@ instance. Create it first, `NEW zcl_my_app( )`.
 
 ### `Dispatch limit of 1000 app navigations in one request reached - check for an endless nav_app_call/nav_app_leave loop in main( )`
 
-Two apps hand control to each other forever inside a single request. The
-usual cause is a `nav_app_call( )` that runs unconditionally in `main( )`
-instead of inside an event branch. The sub-app's
-first roundtrip then immediately navigates again. Guard the navigation; see
-[Navigation](/cookbook/event_navigation/navigation/inner_app).
+Two apps call each other endlessly in one request. The usual cause is a
+`nav_app_call( )` that runs in `main( )` without a condition. Move it into an
+event branch; see [Navigation](/cookbook/event_navigation/navigation/inner_app).
 
 ### `failed to load 'sap/m/....js'` — browser console, view does not appear
 
-The error dialog shows the same message. UI5 resolved a tag in your view as a
-*control class* and requested a file that does not exist. There are two causes. The first is a control name that is
-not on the UI5 release your system serves. The second is a generic child tag
-(``ele( `footer` )``) that names an aggregation the parent does not have **on
-that release**; UI5 then tries to load it as a control. For example, the
-`footer` of `sap.m.Dialog` is public only in newer releases; on an older one,
-use `buttons`. The [linter](/advanced/linter) decides both against the release you
-target, without a system.
+The error dialog shows the same message. UI5 took a tag in your view for a
+control and requested a file that does not exist. There are two causes:
+
+- The control does not exist on the UI5 release your system serves, or its name
+  is misspelled.
+- The tag names an aggregation the parent does not have **on that release**. For
+  example, the `footer` of `sap.m.Dialog` is public only in newer releases; on
+  an older one, use `buttons`.
+
+The [linter](/advanced/linter) checks both against the release you target.
 
 ### `openui5 SDK is loaded, module: ... is not available in openui5`
 
@@ -268,26 +273,25 @@ to see what answers there.
 
 ### `Binding "/PATH" was not found in model` — browser console warning, control renders empty
 
-Not an error — the control stays empty. UI5 usually does not
-even log it. See [Binding-Path Mismatch](#binding-path-mismatch).
+The control stays empty, and UI5 usually does not even log it. See
+[Binding-Path Mismatch](#binding-path-mismatch).
 
 ### `"" is of type string, expected <enum type> for property "..."` — browser console, app dies when a table empties
 
 An enum-typed property (`type`, `state`, `valueState`, …) inside an
-aggregation template is bound to a field that arrives as an empty string.
-ABAP has no null, so an unfilled `TYPE string` serializes as `""`, and `""`
-is a member of no UI5 enum. The first render passes; the failure comes when
-the bound table is *emptied*, because UI5 then evaluates the template with no
-row behind it. Keep initial values out of the model with `_bind( )`'s
-`omit_initial_paths` (see the [Client API](/resources/api)), or give the
-binding an explicit fallback to the enum's default value.
+aggregation template is bound to a field that arrives as an empty string, which
+no UI5 enum accepts. The first rendering works; the failure comes when the
+bound table is *emptied*. Keep initial values out of the model with the
+parameter `omit_initial_paths` of `_bind( )` (see the
+[Client API](/resources/api)), or give the binding a fallback to the enum's
+default value.
 
 ### `EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive ...` — a popup does not open
 
 An old UI5 release (`1.71` to `1.82`) meets a popup that names a module it has
 not loaded yet, in a binding type or a `core:require`. It evaluates the module
-as a string, which the default policy forbids. Either bootstrap `1.84` or newer, or
-switch `'unsafe-eval'` on for `script-src` in the user exit — see
+as a string, which the default policy forbids. Either bootstrap
+`1.84` or newer, or switch `'unsafe-eval'` on for `script-src` in the user exit — see
 [Security → Older releases](/configuration/security#older-releases-switching-unsafe-eval-on).
 
 ### `The server answered with an HTML page instead of the app's data ...`
@@ -321,6 +325,13 @@ handler class of the node, or the target of the proxy route, has to call
 Frontend and backend come from different releases, for example when the
 frontend is deployed separately. Update the older one.
 
+### `Invalid URL. Only relative URLs to the same domain are allowed.`
+
+`open_new_tab` got a URL of another site. `location_reload` answers
+`Invalid redirect URL. …` and `system_logout` `Invalid logout URL. …` for the
+same reason. For an external page use `urlhelper` with `REDIRECT`, see
+[URL Handling](/cookbook/browser_interaction/url_handling#open-a-new-tab).
+
 ### `CSRF validation failed - cross-origin request rejected`
 
 Status 403: the `Origin` of the request names another host than the one the
@@ -329,36 +340,62 @@ handler sees, for example behind a proxy. See
 
 ### `403 ICFEUCONFORBIDDEN` — separately deployed frontend, every action fails
 
-The deployed UI5 app posts to the HTTP service path written in its
-`manifest.json`, and that service does not exist under this ID on your
-system. The error does not say which URL it tried. Align the
-`sap.app.dataSources.http.uri` entry with the service you created — see
+The HTTP service path in the `manifest.json` of the deployed UI5 app does not
+exist on your system. Set the entry `sap.app.dataSources.http.uri` to the
+service you created — see
 [S/4 Public Cloud](/configuration/s4_public_cloud) for the path the app of
 the branch `cloud` ships with.
 
+### `Package 01 has a subpackage with the same name` — abapGit pull
+
+The repository was linked with the folder logic *Full*, which turns both
+`src/00/01` and `src/01/01` into a package `01`. Link it again with the folder
+logic **`PREFIX`** and a short package name such as `ZABAP2UI5`. The related
+message `Package … exceeds ABAP 30-characters name limit` means that the package
+name is too long for the sub-packages.
+
+### `Sending of dynpros is not possible ...`
+
+Code called by the app opens a SAP GUI screen: `CALL SCREEN`, a `POPUP_TO_…`
+function module, an ALV, a BAPI or an exit with a dialog. An HTTP request has no
+SAP GUI. Call the variant without a dialog, or ask the question with a
+[popup](/cookbook/popup_popover/popup) of your own before the call.
+
 ### `Literals across more than one line are not allowed` — abapGit pull, and the app class is empty afterwards
 
-This failure happens at import time, not at runtime: a source line is longer
-than 255 characters. abapGit reports the error for that object and **carries
-on**. What stays behind is an empty class stub: the tree looks imported, but
-the app is gone. Split the line (in your own code: break long literals into
-`&&` chunks) and pull again. Check the abapGit log, not the package tree, to
-see which objects really arrived.
+A source line is longer than 255 characters. abapGit reports the error for that
+object and **carries on**, so an empty class stays behind. Split the line
+(break long literals with `&&`) and pull again. The abapGit log shows which
+objects really arrived; the package tree does not.
 
 ### An icon is simply missing — no message anywhere
 
-An unknown `sap-icon://` name is not an error: the icon pool finds nothing
-and the control renders without an icon, silently. Either the name does not
-exist at all (names are matched lower-cased, so a camelCase name matches
-nothing), or it entered the icon
-font *after* the UI5 release your system serves. The
-[linter](/advanced/linter) checks every icon name against the release you
-target.
+An unknown `sap-icon://` name raises no error. Either the name does not exist
+(icon names are lower case, so a camelCase name matches nothing), or it is newer
+than the UI5 release your system serves. The [linter](/advanced/linter) checks
+every icon name against the release you target.
+
+### White screen — a blank page, no dialog
+
+- UI5 did not load. The browser console (`F12`) names the file, for example a
+  blocked CDN: see [Bootstrapping](/configuration/setup/ui5_bootstrapping).
+- The handler sent no view: see
+  [Forgotten `view_display( )`](#forgotten-view-display-after-a-structural-change).
+
+### Nothing happens after a click — the button does nothing
+
+- The event name in the view and in `check_on_event( )` differ: see
+  [Event-Name Casing Mismatch](#event-name-casing-mismatch).
+- The click was dropped because another event was still running: see
+  [Enter in an Input](/cookbook/event_navigation/backend#enter-in-an-input).
+- The handler ran but sent no new view: see
+  [Forgotten `view_display( )`](#forgotten-view-display-after-a-structural-change).
+- The browser refused a frontend action: see the next entry.
 
 ### A frontend action does nothing — the reason is in the browser console
 
-An action the browser refuses raises no error and opens no dialog. It is logged
-with its name in front, for example `SCROLL_TO: no control '<id>'` or
+A refused action raises no error and opens no dialog. The console shows it with
+its name in front, for example `SCROLL_TO: no control '<id>'` or
 `BINDING_CALL: method '...' not allowed`. The **Log** tab of the
 [Developer Tools](/configuration/debugging) shows the same lines. Only a
 refused URL also opens a message box.

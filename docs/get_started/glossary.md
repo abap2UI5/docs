@@ -4,8 +4,8 @@ description: The words this manual uses for one thing each - roundtrip, app inst
 ---
 # Glossary
 
-The manual uses one word for one thing. This page says what each word means
-and links the page that explains it in full.
+What each word of this manual means, with a link to the page that explains it in
+full.
 
 ## The Words
 

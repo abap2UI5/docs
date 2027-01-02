@@ -4,17 +4,11 @@ description: Accessibility of abap2UI5 apps - the UI5 controls bring keyboard, s
 ---
 # Accessibility
 
-An abap2UI5 app is a UI5 app: its view is an XML view of standard UI5
-controls, rendered by the UI5 runtime the page bootstraps. So the
-accessibility features of UI5 apply as in any other UI5 app: keyboard
-navigation, screen reader support through ARIA attributes, high-contrast
-themes. SAP documents them in
-[Accessibility](https://ui5.sap.com/#/topic/03b914b46e624b138a6fb1b7cf2049ae)
-of the UI5 documentation.
-
-A control cannot know what the view means: a label belongs to a field only if
-the view says so, an icon button has a name only if the view gives it one.
-That part is the app's work, as in a hand-written UI5 app.
+An abap2UI5 app is as accessible as its view. The standard UI5 controls bring
+keyboard navigation, screen reader support and high-contrast themes, documented
+in [Accessibility](https://ui5.sap.com/#/topic/03b914b46e624b138a6fb1b7cf2049ae)
+of the UI5 documentation. The app adds what a control cannot know: which label
+belongs to which field, what an icon button is called, where the focus goes.
 
 | I want to… | Section |
 | --- | --- |
@@ -27,8 +21,8 @@ That part is the app's work, as in a hand-written UI5 app.
 
 ## What the Controls Bring
 
-Nothing replaces or wraps a UI5 control, so what it does for accessibility it
-does here as well:
+abap2UI5 does not replace or wrap a standard UI5 control, so each keeps its
+accessibility features:
 
 - **Keyboard.** The controls can be reached and used with the keyboard: Tab
   between them, the arrow keys inside a list, a table or a segmented button,
@@ -36,46 +30,40 @@ does here as well:
 - **Screen readers.** The controls render the ARIA roles and attributes UI5
   gives them, and read their own state - selected, expanded, required,
   invalid - to assistive technology.
-- **Themes.** The high-contrast themes of UI5 restyle every control
-  ([Themes](#themes) below).
-- **The language of the page.** UI5 sets the `lang` attribute of the page to
-  the language it runs in, which a screen reader uses to pick its voice. That
-  language follows the logon language
-  ([Logon Language](/configuration/setup/logon_language)).
+- **Themes.** The high-contrast themes of UI5 restyle every control, see
+  [Themes](#themes).
+- **The language of the page.** UI5 sets the `lang` attribute of the page, from
+  which a screen reader picks its voice. It follows the
+  [logon language](/configuration/setup/logon_language).
 
-Custom controls are the exception. A control under
-[Custom Controls](/advanced/extensibility/custom_control) - your own or one the
-framework ships - has exactly the accessibility its author wrote into it.
+The exception: a [custom control](/advanced/extensibility/custom_control), your
+own or one the framework ships, has the accessibility its author wrote into it.
 
 ## What the View Has to Say
 
-The rules below are the ones of any UI5 view. In abap2UI5 they are attributes
-in the view chain:
+The rules are those of any UI5 view, written as attributes in the view chain:
 
 - **Every input has a label.** Give the `Label` the `labelFor` of the field,
   or put both into a `SimpleForm` or `Form`, which link a label to its field.
-  A placeholder is not a label: it disappears as soon as the user types.
-- **Every icon-only button has a name.** A `Button` with an `icon` and no
-  `text` reads as "button" and nothing else. Give it a `tooltip`, or an
-  `ariaLabelledBy` pointing at a text. The same holds for a meaningful `Image`
-  (`decorative` set to `false`): it needs an `alt`.
+  A placeholder is not a label: it disappears when the user types.
+- **Every icon-only button has a name.** Give a `Button` with an `icon` and no
+  `text` a `tooltip`, or an `ariaLabelledBy` pointing at a text.
+- **Every meaningful image has a text.** An `Image` is decorative by default:
+  screen readers skip it and UI5 ignores its `alt`. Set `decorative` to `false`
+  *and* fill `alt`.
 - **A button text says what it does.** *Save order* reads well out of
   context; *OK* and *Click here* do not.
-- **Color is not the only signal.** An `ObjectStatus` with `state` `Error`
-  is red; give it a `text` and an `icon` as well, so the state reads without
-  the color. The same goes for a `valueState` on an input: add a
+- **Color is not the only signal.** Give an `ObjectStatus` with a `state` a
+  `text` and an `icon` as well, and an input with a `valueState` a
   `valueStateText`.
 - **A control names its context.** `ariaLabelledBy` and `ariaDescribedBy`
-  point at other controls by id. A `core:InvisibleText` is a text that is
-  read but not shown - the way to name a table, a list or a toolbar that has
-  no visible title.
+  point at other controls by id. A `core:InvisibleText` is read but not shown:
+  use it to name a table, a list or a toolbar without a visible title.
 - **The page has landmarks.** `sap.m.Page` takes a `landmarkInfo`
   aggregation (`PageAccessibleLandmarkInfo`) whose labels a screen reader
   uses to jump between header, content and footer.
-- **The browser tab has a title.** The page abap2UI5 delivers is called
-  *abap2UI5* until the app sets its own with `cs_event-set_title`
-  ([Title](/cookbook/browser_interaction/title)). The title is the first thing
-  a screen reader announces after a switch of tabs.
+- **The browser tab has a title.** It is *abap2UI5* until the app sets its own
+  with `cs_event-set_title` ([Title](/cookbook/browser_interaction/title)).
 
 An app that does all of it:
 
@@ -178,39 +166,45 @@ CLASS zcl_sample_accessible IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The status changes from *Not saved* to *Saved* or *Customer missing* with its
-state, and the text says it as well as the color. The help button has no text,
-so it gets a tooltip for its name and a hidden description. A save without a
-customer puts the focus back into the field that is missing.
+A save without a customer puts the focus into the empty field. The help button
+has no text, so it gets a tooltip as its name and a hidden description.
 
-The [abap2UI5 linter](/advanced/linter) checks part of this: its rule
-`missing-accessibility` reports an icon-only `Button` without `text`,
-`tooltip` or `ariaLabelledBy`, and an `Image` declared meaningful without
-`alt`. It is a hint, because neither is wrong in every view. No tool checks
-the rest of the list above.
+Two tools check part of this list. Neither replaces an audit:
+
+- The rule `missing-accessibility` of the [abap2UI5 linter](/advanced/linter)
+  gives a hint on an icon-only `Button` without `text`, `tooltip` or
+  `ariaLabelledBy`, and on an `Image` with `decorative` set to `false` without
+  `alt` or `ariaLabelledBy`.
+- `run_app` with `a11y: true` in the [MCP server](/advanced/mcp_server) checks
+  the running app: inputs without a label, icon-only buttons without a tooltip,
+  low contrast of text the app styles itself, controls Tab does not reach.
 
 ## Focus and Announcements
 
-**The focus stays where it is when the view stays.** An event that only
-changes bound values does not replace the view: UI5 updates the controls in
-place, and the focus, the caret and the scroll position stay where the user
-left them. So call `view_display( )` only when the structure changes
+**The focus stays where it is when the view stays.** An event that only changes
+bound values keeps the focus, the caret and the scroll position. So call
+`view_display( )` only when the structure changes
 ([Performance](/configuration/performance#call-view-display-once)).
 
-**After `view_display( )` the app decides.** A new view is new controls, and
-the framework does not put the focus back by itself. It sends what had the
-focus with every request - `client->get( )-s_focus`, the control id and the
-caret - and the app moves it with `cs_event-set_focus`, which also takes a
-selection range ([Focus](/cookbook/browser_interaction/focus)). Move the focus
-where the user's next step is: the first field of a new screen, the field an
-error message is about.
+**After `view_display( )` the app decides.** A new view is new controls, and the
+framework does not put the focus back. Move it with `cs_event-set_focus` to the
+user's next step: the first field of a new screen, the field an error message is
+about. Every request carries the control and the caret position that had the
+focus, in `client->get( )-s_focus` ([Focus](/cookbook/browser_interaction/focus)).
 
-**Announce what changes out of sight.** A text that appears somewhere the
-user is not looking - a count that changed, a background job that finished -
-is not read by a screen reader by itself. The frontend action
+UI5 itself moves the focus in two cases:
+
+- On a page of the app's own, the first view after the start gets the focus on
+  the first control that can take it.
+- With a [page transition](/cookbook/view/definition#page-transitions), a focus
+  that was in the old view moves to the new one.
+
+**Announce what changes out of sight.** A screen reader does not read a changed
+count or a finished background job by itself. The frontend action
 `cs_event-control_global` with `INVISIBLE_MESSAGE` and `announce` reads a text
-out without showing it (UI5 1.78 and later;
-[Frontend Actions](/cookbook/event_navigation/frontend#calling-control-methods-on-the-frontend)):
+out without showing it, see
+[Frontend Actions](/cookbook/event_navigation/frontend#calling-control-methods-on-the-frontend).
+It needs UI5 1.78; an older release only logs the call to the browser console:
 
 ```abap
 client->follow_up_action( val   = client->cs_event-control_global
@@ -220,18 +214,18 @@ client->follow_up_action( val   = client->cs_event-control_global
                                            ( `Polite` ) ) ).
 ```
 
-A message toast is shown and gone again after a few seconds; for anything the
-user must not miss, use a message box, which keeps the focus until it is
-closed ([Message](/cookbook/translation_messages/message)).
+A message toast is gone after a few seconds. For anything the user must not
+miss, use a message box, which keeps the focus until it is closed
+([Message](/cookbook/translation_messages/message)).
 
 ## Themes
 
-The theme is set in the user exit, `cs_config-theme`, or for one start with the
-URL parameter `sap-ui-theme` ([Theme](/configuration/setup/theme)). The
-high-contrast themes are `sap_horizon_hcb` (black) and `sap_horizon_hcw`
+The high-contrast themes are `sap_horizon_hcb` (black) and `sap_horizon_hcw`
 (white), and `sap_fiori_3_hcb` / `sap_fiori_3_hcw` on releases before UI5 1.102.
-A user who needs one can start an app with `?sap-ui-theme=sap_horizon_hcb` in
-the URL, or an installation can make it the default in the exit.
+
+- **For one user:** add `sap-ui-theme=sap_horizon_hcb` to the URL of the app.
+- **For everyone:** set `cs_config-theme` in the user exit
+  ([Theme](/configuration/setup/theme)).
 
 Custom CSS does not follow the theme. A color written into
 [Style / CSS](/configuration/setup/style_css) stays that color in a
@@ -240,41 +234,37 @@ the controls.
 
 ## What the Framework Does
 
-Most of what the user sees is the app's view. A few parts are the
-framework's own:
+These parts of the screen and their behavior are the framework's own:
 
 - **The busy indicator.** While a roundtrip runs, the framework shows UI5's
   global `sap.ui.core.BusyIndicator` (or sets the component busy when it is
-  embedded in a page it does not own). The flag `check_no_busy` keeps it down
-  for one event ([Handling Events in ABAP](/cookbook/event_navigation/backend#the-per-wire-options-s-ctrl)).
+  embedded in a page it does not own). The flag `check_no_busy` turns it off for
+  one event ([Handling Events in ABAP](/cookbook/event_navigation/backend#the-per-wire-options-s-ctrl)).
 - **Message boxes and toasts.** `message_box_display( )` and
   `message_toast_display( )` open `sap.m.MessageBox` and `sap.m.MessageToast`,
   UI5's own controls with UI5's own keyboard and screen reader behavior.
-- **The error dialog.** An error the app does not catch opens a
-  `sap.m.Dialog` with its focus on *Retry* where the step can be repeated,
-  and on *Restart* otherwise. It does not close with Escape,
-  on purpose: the app behind it is broken. When UI5 itself cannot render, a
-  plain HTML overlay takes its place; it carries `role="alertdialog"`,
-  `aria-modal` and a label, moves the focus into itself and keeps it there.
-  Its texts are English, whatever the logon language.
+- **The error dialog.** An error the app does not catch opens a `sap.m.Dialog`
+  with its focus on *Retry* where the step can be repeated, and on *Restart*
+  otherwise. Escape does not close it. When UI5 itself cannot render, a plain
+  HTML overlay takes its place, with `role="alertdialog"`, `aria-modal` and a
+  label; it takes the focus and keeps it. Titles and buttons of both are in
+  English, whatever the logon language.
 - **The focus of an embedded app.** An app embedded in another page does not
   take the focus from the host page.
-- **What it does not do.** It moves no focus after a `view_display( )`, adds
-  no ARIA attribute to the controls of a view, and does not check a view for
-  accessibility at run time.
+- **What it does not do.** It does not restore the focus after a
+  `view_display( )`, adds no ARIA attribute to the controls of a view, and does
+  not check a view for accessibility at run time.
 
 ## What Is Not Verified
 
 **No accessibility test suite exists for abap2UI5, and no audit has been
 made.** Nobody has measured an abap2UI5 app against WCAG or a national
-standard, and the framework's automated tests do not run an accessibility
-checker. What this page says the controls do is what UI5 says they do. What
-it says the framework does is read from the frontend's source, not
-measured with a screen reader.
+standard, and the framework's automated tests run no accessibility checker.
+This page describes the controls from the UI5 documentation and the framework
+from its source, not from a test with a screen reader.
 
-An app that has to meet a standard has to be tested as such: with the
+If your app has to meet a standard, test the app itself: with the
 keyboard alone, with a screen reader, in a high-contrast theme, and against
 the checklist your organization uses. SAP's
 [accessibility documentation for UI5](https://ui5.sap.com/#/topic/03b914b46e624b138a6fb1b7cf2049ae)
-has a chapter on testing each aspect: screen reader support, keyboard
-handling, colors and theming, text size.
+has a chapter on testing each aspect.

@@ -5,9 +5,8 @@ description: Bring SAP Joule and an abap2UI5 app together - a Joule skill that o
 # SAP Joule
 
 Joule is SAP's assistant: the user asks in a chat, and Joule answers or does
-the work. Skills, built in Joule Studio, a part of SAP Build, extend what
-Joule can do. A skill can bring the user to an abap2UI5 app, or have
-something done in the ABAP system the app runs on.
+the work. Skills, built in Joule Studio of SAP Build, extend it. A skill can
+open an abap2UI5 app, or call a service of the ABAP system the app runs on.
 
 ::: info A recipe, not a shipped feature
 Nothing on this page has been tried in a Joule tenant. It follows SAP's
@@ -19,44 +18,41 @@ documentation before you build on it, and an
 ## What a Skill Can Reach
 
 A Joule skill does not call a system directly. It calls an **action** of SAP
-Build, and an action is made from an API that a destination on SAP BTP points
-at: an OData service, or a REST API with a description of its operations.
-The skill passes values to the action and reads what it returns.
+Build, made from an API behind a destination on SAP BTP: an OData service, or
+a REST API with a description of its operations. The skill passes values to
+the action and reads what it returns.
 
-An abap2UI5 app is neither of the two. It is a user interface, reached by a
-URL, and every roundtrip carries the screen, not a business object. So a skill
-works with an abap2UI5 app in one of two ways.
+An abap2UI5 app is no such API: it is a user interface behind a URL, and its
+roundtrips carry the screen, not a business object. That leaves the two ways
+below.
 
 ## Open the App
 
-The skill answers with a link to the app, and the user goes on there. The
-link is the address users open anyway - a tile of the Fiori Launchpad, or
-the app's own URL with its start parameters:
+The skill answers with a link to the app, and the user goes on there. The link
+is the address users open anyway - a tile of the Fiori Launchpad, or the app's
+own URL with start parameters:
 
 ```
 https://sap.example.com/sap/bc/z2ui5?app_start=Z2UI5_CL_MY_APP&kunnr=4711
 ```
 
 The app reads the parameter with ``client->get_start_param( `kunnr` )``.
-Nothing else changes on the ABAP side, and the app checks the user's
-authorizations as it always does. This fits questions such as "show me the
-open orders of customer 4711": Joule finds the customer, the app shows the
-orders.
+The app has to check the user's authorizations, as for any other start. This
+fits a question such as "show me the open orders of customer 4711": Joule finds
+the customer, the app shows the orders.
 
 ## Do Something in the System
 
-An action calls a service of the ABAP system, and Joule reports what came
-back. That service is not the abap2UI5 app. It is an OData service, for
-example the one of a RAP business object, or an HTTP service with a REST
-description, built and authorized like any other API of the system. The
-abap2UI5 app and the skill then share the same business logic: the user
-works in the app, and Joule calls the same logic from the chat.
+An action calls a service of the ABAP system, and Joule reports the result.
+That service is not the abap2UI5 app, but an OData service, for example of a
+RAP business object, or an HTTP service with a REST description. Build and
+authorize it like any other API of the system. The app and the service can
+share the same business logic.
 
-[Agent-Operable Apps](/advanced/agents) go one step further: an AI agent
-operates the abap2UI5 app itself, as the user, over the Model Context
-Protocol (MCP). Whether Joule Studio can use an MCP server directly is a
-question for the current SAP documentation. Until it can, an action needs an
-OData service or a REST description in front of it.
+With [Agent-Operable Apps](/advanced/agents), an AI agent operates the
+abap2UI5 app itself, as the user, over the Model Context Protocol (MCP).
+Whether Joule Studio can use an MCP server directly is a question for the
+current SAP documentation. If it cannot, use an action as above.
 
 ## What You Need
 

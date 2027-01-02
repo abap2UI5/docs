@@ -4,9 +4,7 @@ description: The technical picture of abap2UI5 on one page — UI5 apps written 
 ---
 # In a Nutshell
 
-**Build UI5 Apps Purely in ABAP**
-
-abap2UI5 is an open-source framework for building UI5 apps in ABAP alone. As with a Selection Screen or an ALV grid, a working UI takes a few lines of ABAP:
+abap2UI5 is an open-source framework for building UI5 apps in ABAP alone. One class is one app:
 
 ```abap
 CLASS zcl_my_app DEFINITION PUBLIC.
@@ -26,7 +24,7 @@ ENDCLASS.
 
 `client` is the single parameter of `main`, passed in by the framework. [Hello World](/get_started/hello_world) runs this class in your system and explains it.
 
-A finished app is a UI5 app like any other — a selection screen, a table, a dialog, all built from one class:
+A finished app is a UI5 app like any other:
 
 ![An abap2UI5 app: a selection form above a table of invoices, with a dialog editing one row](/tutorials/walkthrough-preview.webp)
 
@@ -47,7 +45,7 @@ what it runs on. What it can build, how it compares and what it costs is on
 
 The frontend is a UI5 shell that only renders. Your ABAP class builds a UI5 XML view. The framework sends it to the browser in one response, together with the JSON model its controls bind to. Every user interaction comes back as a fresh call into `main( )`. No OData service sits in between.
 
-One click is one **roundtrip**: the browser sends a request, `main( )` runs once, the answer comes back. No ABAP session waits between two clicks. After each roundtrip the framework saves your app object on the server, and the browser keeps only the id of that copy. Before the next call of `main( )` the copy is restored, so your app is as the user left it. The saved copy is the app **draft** (not a RAP draft). An app is therefore stateless and scales like any other UI5 app. The terms are defined in the [Glossary](/get_started/glossary). For the few cases that need a pinned session, a [stateful mode](/cookbook/expert_more/statefulness) exists.
+One click is one **roundtrip**: the browser sends a request, `main( )` runs once, the answer comes back. No ABAP session waits between two clicks. After each roundtrip the framework saves your app object on the server, and the browser keeps only the id of that copy. Before the next call of `main( )` the copy is restored, so your app is as the user left it. The saved copy is the app **draft** (not a RAP draft), and an app is therefore stateless. The terms are defined in the [Glossary](/get_started/glossary). For the few cases that need a pinned session, a [stateful mode](/cookbook/expert_more/statefulness) exists.
 
 ![One roundtrip in five steps: the draft is loaded, the user's changes are applied, main( ) runs, the response is built and the draft is saved under a new id](/get_started/roundtrip.svg)
 
@@ -58,9 +56,8 @@ The pattern is *HTML Over-the-Wire*, the idea behind htmx, Hotwire and Phoenix L
 
 ## What Follows from That
 
-- **A thin frontend.** The browser only renders. Logic, data and state stay in
-  the backend, so there is nothing to configure on the client and no cache to
-  clear.
+- **A thin frontend.** Logic, data and state stay in the backend, so there is
+  nothing to configure on the client.
 - **One request per click.** The data comes in the same response as the view:
   no OData call per control. → [Performance](/configuration/performance)
 - **No service to query from outside.** The browser gets only what the app puts

@@ -180,6 +180,9 @@ export const SYNONYMS = [
   ['login', 'logon'],
   ['logon', 'login'],
   ['dropdown', 'select'],
+  ['modal', 'popup'],
+  ['spinner', 'busy'],
+  ['dark', 'theme'],
   ['excel', 'xlsx'],
   ['xlsx', 'excel'],
 ];

@@ -6,12 +6,12 @@ description: Change many instances of a RAP business object at once - select the
 ---
 # Mass Change
 
-Fifty travels need a new booking fee, or all trips of one agency move by a
-week. A database `UPDATE` would skip the business object's validations. The
-job is a screen where the user selects the rows, says once what should
-change, sees the result and saves it all through the business object.
+Change many instances at once: the user selects the rows, says once what should
+change, checks a preview and saves. The save goes through the RAP business
+object, because a database `UPDATE` would skip its validations.
 
-The worked example is `Z2UI5_CL_SMPS_APP_029` in
+You need a RAP business object with `update`, on ABAP Platform 1909 or later,
+or ABAP Cloud. The worked example is `Z2UI5_CL_SMPS_APP_029` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
 `03`), on the travel business object `Z2UI5_R_SMPS_TRV`. To install it, see
 [Getting the Sample](/tutorials/everyday/#getting-the-sample).
@@ -24,15 +24,14 @@ The worked example is `Z2UI5_CL_SMPS_APP_029` in
 | **Preview** | The app computes the new values for every selected row and shows them next to the old ones. The business object is not touched |
 | **Apply** | One `MODIFY ENTITIES ... UPDATE` for all previewed rows, then `COMMIT ENTITIES`. Every refusal goes back to its row |
 
-A change described as "move the begin date by 30 days" is easy to get wrong.
-The preview shows `2026-12-01` above `2026-11-01` for every row, so a mistake
-is visible before it is saved.
+For "move the begin date by 30 days", the preview shows `2026-12-01` above
+`2026-11-01`, so a mistake is visible before it is saved.
 
 ## Step 1: Let the User Select Rows
 
-Give the row structure a flag and bind the table's `selected` property to it.
-The binding is two-way, so after the next roundtrip the flag says which rows
-the user selected:
+Give the row structure a flag and bind the `selected` property of the
+`ColumnListItem` to it. After the next roundtrip, the flag says which rows the
+user selected:
 
 ```abap
 DATA(table) = page->ele( `Table`
@@ -71,13 +70,12 @@ TRY.
 ENDTRY.
 ```
 
-An empty fee means "keep the value". Say so in the form's placeholder text.
+An empty fee means "keep the value". Say so in the placeholder of the input.
 
 ## Step 3: Preview
 
-For every selected row, compute the new values and write them into the row.
-In the table, an `ObjectIdentifier` shows the new value as its title and the
-old one below it - "before and after" without two columns per field:
+For every selected row, compute the new values and write them into the row. An
+`ObjectIdentifier` shows the new value as its title and the old one below it:
 
 ```abap
 )->tag( `ObjectIdentifier`
@@ -85,15 +83,15 @@ old one below it - "before and after" without two columns per field:
     )->a( n = `text`  v = `{BEGIN_DATE}`
 ```
 
-Apply saves what the preview shows, not what the form says now. The sample
-remembers that a preview exists and only enables Apply after one.
+Apply saves what the preview shows. A later change of the form or the selection
+counts only after the next Preview. The sample enables Apply only after a
+preview.
 
 ## Step 4: Save All Rows at Once
 
-One statement with every row. `t_update` holds the previewed values converted
+Send every row in one statement. `t_update` holds the previewed values converted
 back into the types of the business object. An UPDATE names its instances by
-key, so there is no `%cid` to invent; the key is what every answer carries
-back:
+key, and every answer carries that key back:
 
 ```abap
 MODIFY ENTITIES OF z2ui5_r_smps_trv
@@ -108,13 +106,12 @@ MODIFY ENTITIES OF z2ui5_r_smps_trv
   REPORTED DATA(s_reported).
 ```
 
-`UPDATE FIELDS` lists the fields that change. A field that is not listed
-keeps its value even if the structure carries one: the description of fifty
-travels is not overwritten with an empty string.
+`UPDATE FIELDS` lists the fields that change. A field that is not listed keeps
+its value.
 
-Then `COMMIT ENTITIES RESPONSE OF`, where the validations run. For both
-answers, the refused keys are in `FAILED` and their messages in `REPORTED`
-under the same key:
+Then `COMMIT ENTITIES RESPONSE OF` runs the validations. Both statements return
+the refused keys in `FAILED` and their messages in `REPORTED` under the same
+key:
 
 ```abap
 LOOP AT s_failed_commit-travel INTO DATA(failed_commit).
@@ -125,31 +122,34 @@ LOOP AT s_failed_commit-travel INTO DATA(failed_commit).
 ENDLOOP.
 ```
 
-In the sample, moving only the begin date by 30 days pushes some trips past
-their end date. `validateDates` refuses those rows at the COMMIT, and the
-preview table shows the reason on each of them.
+A business object may refuse a row without a message. Write a text of your own
+into the status then, as the sample does.
+
+To see a refusal in the sample, move only the begin date by 30 days: some trips
+then begin after their end date, and `validateDates` refuses them at the COMMIT.
 
 ## Step 5: After a Refusal
 
-A COMMIT saves all rows or none. After a refusal, call `ROLLBACK ENTITIES` so
-the changes leave the transactional buffer, mark the refused rows as errors
-and the others as "not saved", and keep the preview on screen. The user can
-deselect the refused rows, or change the description of the change, and press
-Preview again.
+A COMMIT saves all rows or none. After a refusal:
 
-If the rows are independent and what can be saved should be saved, use the
-retry from [Excel Import into RAP](/tutorials/everyday/excel_import_rap#all-or-nothing-or-row-by-row):
-roll back, drop the refused rows, send the rest again.
+1. Call `ROLLBACK ENTITIES`, so the changes leave the transactional buffer.
+2. Mark the refused rows as errors and the others as "not saved".
+3. Keep the preview on screen. The user deselects the refused rows or corrects
+   the form, and presses Preview again.
+
+If the rows are independent and the good ones should be saved anyway, use the
+retry from [Excel Import into RAP](/tutorials/everyday/excel_import_rap#all-or-nothing-or-row-by-row).
 
 ## Limits and Variants
 
 - **Many rows.** Several hundred rows per COMMIT are fine. For thousands,
-  save in packages, and say in the status which package a row was in.
-- **Only what the user may change.** If the business object has instance feature
-  control, ask it before offering the change. `GET PERMISSIONS` tells per row
-  whether an update is allowed. The preview can then mark the rows the business
-  object would not accept. `Z2UI5_CL_SMPS_APP_017` in package `12` of
-  samples-stack shows the statement.
+  save in packages, and say in the status which package a row was in. A table
+  without `growing` shows only its first 100 rows - see
+  [More than 100 Rows](/cookbook/model/size_limit).
+- **Only what the user may change.** With instance feature control,
+  `GET PERMISSIONS` tells per row whether an update is allowed, so the preview
+  can mark the others. Sample: `Z2UI5_CL_SMPS_APP_017` in package `12` of
+  samples-stack, which needs ABAP Platform 2025 or ABAP Cloud.
 - **A row someone else changed after the preview.** Apply overwrites it; the
   sample does not check. To refuse such a row, remember its `LastChangedAt`
   and compare it as in

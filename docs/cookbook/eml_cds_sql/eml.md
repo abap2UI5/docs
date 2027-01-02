@@ -12,13 +12,11 @@ description: Read, create and change RAP business objects with EML from an abap2
 
 EML, the Entity Manipulation Language, is the ABAP syntax for working with RAP
 business objects: `READ ENTITIES` reads them, `MODIFY ENTITIES` creates,
-changes and deletes them, and `COMMIT ENTITIES` saves. An abap2UI5 app can
-use all three in its event handlers.
+changes and deletes them and calls their actions, and `COMMIT ENTITIES` saves.
 
 Use EML when a RAP business object for your data exists: its validations
 and determinations then run for your app as well. Without a business
-object, read and write with [ABAP SQL](/cookbook/eml_cds_sql/abap_sql); no
-example outside this chapter needs EML.
+object, read and write with [ABAP SQL](/cookbook/eml_cds_sql/abap_sql).
 
 Two things differ from EML inside a RAP handler:
 
@@ -34,7 +32,7 @@ own business object, so they run on a system without `I_SalesOrderTP`.
 ## Read and Modify {#eml-1}
 
 ### Read
-`READ ENTITIES` fetches a sales order by its key and the view shows it in a UI5 table. A key that does not exist leaves the result empty and comes back in `FAILED`; it raises no exception:
+`READ ENTITIES` fetches a sales order by its key, and the view shows it in a UI5 table. A key that does not exist raises no exception: the result stays empty, and the key comes back in `FAILED` when you add `FAILED DATA(…)` to the statement:
 <!-- playground: no Run button — EML needs a CDS entity and a behavior definition, which only a system has -->
 ```abap
 CLASS zcl_sample_eml_read DEFINITION PUBLIC.
@@ -148,17 +146,39 @@ ELSEIF client->check_on_event( `CREATE` ).
 ```
 Why the app commits itself, and which RAP restrictions do not apply to it, is on [RAP](/cookbook/eml_cds_sql/rap#using-rap-functionality-from-outside).
 
+### Update, Delete and Actions
+These operations take the key of an existing instance instead of a `%cid`. The examples use the business object of the [working samples](#working-samples):
+
+```abap
+MODIFY ENTITIES OF z2ui5_r_smps_trv
+       ENTITY travel
+       UPDATE FIELDS ( description )
+       WITH VALUE #( ( travelid    = travel_id
+                       description = `New text` ) )
+       FAILED   DATA(ls_failed)
+       REPORTED DATA(ls_reported).
+```
+
+For the other two, replace `UPDATE FIELDS … WITH …`:
+
+| To | Write |
+|---|---|
+| delete the instance | `DELETE FROM VALUE #( ( travelid = travel_id ) )` |
+| call the action `acceptTravel` | `EXECUTE acceptTravel FROM VALUE #( ( travelid = travel_id ) )` |
+
+Then check `ls_failed` and commit, as shown for `CREATE`.
+
 ## Failure Handling
 
-EML statements (`MODIFY ENTITIES`, `READ ENTITIES`, `COMMIT ENTITIES`) report problems in the structures `FAILED` (which entities failed) and `REPORTED` (the messages explaining why), not by raising exceptions: an unchecked `FAILED` looks like success while the data was never written.
+EML statements raise no exception for a failed operation. They fill two structures: `FAILED` (which instances failed) and `REPORTED` (the messages explaining why). An unchecked `FAILED` looks like success while the data was never written.
 
 What to handle:
 - **Each `MODIFY`**: check `FAILED` before the commit.
 - **The commit**: most validations run only at `COMMIT ENTITIES`, so a clean `MODIFY` can still be refused here. Check its `FAILED` too.
-- **The buffer**: after any failure, call `ROLLBACK ENTITIES`. Otherwise the changes stay in the transactional buffer, and the next EML statement of the handler runs into them.
+- **The buffer**: after any failure, call `ROLLBACK ENTITIES`. Otherwise the changes stay in the transactional buffer and the next EML statement runs into them; it can end the request with `CX_SADL_DUMP_APPL_MODEL_ERROR`.
 - **Exceptions**: they come from the ABAP around the statement, such as `cx_sy_conversion_no_number` when typed text goes into an amount field. A `TRY … CATCH` covers these. A locked instance is no exception; it comes back in `FAILED`.
 
-The full pattern; `REPORTED` goes to the user as it is:
+The full pattern:
 
 ```abap
 TRY.
@@ -192,10 +212,10 @@ TRY.
 ENDTRY.
 ```
 
-- `message_box_display( )` takes the RAP response structure as it is: it recognizes the `%msg` references in every entity's `REPORTED` table, reads their texts and shows one box typed by the most severe message, `error` before `warning`.
+- `message_box_display( )` takes the whole `REPORTED` structure: it reads the texts of every entity's messages and shows one box, typed by the most severe message.
 - Check `FAILED`, not `REPORTED`, to decide whether the call failed: a failure can come back without a single message.
-- ``type = `error` `` is for that case. The messages bring their own type, so it is not read when there are any; over an empty `REPORTED` it shows the standard text *The operation failed, no further details available*, where the box would otherwise not open at all.
-- An exception object works the same way — the box reads the text out of it.
+- ``type = `error` `` is for that case: over an empty `REPORTED` the box shows *The operation failed, no further details available*. Without it, no box opens. When there are messages, they set the type themselves and the parameter is not read.
+- An exception object works the same way: the box shows its text.
 - For an exception you do *not* catch, see [Errors and Exceptions](/cookbook/event_navigation/exception).
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->

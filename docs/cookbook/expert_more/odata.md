@@ -7,7 +7,7 @@ description: Bind a view to an OData V2 service next to the ABAP model with the 
 ---
 # OData
 
-By default, a view binds public attributes of the app class with `_bind`. For large datasets, a view can also bind an existing OData service: OData brings pagination and growing.
+A view can bind an existing OData V2 service next to the attributes bound with `_bind`. Use it for large datasets, which the browser then loads in batches.
 
 ## Define Additional Model
 The action creates the model and exposes it under the name `FLIGHT`:
@@ -25,14 +25,13 @@ client->follow_up_action(
 2. the model name (empty for the view's default model)
 3. optional: the URI of an annotation file the model loads with its metadata. Smart controls read their `UI.LineItem` and value-help annotations from it.
 
-The browser fetches the service itself; the ABAP side of the app never reads it. So the service must be on the same origin as the abap2UI5 page and active, and the logged-in user needs the authorization for it. The services on this page belong to SAP's flight reference scenario (`/DMO/`, ABAP Platform 1909 or higher): install it and publish its OData V2 service bindings `/DMO/UI_FLIGHT_R_V2` and `/DMO/API_TRAVEL_U_V2` in ADT, or use V2 services of your own.
-
-The model belongs to the main view: it is created when the action runs and destroyed with the next `view_display( )`. So the action goes next to the display, in the navigated branch, not into every handler.
-
-With an empty model name the service replaces the default model, and the app's own data moves to a model named `http`: bind it with `_bind( val = … switch_default_model = abap_true )`, see [Binding](/cookbook/model/binding#switch-default-model).
+- **Access.** The browser calls the service itself. The service must be active and on the same origin as the abap2UI5 page, and the logged-in user needs the authorization for it.
+- **Lifetime.** The model belongs to the main view and is destroyed with the next `view_display( )`. Call the action right after each `view_display( )`, not in every handler.
+- **Example services.** They belong to SAP's flight reference scenario (`/DMO/`, ABAP Platform 1909 or higher). Install it and publish its OData V2 service bindings `/DMO/UI_FLIGHT_R_V2` and `/DMO/API_TRAVEL_U_V2` in ADT, or use V2 services of your own.
+- **Default model.** With an empty model name the service replaces the default model, and the app's own data moves to a model named `http`: bind it with `_bind( val = … switch_default_model = abap_true )`, see [Binding](/cookbook/model/binding#switch-default-model).
 
 ## Bind Data
-Bind the OData model in the view. For a non-default model, name the model in every binding:
+Name the model in every binding, unless it is the default model:
 ```abap
 DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
     )->ele( n = `View` ns = `mvc`
@@ -76,10 +75,10 @@ DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
                             )->tag( `Text`
                                 )->a( n = `text` v = `{FLIGHT>CountryCode}` ).
 ```
-`growing` loads the data in batches instead of all at once.
+`growing` loads the rows in batches instead of all at once.
 
 ## Full Example
-The view and the model are set up once, in the navigated branch; an event handler would leave both alone:
+The view and the model are set up in the navigated branch:
 ```abap
 CLASS zcl_sample_odata DEFINITION PUBLIC.
 
@@ -206,7 +205,7 @@ client->follow_up_action(
 ```
 
 ## Metadata Binding
-SAP OData services often carry extra annotations in their metadata, here `/sap/opu/odata/DMO/API_TRAVEL_U_V2/$metadata`. The definition of the entity `Currency`, shortened:
+The metadata of an SAP OData service carries translated labels. A binding can read them, for example as column headers. The entity type `Currency` in `/sap/opu/odata/DMO/API_TRAVEL_U_V2/$metadata`, shortened:
 ```xml
 <EntityType Name="Currency" sap:label="Währung">
   <Property Name="Currency" Type="Edm.String"
@@ -219,18 +218,18 @@ SAP OData services often carry extra annotations in their metadata, here `/sap/o
             sap:label="ISO-Code"/>
 </EntityType>
 ```
-Bind these annotations in the view to reuse backend translations, for example as a `label`. The metadata binding path follows this pattern:
+The metadata binding path follows this pattern:
 
 ```text
 {MODEL>/#EntityType/PropertyName/@sap:annotation}
 ```
 
-- **`TRAVEL>`** — the named OData model
-- **`/#Currency`** — `#` switches to the metadata document, `Currency` is the entity type name (it must exactly match `<EntityType Name="Currency">`)
-- **`/Currency`** — the property name within that entity type
-- **`/@sap:label`** — the SAP annotation attribute (here: the translated label text)
+So `{TRAVEL>/#Currency/Currency/@sap:label}` resolves to the label in the logon language of the user, here `Währung`:
 
-So `{TRAVEL>/#Currency/Currency/@sap:label}` resolves to the value of `sap:label="Währung"` from the metadata — shown in the user's logon language.
+- **`TRAVEL>`** — the named OData model
+- **`/#Currency`** — `#` switches to the metadata, `Currency` is the `Name` of the `<EntityType>`, spelled exactly the same
+- **`/Currency`** — the property of that entity type
+- **`/@sap:label`** — the annotation attribute
 
 ```abap
 DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
@@ -294,7 +293,7 @@ unless its row names another of the three sample repositories — pull that repo
 
 | Sample | Class |
 |---|---|
-| Two Models in One View — one table bound to each, column headers from the metadata | [`Z2UI5_CL_SMPS_APP_315`](https://github.com/abap2UI5/samples-stack/blob/main/src/01/z2ui5_cl_smps_app_315.clas.abap) · [samples-stack](https://github.com/abap2UI5/samples-stack), branch `01-odata` |
+| Two Models in One View — one table bound to each, the first with its column headers from the metadata | [`Z2UI5_CL_SMPS_APP_315`](https://github.com/abap2UI5/samples-stack/blob/main/src/01/z2ui5_cl_smps_app_315.clas.abap) · [samples-stack](https://github.com/abap2UI5/samples-stack), branch `01-odata` |
 | Switch Default Model — device, HTTP and OData model side by side - GWSAMPLE_BASIC | [`Z2UI5_CL_SMPS_APP_314`](https://github.com/abap2UI5/samples-stack/blob/main/src/02/z2ui5_cl_smps_app_314.clas.abap) · [samples-stack](https://github.com/abap2UI5/samples-stack), branch `02-smart-controls` |
 
 <!-- samples:end -->

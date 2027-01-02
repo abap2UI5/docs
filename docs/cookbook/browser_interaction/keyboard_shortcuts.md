@@ -6,7 +6,7 @@ description: Bind a key combination to a named backend event with the keyboard_s
 ---
 # Keyboard Shortcuts
 
-The `keyboard_shortcut` frontend action binds a key combination to a **named backend event**. Pressing it fires the event like a button press, and the browser default for the combination is suppressed.
+The `keyboard_shortcut` frontend action binds a key combination to a **backend event**. Pressing the keys fires the event like a button press and suppresses the browser's own reaction.
 
 ## Registering a Shortcut
 
@@ -63,9 +63,9 @@ ENDCLASS.
 ## Behavior
 
 - **Spelling** follows the UI5 convention: `Ctrl+S`, `Ctrl+Shift+D`, `F2`. Common aliases are normalized (`Cmd`/`Command` → `Meta`, `Control` → `Ctrl`, `Esc` → `Escape`, `Return` → `Enter`, …), so registration and keypress match for any spelling. The `+` key itself is spelled with the separator as the key: `Ctrl++`.
-- **A character the layout only produces with Shift** arrives with Shift held. Examples are `+` and `?` on a US keyboard and the digits on AZERTY. A registration without `Shift` therefore matches it as well. `Ctrl+Shift+S` and `Ctrl+S` stay apart, because for a letter Shift decides the case.
-- **The focused field is committed first.** A shortcut pressed while typing in an input comes before the field's `change`. The frontend therefore commits the field the way leaving it would, and the backend sees the typed value.
-- **One registration per combination and scope.** Registering the same combination again rebinds it — no need to unregister first.
+- **A character the layout only produces with Shift** arrives with Shift held. Examples are `+` and `?` on a US keyboard and the digits on AZERTY. A registration without `Shift` matches it as well. For letters, `Ctrl+Shift+S` and `Ctrl+S` stay apart.
+- **The focused field is committed first.** The backend sees what the user has typed, also when the shortcut is pressed inside the input.
+- **One registration per combination and scope.** Registering the same combination again replaces it.
 - **Unregister** a combination by sending it with an empty event name:
 
 ```abap
@@ -74,9 +74,9 @@ client->follow_up_action( val   = client->cs_event-keyboard_shortcut
                                            ( `` ) ) ).
 ```
 
-- **Lifetime:** the registry lives in the frontend and survives every roundtrip until the app is left. Navigating to another app starts from an empty set.
+- **Lifetime:** a shortcut survives every roundtrip until the app is left. The next app starts without shortcuts.
 
-The same registration works without a backend roundtrip: write the `follow_up_action( )` call as a view attribute, with the identical `t_arg` — see [the two positions](/cookbook/event_navigation/frontend#the-two-positions).
+The registration also works without a roundtrip: write the same `follow_up_action( )` call into a view attribute — see [the two positions](/cookbook/event_navigation/frontend#the-two-positions).
 
 ## Scoped Shortcuts
 
@@ -97,7 +97,7 @@ client->follow_up_action( val   = client->cs_event-keyboard_shortcut
                           t_arg = VALUE #( ( `Ctrl+S` ) ( `POPUP_SAVE` ) ( client->cs_view-popup ) ) ).
 ```
 
-A slot-scoped shortcut is dispatched through that slot's own controller, so what the user typed into the dialog travels with the event, as the dialog's own Save button would send it. An empty event name removes the registration of that scope only — `( `Ctrl+S` ) ( `` ) ( client->cs_view-popup )` leaves the page-level `SAVE` in place.
+A slot-scoped shortcut sends what the user typed into that slot, as the popup's own Save button does. An empty event name removes the registration of that scope only — `( `Ctrl+S` ) ( `` ) ( client->cs_view-popup )` leaves the page-level `SAVE` in place.
 
 For controlling the *soft keyboard* on mobile devices, see [Soft Keyboard](/cookbook/browser_interaction/soft_keyboard).
 

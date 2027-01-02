@@ -4,9 +4,9 @@ description: Developing abap2UI5 apps with an AI assistant - start in one minute
 ---
 # Developing with AI
 
-An abap2UI5 app is one ABAP class. View, logic and data live in one file, with
-no OData service, no frontend project and no deployment. An AI assistant
-writes that well, and it can check the result without an SAP system.
+An AI assistant can write a complete abap2UI5 app and check it without an SAP
+system, because the app is one ABAP class: no OData service and no frontend
+project. This page gets you started and lists every tool.
 
 ## Start in One Minute
 
@@ -58,14 +58,15 @@ Build an abap2UI5 app: a table of flights with a search field.
 ```
 
 To see that the install worked, ask *"which abap2UI5 tools do you have?"*. The
-assistant lists tools such as `examples`, `app_guide` and `validate_view`.
+assistant lists tools such as `examples`, `app_guide` and `validate_view`. If
+it lists none, its MCP server is not registered: repeat the install.
 
 The last command installs the skills alone. For the tools,
 [register the MCP server](/advanced/mcp_server#registering-it-with-your-client)
 as well.
 
-[AI Setup: The Recommended Path](/advanced/ai_path) has the next steps: the
-checks on every change, and a screenshot of the running app.
+The next steps are the checks on every change and a screenshot of the running
+app: [AI Setup: The Recommended Path](/advanced/ai_path).
 
 ### In Any Chat {#paste-the-essentials}
 
@@ -107,11 +108,13 @@ Complete prompts for whole apps are on
 
 ### Run What You Got
 
-Each way yields one class. Paste it into the
-[playground](https://abap2ui5.github.io/browser-playground/) to see it run in
-the browser. Or create it in a system that has
-[abap2UI5 installed](/configuration/installation), activate it and open
-`https://<host>:<port>/sap/bc/z2ui5?app_start=<class>`.
+Each way yields one class. To run it:
+
+- **In the browser:** paste it into the
+  [playground](https://abap2ui5.github.io/browser-playground/).
+- **In a system** that has [abap2UI5 installed](/configuration/installation):
+  create the class, activate it and open
+  `https://<host>:<port>/sap/bc/z2ui5?app_start=<class>`.
 
 ## The Tools
 
@@ -132,14 +135,12 @@ an SAP system.
 | [Headless frontend](/advanced/tooling#_6-headless-frontend-a-user-session-as-an-abap-unit-test) | runs a whole user session as an ABAP Unit test | you test an app without a browser |
 | [Agent add-on](/advanced/agents#in-production-the-agent-add-on) | an MCP endpoint in the SAP system | agents should operate finished apps for your users |
 
-[Tooling](/advanced/tooling) walks through all of them in the order a
-developer meets them. Which npm package is behind which tool is on
-[npm Packages](/advanced/npm_packages).
+[Tooling](/advanced/tooling) describes them one by one;
+[npm Packages](/advanced/npm_packages) says which package is behind which tool.
 
 ### What the Assistant Reads
 
-Four files describe the project to a machine. An assistant that has read one
-of the first two works from what abap2UI5 is today, not from what it recalls:
+Four files give an assistant the current state of abap2UI5:
 
 | File | What it answers |
 | --- | --- |
@@ -150,21 +151,20 @@ of the first two works from what abap2UI5 is today, not from what it recalls:
 
 ## When the Assistant Finds a Bug
 
-An assistant that hits a defect of abap2UI5 or its tools tends to work around
-it, and the next developer runs into the same thing. Ask it to show the defect
-with the smallest app that reproduces it, and to draft the issue for you.
+When the assistant hits a defect of abap2UI5 or its tools, ask it to reproduce
+the defect with the smallest possible app and to draft the issue for you.
 
-With the [MCP server](/advanced/mcp_server) from 1.4.0 on, that is one tool
-call, `report_issue`. It fills in the bug form of the right
-repository and lists the open issues that look the same. It posts nothing: you
-read the draft and file it. Without the server, the bug form of
+With the [MCP server](/advanced/mcp_server) from 1.4.0 on, the tool
+`report_issue` does that. It fills in the bug form of the right repository and
+lists open issues that look the same. It posts nothing: you read the draft and
+file it. Without the server, the bug form of
 [abap2UI5](https://github.com/abap2UI5/abap2UI5/issues/new?template=bug_report.yml)
 takes the same fields.
 
 ## Next Steps
 
 - [Prompts to Try](/get_started/prompts) — complete prompts for whole apps
-- [AI Setup: The Recommended Path](/advanced/ai_path) — the full setup in three
+- [AI Setup: The Recommended Path](/advanced/ai_path) — the setup in three
   steps, and what each one costs
 - [Working Off-Stack](/advanced/working_off_stack) — the repository the checks
   run in

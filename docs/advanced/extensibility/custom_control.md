@@ -29,6 +29,8 @@ BSP):
    `app/webapp` into the BSP files under `src/01`; commit both.
 3. Pull the fork with abapGit, and check in `SICF` that
    `/sap/bc/ui5_ui5/sap/z2ui5_ccc` is active.
+4. Open `?app_start=z2ui5_cl_ccc_sample_00`, the check app of the template: when
+   its badge shows and reacts to a click, the BSP is served.
 
 The browser loads the control from `/sap/bc/ui5_ui5/sap/z2ui5_ccc/cc/Example.js`
 the first time a view uses it. That is your own system, so the default
