@@ -4,64 +4,11 @@ description: The user exit z2ui5_if_ui5_exit - when set_config_http_get and set_
 ---
 # User Exits
 
-The framework has one extension point for an installation: the interface
+An installation configures abap2UI5 with one class that implements the interface
 [`z2ui5_if_ui5_exit`](https://github.com/abap2UI5/abap2UI5/blob/main/src/02/z2ui5_if_ui5_exit.intf.abap).
-A class that implements it, in a package of your own and **not** in the abap2UI5
-packages, is found by the framework and called on every request. The shipped
-class
-[`z2ui5_cl_ui5_user_exit`](https://github.com/abap2UI5/abap2UI5/blob/main/src/01/04/z2ui5_cl_ui5_user_exit.clas.abap)
-looks the class up and fills every field of the configuration with its default.
-Only then does it call yours. So an exit sets the fields it cares about and
-leaves the rest alone.
-
-Only one exit can be active. When more than one class implements the
-interface, the lookup sorts them by name and takes the first, so a second
-class added by a transport silently replaces the first; keep it to one. A
-class the lookup names but cannot instantiate — a constructor that raises, a
-class left inactive — is a visible 500 on the first request, not a silent
-fall-back to the defaults.
-
-## The two methods
-
-Both methods take an `is_context` importing parameter describing the request
-and a `cs_config` changing parameter holding the configuration. Neither is
-promised to run exactly once: `set_config_http_get` runs for the page and
-again for the headers of every later response, and `set_config_http_post` is
-asked once per request but again after it raised. So neither may keep state or
-write to the database: read configuration, set fields, return.
-
-| Method | Called when | How often | Must be |
-|---|---|---|---|
-| `set_config_http_get` | the browser asks for the page (GET), and for every later response, to read its `t_security_header` | at most once per request | cheap, and without side effects |
-| `set_config_http_post` | on every POST and HEAD: the CSRF check, the monitor switch, the draft cleanup, the error response | once per request; again after an exit that raised | cheap and idempotent: the same input gives the same output |
-
-**`set_config_http_get`** runs at most once per request. On the page request —
-the GET that fetches the HTML shell — the result builds the page: UI5 source
-and theme, the Content-Security-Policy, the installation's CSS, extra
-bootstrap attributes. On every other request, the POST roundtrips included,
-the same result is read once more for its `t_security_header`, which every
-response of the handler carries. The handler caches the structure per
-request, so the method is not called a second time for the headers.
-
-**`set_config_http_post`** is what the backend decides per roundtrip. Several
-places of one request read its fields:
-
-- the CSRF check on every POST and HEAD, before any app code runs
-- the roundtrip monitor, to see whether it is switched on
-- the draft cleanup on an app's first start
-- the error response, to decide how much of an exception the browser may see
-- the start page's check of the same flag
-
-The framework asks the exit once per request and hands the answer to all of
-them. Two cases call it again: an exit that raised is asked by the next
-reader, and a reader outside an HTTP request asks every time. The answer is
-never kept beyond the request, so a switch the exit flips takes effect on the
-next roundtrip. The method still has to be cheap and idempotent: the same
-input gives the same output, and nothing changes because it ran.
-
-The example sets the theme and keeps drafts twice as long as the default. A
-class with the settings a productive system needs is on
-[Go-Live Checklist](/configuration/productive_usage#a-production-user-exit):
+Create it in a package of your own, **not** in the abap2UI5 packages, and
+activate it: the framework finds it by the interface, there is nothing to
+register. This one sets the theme and keeps drafts twice as long as the default:
 
 ```abap
 CLASS zcl_sample_user_exit DEFINITION PUBLIC.
@@ -90,30 +37,58 @@ CLASS zcl_sample_user_exit IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The interface has no default implementation for either method, so a class
-implements both, even when one of them stays empty.
+Implement both methods, even when one stays empty. `cs_config` arrives filled
+with the defaults of the shipped class
+[`z2ui5_cl_ui5_user_exit`](https://github.com/abap2UI5/abap2UI5/blob/main/src/01/04/z2ui5_cl_ui5_user_exit.clas.abap),
+so set only the fields you want to change. A class with the settings a
+productive system needs is on
+[Go-Live Checklist](/configuration/productive_usage#a-production-user-exit).
+
+Only one exit can be active. When more than one class implements the
+interface, the lookup sorts them by name and takes the first, so a second
+class whose name sorts first silently replaces the active one.
+
+## The two methods
+
+| Method | Called | What it decides |
+|---|---|---|
+| `set_config_http_get` | for the page (GET), and for every other response to read its `t_security_header` | the page: UI5 source and theme, the Content-Security-Policy, CSS, extra bootstrap attributes; and the response headers |
+| `set_config_http_post` | on every POST and HEAD, before any app code runs | the roundtrip: the CSRF check, the monitor, the lifetime of the drafts, how much of an exception the browser sees |
+
+Each runs once per request, and again when it raised. So keep both cheap, and do
+not keep state or write to the database in them. An answer is never kept beyond
+its request: a switch the exit flips takes effect on the next roundtrip.
+
+The page settings of `set_config_http_get` reach only the page the endpoint
+generates: a launchpad, the BSP `Z2UI5` and a page that embeds abap2UI5 bring
+their own UI5, theme and policy. `t_security_header` and `set_config_http_post`
+apply to every answer of the endpoint.
+
+What an error in the exit does:
+
+| Error | Result |
+|---|---|
+| the class cannot be instantiated: its constructor raises, or it is inactive | a 500 on the page and on every roundtrip, no silent fall-back to the defaults |
+| `set_config_http_get` raises | the page answers 500; every other response goes out without any of the security headers |
+| `set_config_http_post` raises | every roundtrip answers 500, with the error details visible unless the exit set `check_hide_error_details` before it raised |
 
 ## The request context
 
 `is_context` says which request the exit is answering for:
 
-- `path` — the path of the request, as the ICF handler received it.
-- `app_start` — the `app_start` query parameter of this request, read the
-  way the framework reads it: trimmed, upper-cased, a percent-encoded
-  namespace unpacked. It is empty on every POST (the frontend posts to the
-  manifest URI, not to the app's URL) and when the app is named by the hash
-  route, which never reaches the server. Treat it as a hint for the page
-  request — a tighter CSP for one app, hidden error details for another —
-  not as the authority on which app runs.
+- `path` — the path of the request, as the HTTP handler received it.
+- `app_start` — the `app_start` query parameter of this request, trimmed and
+  upper-cased, a percent-encoded namespace unpacked. It is empty on every POST
+  (the frontend posts to the manifest URI, not to the app's URL) and when the
+  app is named by the hash route, which never reaches the server. Treat it as a
+  hint for the page request — a tighter CSP for one app, hidden error details
+  for another — not as the authority on which app runs.
 - `t_params` — every URL parameter of the request as name/value pairs.
-
-The shipped class passes the context on every call. An exit written before
-the parameter existed compiles unchanged: it is optional in the interface.
 
 ## What the fields control
 
-The reference below lists every field with its type and default. Where a
-field is explained on another page, that page is the place to read:
+The reference below lists every field with its type and default. Fields
+another page explains link there:
 
 - `src`, `theme`, `t_add_config`, `styles_css` — the start page the
   framework generates: [Setup](/configuration/setup) and its pages on the
@@ -132,7 +107,8 @@ field is explained on another page, that page is the place to read:
 - `check_hide_error_details` — off by default: an exception nobody catches is
   answered with a 500 whose body carries the whole exception chain, class
   names and source positions included. A production system sets it to
-  `abap_true` and the browser gets a bare `Internal Server Error`; see
+  `abap_true`: the browser gets a bare `Internal Server Error`, and from
+  1.153.0 on the developer tools stay closed as well; see
   [Exception](/cookbook/event_navigation/exception).
 - `check_monitor_active` — off by default, and the framework never sets it: the
   roundtrip monitor `z2ui5_if_ui5_monitor` is only called when the exit sets it
@@ -141,22 +117,21 @@ field is explained on another page, that page is the place to read:
   log entry and never stops the app. Available from abap2UI5 1.147.0 on; see
   [Monitoring](/configuration/monitoring).
 - `draft_exp_time_in_hours` — how long the backend keeps a draft before the
-  cleanup on an app's first start deletes it. The default is 4 hours, and a
-  value of 0 or less falls back to it, so the expiry is always positive.
+  cleanup, which runs on every app start, deletes it. The default is 4 hours. A
+  value of 0 or less falls back to it, and a value above 87600 (ten years) is
+  capped there.
 - `draft_keep_per_chain` — how many drafts of one app's chain of roundtrips
   survive each save. The default is 2; values from 2 to 50 are taken as they
-  are, 1 is raised to 2, and 0 switches the pruning off, so every draft stays
-  until it expires. What is never pruned, and what the setting does to the
-  size of the table, is on
+  are, 1 is raised to 2, a value above 50 is capped at 50, and 0 or less
+  switches the pruning off, so every draft stays until it expires. What is never
+  pruned, and what the setting does to the size of the table, is on
   [Sizing](/configuration/sizing#draft-table-growth). Available from abap2UI5
   1.151.0 on.
 
 ## Reference
 
-Everything below is generated from the interface and the shipped exit on
-the framework's `main` branch by `npm run generate:api`, the same run that
-writes the [Client API](/resources/api); `check:api-reference` fails when
-either source changes under it. Edit the prose above, never the block.
+Every parameter and field with its type and its default. The methods of the
+client object are on [Client API](/resources/api).
 
 <!-- api:start (generated by scripts/generate-api-reference.mjs — do not edit) -->
 

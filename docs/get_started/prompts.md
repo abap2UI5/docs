@@ -4,14 +4,13 @@ description: Prompts to paste into an AI assistant with web access - each one yi
 ---
 # Prompts to Try
 
-Paste one of these into an AI assistant that can read web pages. Each yields
-a complete abap2UI5 app as one ABAP class, with demo data built in. No add-on
-is needed and nothing has to be set up.
+Paste the first part and one of the apps below, together, into an AI assistant
+that can read web pages. Each app is one complete ABAP class with demo data
+built in. No add-on is needed and nothing has to be set up.
 
-Every prompt has two parts. The first part is the same each time. It sends
-the assistant to the app-building guide that ships with the framework, so it
-writes the current API and not the one it remembers. The second part
-describes the app. Swap it for your own description and keep the first part.
+The first part sends the assistant to the app-building guide that ships with
+the framework, so it writes the current API and not the one it remembers. Keep
+it when you replace the app with your own description.
 
 ## The First Part
 
@@ -113,19 +112,23 @@ The app: a team planning calendar. Class name zcl_team_calendar.
 ## Check What You Get
 
 An assistant without an SAP system has not run the class it hands you, and
-now and then a class does not compile. Two checks need no system either, and
-they answer different questions:
+now and then a class does not compile. Two checks need no system either:
 
 - Paste the class into the
   [browser playground](https://abap2ui5.github.io/browser-playground/){target="_self"}.
   It checks the ABAP, names the line of a syntax error, and starts the app
   when there is none. Do this one first.
-- Run the [linter](/advanced/linter) on the file. It reads the view the
-  class builds and reports controls and properties UI5 does not have. It
-  does not check the ABAP syntax.
+- Run the [linter](/advanced/linter) on the file, with Node.js 22 or newer:
+  `npx @abap2ui5/linter zcl_live_cockpit.clas.abap`. The file name has to end
+  in `.clas.abap`. It reads the view the class builds and reports controls and
+  properties UI5 does not have. It does not check the ABAP syntax.
 
 Hand an error back to the assistant as it is printed. One line and its
 message are usually all it needs to correct the class.
+
+To run the app in your system, create the class there, activate it and
+[start it by URL](/get_started/hello_world#starting-an-app-by-url). The system
+needs [abap2UI5 installed](/get_started/quickstart).
 
 An assistant with no web access cannot read the guide and will write an older
 API. [Developing with AI](/get_started/ai) has the setup for the assistant

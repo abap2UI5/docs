@@ -222,3 +222,20 @@
   border: 0;
   transition: height 0.2s;
 }
+
+/* A diagram keeps a readable size on a phone and scrolls in its own box. */
+@media (max-width: 640px) {
+  .vp-doc p:has(> img[src$=".svg"]) {
+    overflow-x: auto;
+  }
+  .vp-doc p > img[src$=".svg"] {
+    max-width: none;
+    width: 640px;
+  }
+}
+
+/* The 404 text holds two addresses longer than the theme's 256px column. */
+.NotFound .quote {
+  max-width: 560px !important;
+  overflow-wrap: anywhere;
+}

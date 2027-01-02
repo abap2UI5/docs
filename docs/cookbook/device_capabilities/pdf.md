@@ -6,18 +6,16 @@ description: Show a PDF from a binary string inline with the UI5 PDF viewer cont
 ---
 # PDF
 
-Render a PDF directly in your app — for printouts from Adobe Forms, SmartForms,
-archived documents from the Content Server, or anything else that produces an
-`xstring`.
+Render a PDF in your app — printouts from Adobe Forms or SmartForms, archived
+documents from the Content Server, or anything else that produces an `xstring`.
 
 ## Show It in Your Own View
 
 `sap.m.PDFViewer` renders the document inline. It takes the PDF as a
-`data:application/pdf;base64,...` URI, so the whole job is: get the bytes,
-base64 them, bind the result.
+`data:application/pdf;base64,...` URI: get the bytes, base64 them, bind the
+result.
 
-Press **Run** — the base64 below is a real one-page PDF, so the viewer has
-something to show:
+Press **Run** — the base64 below is a one-page PDF:
 
 ```abap
 CLASS zcl_sample_pdf DEFINITION PUBLIC.
@@ -38,18 +36,18 @@ CLASS zcl_sample_pdf IMPLEMENTATION.
 
       " In a real app this is your document, base64-encoded:
       "   DATA(lv_base64) = cl_web_http_utility=>encode_x_base64( lv_xstring ).
-      " where lv_xstring comes from cl_fp_function_module=>get_pdf, an OTF
-      " conversion of a SmartForm, or a SELECT from the archive.
-    mv_pdf = `data:application/pdf;base64,` &&
-             `JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwg` &&
-             `L1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2Ug` &&
-             `L1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAg` &&
-             `UiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5` &&
-             `cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggNTMgPj4Kc3RyZWFtCkJU` &&
-             `IC9GMSAyNCBUZiA2MCA3MDAgVGQgKGFiYXAyVUk1IC0gUERGIFZpZXdlcikgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4` &&
-             `cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAow` &&
-             `MDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDMxMSAwMDAwMCBuIAp0cmFpbGVyCjw8` &&
-             `IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjQxMwolJUVPRgo=`.
+      " where lv_xstring comes from an Adobe form, the OTF conversion
+      " of a SmartForm, or a SELECT from the archive.
+      mv_pdf = `data:application/pdf;base64,` &&
+               `JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwg` &&
+               `L1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2Ug` &&
+               `L1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA1OTUgODQyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSA0IDAg` &&
+               `UiA+PiA+PiAvQ29udGVudHMgNSAwIFIgPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5` &&
+               `cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggNTMgPj4Kc3RyZWFtCkJU` &&
+               `IC9GMSAyNCBUZiA2MCA3MDAgVGQgKGFiYXAyVUk1IC0gUERGIFZpZXdlcikgVGogRVQKZW5kc3RyZWFtCmVuZG9iagp4` &&
+               `cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1OCAwMDAwMCBuIAow` &&
+               `MDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAgbiAKMDAwMDAwMDMxMSAwMDAwMCBuIAp0cmFpbGVyCjw8` &&
+               `IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjQxMwolJUVPRgo=`.
 
       DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
           )->ele( n = `View` ns = `mvc`
@@ -72,24 +70,24 @@ CLASS zcl_sample_pdf IMPLEMENTATION.
 ENDCLASS.
 ```
 
-`isTrustedSource` is what puts the document on the screen: without it, UI5
-1.121 and later, and the recent patches of the older maintenance lines (1.71
-from 1.71.63), show "The PDF cannot be displayed" in its place. Set it for a
-PDF your own system produced — a patch that does not know the property ignores
-it.
-
-To show the viewer as a dialog instead, keep it in the page's `dependents` and
-call its `open` method with `cs_event-control_by_id` — sample
-`Z2UI5_CL_SMP_APP_449` below does exactly that. Leaving `height` off does not
-make it one: the viewer stays in the page.
-
-The base64 string travels in the model, so a large document is a large
-roundtrip. Past a few megabytes, offer the
-[download](#download-instead-of-display) below rather than rendering it inline.
+- `isTrustedSource` is required: without it, UI5 1.121 and later, and the
+  recent patches of the older maintenance lines (1.71 from 1.71.63), show "The
+  PDF cannot be displayed". Set it for a PDF your own system produced — a
+  patch that does not know the property ignores it.
+- To show the viewer as a dialog, keep it in the page's `dependents` and call
+  its `open` method with `cs_event-control_by_id`, as sample
+  `Z2UI5_CL_SMP_APP_449` below does. Leaving `height` off does not make it a
+  dialog: the viewer stays in the page.
+- On a phone or tablet the viewer shows only a toolbar with a download button;
+  the document itself is displayed on a desktop only.
+- The base64 string travels in the model, so a large document is a large
+  roundtrip. Past a few megabytes, offer the
+  [download](#download-instead-of-display) instead.
 
 ## Download Instead of Display
 
-To let the user save the PDF rather than view it inline, use the [file download](/cookbook/device_capabilities/upload_download) pattern:
+To let the user save the PDF, use the
+[file download](/cookbook/device_capabilities/upload_download) pattern:
 
 ```abap
 client->follow_up_action(

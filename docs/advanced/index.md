@@ -17,6 +17,6 @@ None of it is needed for a first app: the [Quickstart](/get_started/quickstart) 
 |---|---|---|
 | Extensibility | User exits on the HTTP handler, working on the frontend itself, custom UI5 controls | [User Exits](/advanced/extensibility/user_exits) |
 | Integration | The Fiori Launchpad, SAP Build Work Zone, Mobile Start, a native mobile shell, Microsoft Teams and Excel, another ABAP system and AI agents | [Integration](/integration/) |
-| Releases, Stacks | The downport to NetWeaver 7.02, renaming the `Z2UI5_` prefix, developing in a repository off the stack, converting classic reports for ABAP Cloud, the legacy-free UI5 runtime | [Downporting](/advanced/downporting) |
+| Releases, Stacks | The downport to NetWeaver 7.02, renaming the `Z2UI5_` prefix, developing in a repository off the stack, converting the user interface of classic reports, the legacy-free UI5 runtime | [Downporting](/advanced/downporting) |
 | Developer Setup | The tooling around the framework, the linter, the MCP server, the VS Code extension, and the setup for an AI agent | [Tooling](/advanced/tooling) |
 | Toolchain | The open-source projects the framework is built with — abapGit, ajson, S-RTTI, abaplint, open-abap, abap-cleaner, abapmerge | [Toolchain](/technical/tools/) |

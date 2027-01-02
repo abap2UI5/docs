@@ -8,8 +8,8 @@ description: Read a start parameter, the query string and the launchpad startup 
 ---
 # URL Handling
 
-Working with URLs is common — reading parameters from the current URL, opening
-links in new tabs, or managing browser history.
+Read parameters from the current URL, open links, start a mail or a call, and
+manage the browser history.
 
 ## Read URL Parameters
 
@@ -91,10 +91,10 @@ client->follow_up_action(
                      ( |${ client->_bind( ms_mail ) }| ) ) ).
 ```
 
-A field carrying a line break refuses the whole call — a CR or LF in a
-recipient or a subject can inject headers in some mail clients. Nothing is
-sent from the server here; to send a mail from ABAP, see
-[E-Mail](/cookbook/expert_more/email).
+A line break in a recipient, a subject, a number or a URL refuses the whole
+call — a CR or LF there can inject headers in some mail clients. `BODY` and
+`TEXT` may span lines. Nothing is sent from the server here; to send a mail
+from ABAP, see [E-Mail](/cookbook/expert_more/email).
 
 ## Browser History
 
@@ -185,8 +185,8 @@ CLASS zcl_sample_url IMPLEMENTATION.
 ENDCLASS.
 ```
 
-The *open a new tab* button carries no roundtrip at all — the call sits in the
-view attribute, so the browser runs it on the press. The *push* button does,
+The *open a new tab* button needs no roundtrip: the call sits in the view
+attribute, so the browser runs it on the press. The *push* button needs one,
 because the backend decides what to push. A browser Back after it fires
 `HASH_CHANGED`, and the app shows the hash it is back on.
 

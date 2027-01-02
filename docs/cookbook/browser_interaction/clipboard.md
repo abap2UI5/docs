@@ -7,7 +7,7 @@ description: Copy text to the clipboard with the clipboard_copy frontend action,
 ---
 # Clipboard
 
-Copy arbitrary text to the user's clipboard with the frontend action `client->cs_event-clipboard_copy`. The text travels as the first `t_arg` entry and is passed to the browser's `navigator.clipboard.writeText` API, which performs the copy entirely in the browser. An argument that is JSON — a bound structure or table passed as `` |${ client->_bind( ms_data ) }| `` — is copied as its JSON text, not as `[object Object]`.
+Copy text to the user's clipboard with the frontend action `client->cs_event-clipboard_copy`. The text is the first `t_arg` entry and is passed to the browser's `navigator.clipboard.writeText` API. An argument that is JSON — a bound structure or table passed as `` |${ client->_bind( ms_data ) }| `` — is copied as its JSON text, not as `[object Object]`.
 
 ```abap
 CLASS zcl_sample_clipboard DEFINITION PUBLIC.
@@ -48,19 +48,22 @@ CLASS zcl_sample_clipboard IMPLEMENTATION.
 ENDCLASS.
 ```
 
+To let the user copy table rows with `Ctrl+C`, see
+[Tables](/cookbook/model/tables#copying-to-the-clipboard).
+
 ## Copy the App State URL
 
 To share the current app state instead of a custom string, compose the link with `client->app_state_get_href( )` and hand it to the same `clipboard_copy` action — see [App State](/cookbook/event_navigation/navigation/app_state).
 
 ::: warning
-The browser's Clipboard API requires HTTPS (or `localhost`). On plain HTTP, and wherever `writeText` is refused, the frontend falls back to the older `document.execCommand('copy')`. A browser allows that call only shortly after a user interaction. A copy that still fails is logged to the browser console; the user gets no message.
+The browser's Clipboard API requires HTTPS (or `localhost`). On plain HTTP, and wherever `writeText` is refused, the frontend falls back to the older `document.execCommand('copy')`. A browser allows that call only shortly after a user interaction, so a slow roundtrip can make the copy fail. Copy a bound value without a roundtrip then: write the `follow_up_action( )` call into `press`, with `` |${ client->_bind( mv_text ) }| `` as the argument. A failed copy is logged to the browser console only, and the app is not told: the `copied` toast above appears either way.
 :::
 
 ## Local and Session Storage
 
-The browser keeps a value across reloads and tabs in its `localStorage`, and for the life of one tab in its `sessionStorage` (`sap.ui.util.Storage`). abap2UI5 reaches both halves without JavaScript: the frontend action `cs_event-store_data` writes, the invisible custom control `z2ui5:Storage` reads.
+The browser keeps a value across reloads and tabs in its `localStorage`, and for the life of one tab in its `sessionStorage`. The frontend action `cs_event-store_data` writes to both, the invisible control `z2ui5:Storage` reads.
 
-The write takes one structure with the components `type` (`local` or `session`), `prefix`, `key` and `value`, handed over as the **binding** of that structure, so the frontend takes its current value:
+The write takes one structure with the components `type` (`local` or `session`; empty means `session`), `prefix`, `key` and `value`, handed over as the **binding** of that structure, so the frontend takes its current value:
 
 ```abap
 " PUBLIC SECTION
@@ -78,7 +81,7 @@ client->follow_up_action( val   = client->cs_event-store_data
                           t_arg = VALUE #( ( |${ client->_bind( ms_storage ) }| ) ) ).
 ```
 
-The `${ }` spelling is what makes the same call work in a view attribute, where a bare `{/MS_STORAGE}` would be read as an object literal and never fire; a handler resolves both. An empty `value` removes the key. `value` may also be a structure or a table — it is stored as JSON and comes back in the same shape.
+With the `${ }` spelling the same call works in a view attribute, where a bare `{/MS_STORAGE}` would be read as an object literal and never fire; a handler resolves both. An empty `value` removes the key. `value` may also be a structure or a table — it is stored as JSON and comes back in the same shape.
 
 The read side is the control, declared with `xmlns:z2ui5="z2ui5.cc"`. After every rendering it reads `key` under `prefix` from the store named by `type` and writes a stored value into its bound `value`. It fires `finished` when that value differs from what the binding holds. So there is one roundtrip per real change, and none while the stored and the bound value agree:
 

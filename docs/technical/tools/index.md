@@ -4,9 +4,8 @@ description: The open-source projects abap2UI5 is built with - abapGit, ajson, S
 ---
 # Toolchain
 
-abap2UI5 is built with, and ships parts of, a handful of open-source ABAP
-projects. Four of them have a page of their own; the rest are a paragraph each,
-here.
+abap2UI5 is built with, and ships parts of, these open-source ABAP projects.
+Four have a page of their own, the rest a section below.
 
 | Project | What it does for abap2UI5 |
 | --- | --- |
@@ -21,9 +20,9 @@ here.
 ## open-abap
 
 abap2UI5 uses [open-abap](https://github.com/open-abap) to run unit tests and
-frontend tests, and to execute samples directly in your browser - with no
-backend needed. It is what the [playground](https://abap2ui5.github.io/browser-playground/)
-and the [MCP server](/advanced/mcp_server) run the framework on.
+frontend tests, and to execute samples in the browser without a backend. The
+[playground](https://abap2ui5.github.io/browser-playground/) and the
+[MCP server](/advanced/mcp_server) run the framework on it.
 
 ## abap-cleaner
 
@@ -35,4 +34,4 @@ to match the project standards.
 ## abapmerge and abap2UI5-local
 
 The [abapmerge](https://github.com/larshp/abapmerge) tool merges ABAP
-includes into a single file. That is how the [abap2UI5-local](https://github.com/abap2UI5/abap2UI5-local) build is made. All framework classes are bundled into one HTTP handler class. The build has two database tables of its own, `z2ui5_t_99` and `z2ui5_t_98`. They are separate from a normal installation's tables, which keeps the two independent. The result is a self-contained copy of abap2UI5 that runs next to any other abap2UI5 installation on the same system. Use it for a demo, a workshop, or an app that has to carry its own framework version. The repository has the details.
+includes into a single file. The [abap2UI5-local](https://github.com/abap2UI5/abap2UI5-local) build uses it to bundle all framework classes into one HTTP handler class. The build has a database table of its own, `z2ui5_t_99`, separate from the `z2ui5_t_01` of a normal installation. The result is a self-contained copy of abap2UI5 that runs next to any other abap2UI5 installation on the same system. Use it for a demo, a workshop, or an app that has to carry its own framework version. The repository has the details.

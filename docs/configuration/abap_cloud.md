@@ -8,8 +8,7 @@ ABAP Cloud is the development model of the **BTP ABAP Environment** and of **S/4
 Public Cloud**: code in the language version *ABAP for Cloud Development*, using
 released APIs only. abap2UI5 runs there as an ordinary ABAP Cloud development -
 classes, interfaces, one table, and an HTTP service with its IAM objects; no
-BSP, no function group. This page collects what is different there and links the
-pages that cover each step in detail.
+BSP, no function group.
 
 | I want to… | Section |
 | --- | --- |
@@ -33,16 +32,15 @@ pages that cover each step in detail.
 | stateful sessions | available | not available: `set_session_stateful( )` compiles and does nothing |
 | transport | the package travels in a transport request | the package belongs to a software component, which travels |
 
-Your apps are a separate question. The framework runs on both, and an app runs
-on ABAP Cloud when the app itself uses released APIs only: a `SELECT` on a
-released CDS view, not on a classic table.
+The framework runs on both. An app runs on ABAP Cloud when it uses released APIs
+only: a `SELECT` on a released CDS view, not on a classic table.
 
 ### What the framework decides at run time
 
 The framework is one code base for both. Where the two differ it asks
 `z2ui5_cl_ui5_util_context=>check_abap_cloud( )`, which answers `abap_true`
 when the classic table `T100` cannot be described by RTTI - which is the case
-under ABAP for Cloud Development. Three things depend on the answer:
+under ABAP for Cloud Development. Four things depend on the answer:
 
 - **The default bootstrap** of the user exit: `ui5.sap.com` instead of
   `sdk.openui5.org` ([below](#the-ui5-bootstrap)).
@@ -50,14 +48,14 @@ under ABAP for Cloud Development. Three things depend on the answer:
   [roundtrip monitor](/configuration/monitoring#the-roundtrip-monitor) are
   found as implementations of an interface, through the XCO library
   (`XCO_CP_ABAP`) instead of the classic class repository.
-- **The start page** shows the answer in its *ABAP for Cloud* checkbox.
-
-Every class the framework needs on one platform and that is missing on the
-other is named dynamically, so the framework activates on both.
+- **Stateful sessions**: `set_session_stateful( )` returns without switching
+  the session ([below](#what-is-not-available)).
+- **The start page** shows the answer: the settings icon in its title row
+  opens *System Information*, with the checkbox *ABAP for Cloud*.
 
 ## Installation
 
-The steps, in order - each one is shown with screenshots on
+Each step is shown with screenshots on
 [S/4 Public Cloud](/configuration/s4_public_cloud), which covers the BTP ABAP
 Environment as well:
 
@@ -71,9 +69,10 @@ Environment as well:
 2. **Mass-activate.** ADT abapGit pulls every object inactive. Activate them
    all, and repeat until nothing is left inactive.
 3. **Open the HTTP service** `Z2UI5` the branch brings
-   (`/sap/bc/http/sap/z2ui5`): the start page of abap2UI5 appears, with
-   *ABAP for Cloud* ticked. A service of your own takes a handler class of
-   your own ([below](#the-handler)).
+   (`/sap/bc/http/sap/z2ui5`): the start page of abap2UI5 appears. Its
+   settings icon opens *System Information*, where *ABAP for Cloud* is
+   ticked. A service of your own takes a handler class of your own
+   ([below](#the-handler)).
 4. **For business users:** deploy the app and put a tile in front
    of it ([Launchpad and Work Zone](#launchpad-and-work-zone)).
 
@@ -150,8 +149,7 @@ is deprecated ([Deprecations](/resources/deprecations#http-client)).
 
 ## What Is Not Available
 
-What ABAP Cloud does not release is not there for an app either. The cases
-the pages of this site meet:
+What ABAP Cloud does not release is not available to an app either:
 
 - **Stateful sessions.** The released HTTP interface has no stateful mode, so
   `set_session_stateful( )` does nothing and every roundtrip lands in a fresh
@@ -183,7 +181,7 @@ the pages of this site meet:
   approval inbox are Standard ABAP. The
   [SQL console](https://github.com/abap2UI5-addons/app-sql-console): the
   native SQL console is Standard ABAP; the Open SQL console runs on ABAP
-  Cloud. The full list is on [Add-ons](/resources/addons).
+  Cloud. The full list is on [Addons & Tools](https://abap2ui5-addons.github.io/){target="_self"}.
 - **BSP applications in the Excel add-in.** The host page is served from an
   approuter instead ([Excel Add-in](/integration/excel)).
 

@@ -15,11 +15,10 @@ business objects: `READ ENTITIES` reads them, `MODIFY ENTITIES` creates,
 changes and deletes them, and `COMMIT ENTITIES` saves. An abap2UI5 app can
 use all three in its event handlers.
 
-Use EML when a RAP business object for your data already exists. The
-validations and determinations of the object then run for your app as
-well. Without a business object, read and write with
-[ABAP SQL](/cookbook/eml_cds_sql/abap_sql); no example outside this chapter
-needs EML.
+Use EML when a RAP business object for your data exists: its validations
+and determinations then run for your app as well. Without a business
+object, read and write with [ABAP SQL](/cookbook/eml_cds_sql/abap_sql); no
+example outside this chapter needs EML.
 
 Two things differ from EML inside a RAP handler:
 
@@ -29,12 +28,13 @@ Two things differ from EML inside a RAP handler:
   comes back in `FAILED` and `REPORTED`, and the app hands it to
   `client->message_box_display( )`. See [Failure Handling](#failure-handling).
 
-EML needs a recent ABAP release.
+The [working samples](#working-samples) need ABAP Platform 1909 or newer and bring their
+own business object, so they run on a system without `I_SalesOrderTP`.
 
 ## Read and Modify {#eml-1}
 
 ### Read
-Use `READ ENTITIES` to fetch sales orders and show them in a UI5 table:
+`READ ENTITIES` fetches a sales order by its key and the view shows it in a UI5 table. A key that does not exist leaves the result empty and comes back in `FAILED`; it raises no exception:
 <!-- playground: no Run button — EML needs a CDS entity and a behavior definition, which only a system has -->
 ```abap
 CLASS zcl_sample_eml_read DEFINITION PUBLIC.
@@ -102,56 +102,63 @@ ENDCLASS.
 ```
 
 ### Modify
-The example below creates a sales order with `MODIFY` inside an abap2UI5 app:
+`MODIFY ENTITIES` creates a sales order. The `%cid` is a temporary ID of your choice; `MAPPED` returns the new instance under it. The call belongs in an event branch: in `main( )` without a condition it would run on every roundtrip.
 
 ```abap
-  METHOD z2ui5_if_app~main.
+ELSEIF client->check_on_event( `CREATE` ).
 
-    MODIFY ENTITIES OF i_salesordertp
-           ENTITY salesorder
-           CREATE
-           FIELDS ( salesordertype
-                    salesorganization
-                    distributionchannel
-                    organizationdivision
-                    soldtoparty )
-           WITH VALUE #( ( %cid  = `0001`
-                           %data = VALUE #(
-                SalesOrderType       = `TA`
-                SalesOrganization    = `1010`
-                DistributionChannel  = `10`
-                OrganizationDivision = `00`
-                SoldToParty          = `0033500056` ) ) )
-           MAPPED   DATA(ls_mapped)
-           FAILED   DATA(ls_failed)
-           REPORTED DATA(ls_reported_modify).
+  MODIFY ENTITIES OF i_salesordertp
+         ENTITY salesorder
+         CREATE
+         FIELDS ( salesordertype
+                  salesorganization
+                  distributionchannel
+                  organizationdivision
+                  soldtoparty )
+         WITH VALUE #( ( %cid  = `0001`
+                         %data = VALUE #(
+              SalesOrderType       = `TA`
+              SalesOrganization    = `1010`
+              DistributionChannel  = `10`
+              OrganizationDivision = `00`
+              SoldToParty          = `0033500056` ) ) )
+         MAPPED   DATA(ls_mapped)
+         FAILED   DATA(ls_failed)
+         REPORTED DATA(ls_reported).
 
-    COMMIT ENTITIES BEGIN
-           RESPONSE OF i_salesordertp
-           FAILED   DATA(ls_save_failed)
-           REPORTED DATA(ls_save_reported).
-    COMMIT ENTITIES END.
+  IF ls_failed IS NOT INITIAL.
+    ROLLBACK ENTITIES.
+    client->message_box_display( text = ls_reported
+                                 type = `error` ).
+    RETURN.
+  ENDIF.
 
-ENDMETHOD.
+  COMMIT ENTITIES RESPONSE OF i_salesordertp
+         FAILED   DATA(ls_save_failed)
+         REPORTED DATA(ls_save_reported).
+
+  IF ls_save_failed IS NOT INITIAL.
+    ROLLBACK ENTITIES.
+    client->message_box_display( text = ls_save_reported
+                                 type = `error` ).
+    RETURN.
+  ENDIF.
+
+  client->message_toast_display( `Sales order created` ).
 ```
-Key Points:
-- EML calls in abap2UI5 apps run outside the RAP framework, so explicit transaction commits (COMMIT ENTITIES) are needed.
-- Restrictions inside the RAP framework, like disallowing direct calls to posting function modules or explicit commits, don't apply to abap2UI5 EML operations. You get more flexibility when handling commits and other actions.
+Why the app commits itself, and which RAP restrictions do not apply to it, is on [RAP](/cookbook/eml_cds_sql/rap#using-rap-functionality-from-outside).
 
 ## Failure Handling
 
-EML statements (`MODIFY ENTITIES`, `READ ENTITIES`, `COMMIT ENTITIES`) report problems through the `FAILED` and `REPORTED` structures rather than by raising exceptions. They can also raise classic ABAP exceptions for infrastructure-level failures.
+EML statements (`MODIFY ENTITIES`, `READ ENTITIES`, `COMMIT ENTITIES`) report problems in the structures `FAILED` (which entities failed) and `REPORTED` (the messages explaining why), not by raising exceptions: an unchecked `FAILED` looks like success while the data was never written.
 
 What to handle:
-- **Business / validation failures** — inspect `FAILED` (which entities failed) and `REPORTED` (the messages explaining why) after each EML call. These are *not* exceptions; an unchecked `FAILED` will look like success in your code while the data was never written.
-- **Transactional behavior** — EML modifications stay in the transactional buffer until `COMMIT ENTITIES`. If you skip the commit, nothing is persisted. If `COMMIT ENTITIES` itself reports failures, you must decide whether to retry, roll back, or surface the error to the user.
-- **Infrastructure exceptions** — wrap EML calls in `TRY … CATCH` for the cases that *do* raise:
-  - `cx_root` / `cx_dynamic_check` — catch-all safety net.
-  - `cx_abap_invalid_value`, `cx_sy_conversion_no_number` — data conversion problems before the EML statement runs.
-  - `cx_abap_behv` and its subclasses — RAP behavior framework errors (e.g. unknown action, locking issues).
-  - `cx_abap_lock_failure` — when `COMMIT ENTITIES` cannot acquire locks.
+- **Each `MODIFY`**: check `FAILED` before the commit.
+- **The commit**: most validations run only at `COMMIT ENTITIES`, so a clean `MODIFY` can still be refused here. Check its `FAILED` too.
+- **The buffer**: after any failure, call `ROLLBACK ENTITIES`. Otherwise the changes stay in the transactional buffer, and the next EML statement of the handler runs into them.
+- **Exceptions**: they come from the ABAP around the statement, such as `cx_sy_conversion_no_number` when typed text goes into an amount field. A `TRY … CATCH` covers these. A locked instance is no exception; it comes back in `FAILED`.
 
-A typical defensive pattern — the `REPORTED` structure goes to the user as it is, and the commit is skipped when anything failed:
+The full pattern; `REPORTED` goes to the user as it is:
 
 ```abap
 TRY.
@@ -162,9 +169,9 @@ TRY.
       REPORTED DATA(reported).
 
     IF failed IS NOT INITIAL.
-      " the messages explaining why, shown as one box typed by the most severe
-      client->message_box_display( reported ).
       ROLLBACK ENTITIES.
+      client->message_box_display( text = reported
+                                   type = `error` ).
       RETURN.
     ENDIF.
 
@@ -173,16 +180,23 @@ TRY.
       REPORTED DATA(commit_reported).
 
     IF commit_failed IS NOT INITIAL.
-      client->message_box_display( commit_reported ).
+      ROLLBACK ENTITIES.
+      client->message_box_display( text = commit_reported
+                                   type = `error` ).
       RETURN.
     ENDIF.
 
   CATCH cx_root INTO DATA(lx).
+    ROLLBACK ENTITIES.
     client->message_box_display( lx ).
 ENDTRY.
 ```
 
-`message_box_display( )` takes the RAP response structure as it is: it recognizes the `%msg` references in every entity's `REPORTED` table, reads their texts and shows one box typed by the most severe message, `error` before `warning`. A `REPORTED` without a single message shows nothing, so check `FAILED` rather than `REPORTED` to decide. An exception object works the same way — the box reads the text out of it. For what happens to an exception you do *not* catch, see [Errors and Exceptions](/cookbook/event_navigation/exception).
+- `message_box_display( )` takes the RAP response structure as it is: it recognizes the `%msg` references in every entity's `REPORTED` table, reads their texts and shows one box typed by the most severe message, `error` before `warning`.
+- Check `FAILED`, not `REPORTED`, to decide whether the call failed: a failure can come back without a single message.
+- ``type = `error` `` is for that case. The messages bring their own type, so it is not read when there are any; over an empty `REPORTED` it shows the standard text *The operation failed, no further details available*, where the box would otherwise not open at all.
+- An exception object works the same way — the box reads the text out of it.
+- For an exception you do *not* catch, see [Errors and Exceptions](/cookbook/event_navigation/exception).
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

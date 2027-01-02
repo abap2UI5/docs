@@ -1,45 +1,54 @@
 ---
 outline: [2, 4]
+description: Build a UI5 custom control and use it in abap2UI5 apps - the resource roots z2ui5_ccc and z2ui5_cci, where each is served from, and the view code on the ABAP side.
 ---
 # Custom Controls
 
-You can build your own UI5 custom controls and use them in abap2UI5 apps.
+A custom control is a UI5 control like any other: a JavaScript module in a BSP
+of your own, used in an abap2UI5 view through its XML namespace.
 
 ## Frontend
 
-A custom control is a UI5 control like any other, loaded next to the
-abap2UI5 frontend. The frontend reserves two resource roots for exactly this,
-so a control needs no change to the framework: not to its `index.html` and not
-to its `manifest.json`, both of which the next update would overwrite.
+The abap2UI5 frontend reserves two resource roots, so a control needs no change
+to the framework's `index.html` or `manifest.json`, which the next update would
+overwrite:
 
 | Root | Served from | For |
 |---|---|---|
 | `z2ui5_ccc` | the BSP `Z2UI5_CCC` | your own controls, icon fonts and CSS — start from the [customer-frontend-extension](https://github.com/abap2UI5-addons/customer-frontend-extension) template |
 | `z2ui5_cci` | the abap2UI5 endpoint itself, out of ABAP classes | the community controls of the [custom-controls](https://github.com/abap2UI5-addons/custom-controls) add-on, where a control that is useful to others belongs |
 
-In the template, `app/webapp/cc/Example.js` defines the control
-`z2ui5_ccc.cc.Example` — copy it and adapt it. `npm run app2bsp` turns
-`app/webapp` into the BSP, and abapGit installs it. The browser loads the
-control from `/sap/bc/ui5_ui5/sap/z2ui5_ccc/cc/Example.js` the first time a
-view uses it. That is your own system, so the default Content-Security-Policy
-already allows it.
+To build a control of your own (Standard ABAP only: ABAP Cloud cannot import a
+BSP):
 
-The custom-controls add-on ships no BSP. Its build generates the JavaScript
-of every control, and every third-party library a control wraps, into ABAP
-classes. The abap2UI5 endpoint answers
-`?z2ui5-bundle=cci&z2ui5-name=<name>` from them, so the frontend loads the
-controls a view names from the same address as the app, before it builds the
-view. That needs no ICF node, no internet access in the browser and no
-Content-Security-Policy entry, and it works on ABAP Cloud and behind one
-destination in [SAP Build Work Zone](/configuration/btp). A system whose add-on
-still ships the BSP `Z2UI5_CCI` keeps working: the endpoint answers 404 there,
-and the frontend leaves the control to the resource root.
+1. Fork the template. `app/webapp/cc/Example.js` defines the control
+   `z2ui5_ccc.cc.Example` with a property a view can bind, an event and a
+   renderer: copy it and adapt it. A source line has 255 characters at most, and
+   a folder under `app/webapp` contains no further folder.
+2. Run `npm ci` once and `npm run app2bsp` after every change. It turns
+   `app/webapp` into the BSP files under `src/01`; commit both.
+3. Pull the fork with abapGit, and check in `SICF` that
+   `/sap/bc/ui5_ui5/sap/z2ui5_ccc` is active.
+
+The browser loads the control from `/sap/bc/ui5_ui5/sap/z2ui5_ccc/cc/Example.js`
+the first time a view uses it. That is your own system, so the default
+Content-Security-Policy already allows it.
+
+A stylesheet or an icon font is not loaded by its name in a view. Register it in
+`app/webapp/cc/Extension.js`, and call `z2ui5_cl_ccc=>render( page )`, a class
+of the template, in every view that uses it, before the controls that need it.
+
+The custom-controls add-on ships no BSP. From 1.152.0 on, the abap2UI5 endpoint
+serves its controls and their third-party libraries out of ABAP classes, from
+the same address as the app. That needs no ICF node, no internet access in the
+browser and no Content-Security-Policy entry, and it works on ABAP Cloud and
+behind one destination in [SAP Build Work Zone](/configuration/btp).
 
 ## Backend
 
-Nothing. The current view builder has no method per control, so a custom
-control needs no backend counterpart — declare its namespace on the view and
-write the element and its properties directly:
+A custom control needs no wrapper class: the view builder writes whatever
+element and namespace you pass. Declare the namespace on the view and write the
+element and its properties; `mv_value` is a public attribute of the app:
 
 ```abap
 view->ele( n = `View` ns = `mvc`
@@ -53,15 +62,11 @@ view->ele( n = `View` ns = `mvc`
             )->a( n = `press` v = client->_event( `MY_EVENT` ) ).
 ```
 
-Nothing else is needed on the ABAP side. The builder writes whatever element
-and namespace you pass, verbatim, so a custom control is just another tag —
-there is no wrapper class to extend and no method to add before it can be
-used.
-
-The two roots differ in their last letter only. When a control does not
-render, `sap.ui.require.toUrl("z2ui5_ccc/cc/Example.js")` in the browser
-console has to return the BSP path — that separates a typo in the view's
-`xmlns:` from a BSP that is not installed.
+When the control does not render, open
+`/sap/bc/ui5_ui5/sap/z2ui5_ccc/cc/Example.js` in the browser. An error page
+means that the BSP is not installed or its node is not active. When the
+JavaScript appears, compare the view's `xmlns:` with the namespace in the
+module: the two roots differ in their last letter only.
 
 To change the abap2UI5 frontend itself, for a pull request to the framework,
 see [Frontend](/advanced/extensibility/frontend).

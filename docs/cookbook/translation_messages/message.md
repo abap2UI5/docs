@@ -21,7 +21,7 @@ Two calls show a message to the user. Both are called in an event branch of
 | confirm something briefly, without a click | `client->message_toast_display( )` |
 | show a message the user must close | `client->message_box_display( )` |
 | show an error | ``message_box_display( text = … type = `error` )`` |
-| show `sy`, a BAPIRET table or an exception | pass it as `text`, see [SY, BAPIRET, CX_ROOT](#sy-bapiret-cx-root) |
+| show `sy`, a BAPIRET table or an exception | pass it to `message_box_display( )` as `text`, see [SY, BAPIRET, CX_ROOT](#sy-bapiret-cx-root) |
 | ask a question and get the answer | `message_box_display( )` with `actions` and `onclose`, see [the parameters](#the-parameters-of-message-box-display) |
 
 ## Message Toast
@@ -31,6 +31,10 @@ For brief notifications like success confirmations, use the message toast:
 ```abap
 client->message_toast_display( `this is a message` ).
 ```
+
+A toast or a box sent in the same roundtrip as `nav_app_leave( )` or
+`nav_app_call( )` is dropped with the screen. Pass `keep_messages = abap_true`
+to the navigation call to show it in the next app.
 
 ## Message Box
 
@@ -50,8 +54,9 @@ client->message_box_display(
 ```
 
 ## SY, BAPIRET, CX_ROOT
-You can pass common message structures, objects, and variables straight to these
-functions:
+`message_box_display( )` takes common message structures, objects and variables
+as they are. The `text` of a toast is character-like: it takes a text and
+nothing else.
 
 ### SY
 ```abap
@@ -76,55 +81,36 @@ CATCH cx_root INTO DATA(lx).
   client->message_box_display( lx ).
 ENDTRY.
 ```
-The framework accepts other inputs too — pass your message structure and the
-message box shows it.
+Other message structures are shown the same way.
 
 ## Client Method or Global Object?
 
-Both of the calls above have a second form, and the two answer different
-questions.
+Use `client->message_toast_display( )` and `client->message_box_display( )` by
+default. Use the global call below for two things they cannot do: set a UI5
+option that is no parameter, and show a message without a roundtrip.
 
-`client->message_toast_display( )` and `client->message_box_display( )` are the
-**ABAP side**. Hand them what the app already holds: a text, a BAPIRET2 table,
-a log, an exception, a structure, a whole table. They work out the severity,
-the title and the rendering themselves, as the section above shows. Their
-parameters are the things an ABAP app decides: the data, the kind of box, its
-icon, the buttons as a `string_table`, and the backend event raised when the
-box closes.
-
-A plain **UI5 option** — where a toast docks, how wide the box is, its text
-direction — is not an ABAP decision, and it is set on the control instead. The
-whitelisted global call reaches `sap.m.MessageToast` and `sap.m.MessageBox`
-directly, and its last argument is the option object of that API 1:1:
+A **UI5 option** — where a toast docks, how wide the box is, its text
+direction — goes into the last argument, which is the option object of
+`sap.m.MessageToast` or `sap.m.MessageBox` 1:1:
 
 ```abap
-METHOD z2ui5_if_app~main.
-
-  " the display method IS the box type
-  client->follow_up_action(
-    val   = client->cs_event-control_global
-    t_arg = VALUE #( ( `MESSAGE_BOX` )
-                     ( `error` )
-                     ( `Not saved.` )
-                     ( `{"contentWidth":"30rem"}` ) ) ).
-
-ENDMETHOD.
+" the display method IS the box type
+client->follow_up_action(
+  val   = client->cs_event-control_global
+  t_arg = VALUE #( ( `MESSAGE_BOX` )
+                   ( `error` )
+                   ( `Not saved.` )
+                   ( `{"contentWidth":"30rem"}` ) ) ).
 ```
 
-An argument that starts with a brace travels as **real JSON**, so the options
-arrive as an object rather than as a string that looks like one. Both ways end
-in the same frontend code: `onClose` stays a backend event name on either path,
-and the details of a box are expanded on either path.
+`onClose` in the option object is the name of a backend event, as `onclose` is
+in the client methods.
 
-The UI5 options (where a toast docks, a box's width or text direction) are
-set this way and only this way. When an older app does not compile, check
-the parameter list on
+When an older app passes a UI5 option as a parameter and does not compile, see
 [Deprecations](/resources/deprecations#the-ui5-options-of-message-toast-display-message-box-display).
 
-The global call has one more property the client method cannot have: it can be
-**written into a view attribute**, where it runs without a roundtrip at all.
-Extra arguments fill the `{0}`, `{1}` placeholders of the text, so a button can
-say what was pressed without asking the backend:
+Written **into a view attribute**, the global call runs without a roundtrip.
+Extra arguments fill the `{0}`, `{1}` placeholders of the text:
 
 ```abap
 )->tag( `Button`
@@ -145,7 +131,7 @@ objects this call reaches.
 | Parameter | What it sets |
 |---|---|
 | `text` | what to show: a text, or a message structure, table or object |
-| `type` | the kind of box, which decides icon and default title: `information` (the default), `warning`, `error`, `success`, `confirm`, `alert` or `show` |
+| `type` | the kind of box, which decides icon and default title: `information` (the default), `warning`, `error`, `success`, `confirm`, `alert` or `show`. Not read when `text` holds messages: they bring their own type |
 | `title` | the text of the title bar; empty means the title of the type |
 | `actions` | the buttons |
 | `onclose` | the backend event raised when the box closes |
@@ -157,22 +143,25 @@ objects this call reaches.
 
 ### `text`
 
-`text` is `TYPE any`. It takes a text, a message structure or table
-(`BAPIRET2`, `T100`, RAP, `symsg`, a log object, an exception), an HTML
-string, a business table, a nested structure, an object or a number.
-Messages are recognized first and set severity and title themselves. Several
-messages become one box, typed by the most severe. One case shows nothing:
-complex data that is initial, so an empty message table stays silent. The
-exception is ``type = `error` ``: an error box over an empty value shows the
-standard text *The operation failed, no further details available*, so an
-empty RAP `REPORTED` after a failed save still tells the user something. An
-error message without a text gets a standard text as well, with its message
-class and number.
+`text` is `TYPE any`:
+
+- **Messages** (`BAPIRET2`, `T100`, RAP, `symsg`, a log object, an exception)
+  set the type and, unless you pass one, the title themselves. Several
+  messages become one box with a list, typed by the most severe. An error
+  message without a text gets a standard text with its message class and
+  number.
+- **Other data** (an HTML string, a business table, a nested structure, an
+  object, a number) is rendered as it is; a table shows its first 100 rows.
+- **An empty table or structure** shows no box, so a BAPI return table without
+  messages needs no check. With ``type = `error` `` it shows *The operation
+  failed, no further details available*, so an empty RAP `REPORTED` after a
+  failed save still tells the user something.
 
 ### `details`
 
 The text is shown already unfolded, and the *Show details* link of the box is
-hidden.
+hidden. It is ignored when `text` fills the details itself: several messages,
+or data such as a table.
 
 ### `actions` and `onclose`
 
@@ -210,13 +199,12 @@ and shows the answer in a toast.
 
 Three parameters: `text`, `duration` — the milliseconds the toast stays,
 UI5's default is 3000 — and `onclose`, a backend event name raised when it
-has gone. Everything else about the toast is the control's and goes through
-the global call above, which also composes its text on the client.
+has gone. Every other option goes through the
+[global call](#client-method-or-global-object).
 
 ## All of Them in One App
 
-The fragments above are each one call. Press **Run** to see the whole family in
-a single app:
+The calls above in a single app:
 
 ```abap
 CLASS zcl_sample_message DEFINITION PUBLIC.
@@ -274,19 +262,43 @@ ENDCLASS.
 
 ## More Than One Message at a Time
 
-The message box shows one message — but it also takes a whole set of them. Pass
-a BAPI return table, a message log or the result of a validation run and the
-framework flattens it into the lines the box shows; see
-[Logging](/cookbook/translation_messages/logging) for the sources it reads.
+Pass a BAPI return table or a message log to `message_box_display( )`: the box
+says how many messages there are and lists their texts. See
+[Logging](/cookbook/translation_messages/logging) for the log objects it
+reads.
 
-For something richer than a list of lines — a sortable table with severities
-and long texts — build the view from the same data, which is an internal table
-like any other (see [Tables](/cookbook/model/tables)).
+For a sortable table with severities and long texts, show the messages in a
+view of your own, as any other [internal table](/cookbook/model/tables), or in
+a `MessageView` or `MessagePopover` as sample `Z2UI5_CL_SMP_APP_452` below
+does.
 
-::: tip **Improvements**
-These message functions evolve all the time. Open an issue if you hit errors or
-incompatibilities, or submit a PR to extend them.
-:::
+The popup for it is a `Dialog` with a `MessageView`, bound to a table with the
+fields `type` (`Error`, `Warning`, `Success`, `Information`) and `title`:
+
+```abap
+)->ele( `Dialog`
+    )->a( n = `title`             v = `Messages`
+    )->a( n = `contentWidth`      v = `30rem`
+    )->a( n = `contentHeight`     v = `20rem`
+    )->a( n = `verticalScrolling` b = abap_false
+
+    )->ele( `MessageView`
+        )->a( n = `items` v = client->_bind( mt_messages )
+
+        )->tag( `MessageItem`
+            )->a( n = `type`  v = `{TYPE}`
+            )->a( n = `title` v = `{TITLE}`
+
+    )->end(
+
+    )->ele( `endButton`
+        )->tag( `Button`
+            )->a( n = `text`  v = `Close`
+            )->a( n = `press` v = client->follow_up_action( client->cs_event-popup_close ) ).
+```
+
+Give the dialog a `contentHeight`. `description` of a `MessageItem` adds a
+long text behind the entry.
 
 <!-- samples:start (generated by scripts/link-samples.mjs — do not edit) -->
 

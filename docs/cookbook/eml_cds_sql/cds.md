@@ -4,10 +4,10 @@ description: Read a CDS view - a VDM view such as I_SalesOrder or your own - wit
 ---
 # CDS
 
-All examples in these docs work without CDS. On a recent ABAP release, you can also read data through CDS views in your abap2UI5 apps.
+An abap2UI5 app reads a CDS view with ABAP SQL, as it reads a database table, and binds the result to the UI5 view.
 
 ## ABAP CDS
-ABAP Core Data Services (CDS) let you define structured views and read data straight from the database. The example below fetches sales orders from the `I_SalesOrder` view of the Virtual Data Model (VDM) and shows them in a UI5 table:
+ABAP Core Data Services (CDS) define views over the database. The example fetches sales orders from the `I_SalesOrder` view of the Virtual Data Model (VDM) and shows them in a UI5 table:
 <!-- playground: no Run button — reads the CDS view I_SalesOrder, which only a system has -->
 ```abap
 CLASS zcl_sample_cds DEFINITION PUBLIC.
@@ -27,7 +27,7 @@ CLASS zcl_sample_cds IMPLEMENTATION.
 
       SELECT FROM I_SalesOrder
        FIELDS salesorder, salesordertype, salesorganization
-       INTO TABLE @mt_salesorder
+       INTO CORRESPONDING FIELDS OF TABLE @mt_salesorder
        UP TO 10 ROWS.
 
       DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
@@ -72,3 +72,5 @@ CLASS zcl_sample_cds IMPLEMENTATION.
   ENDMETHOD.
 ENDCLASS.
 ```
+
+`INTO CORRESPONDING FIELDS OF` is needed because the table has every field of the view and the `SELECT` reads three: without it, the columns are filled from left to right. In the view, the field names are in upper case, whatever their spelling in CDS.

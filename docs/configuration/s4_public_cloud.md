@@ -4,18 +4,16 @@ description: Installing abap2UI5 on S/4 Public Cloud and the BTP ABAP Environmen
 ---
 # S/4 Public Cloud
 
-abap2UI5 runs on S/4 Public Cloud as an on-stack extension. It is written in the ABAP Cloud language version and uses released APIs only. So it passes the system's checks like any other ABAP Cloud development.
+abap2UI5 runs on S/4 Public Cloud as an on-stack extension. It is written in the ABAP Cloud language version and uses released APIs only, so it passes the system's checks like any other ABAP Cloud development.
 
-The setup in the **BTP ABAP Environment** is the same as in S/4 Public Cloud -
-both are ABAP for Cloud, both install through the ADT abapGit - so this page
-covers both. What else differs from Standard ABAP - the handler, the UI5
-bootstrap, outbound HTTP, what is not available - is on
-[ABAP Cloud](/configuration/abap_cloud). To install abap2UI5, follow these
-steps:
+The setup in the **BTP ABAP Environment** is the same - both are ABAP for
+Cloud, both install through the ADT abapGit - so this page covers both. What
+else differs from Standard ABAP - the handler, the UI5 bootstrap, outbound
+HTTP, what is not available - is on [ABAP Cloud](/configuration/abap_cloud).
 
 ## 1. Install abap2UI5 with abapGit
 
-S/4 Public Cloud supports only the ADT abapGit version. Use the standard installation process with [abapGit for Eclipse](https://eclipse.abapgit.org/), and pull the release tag `X.Y.Z-cloud` of abap2UI5. abapGit reads its `src/` folder, which holds only what ABAP Cloud can import: classes, interfaces, one table, the HTTP service of step 3 and the IAM objects of step 5. A release tag `X.Y.Z` without a suffix is not for these systems. What each branch and tag carries is on [Deployment Scenarios](/configuration/installation#frontend-branches).
+S/4 Public Cloud supports only the ADT abapGit version. With [abapGit for Eclipse](https://eclipse.abapgit.org/), pull the release tag `X.Y.Z-cloud` of abap2UI5. abapGit reads its `src/` folder, which holds only what ABAP Cloud can import: classes, interfaces, one table, the HTTP service of step 3 and the IAM objects of step 5. A release tag `X.Y.Z` without a suffix is not for these systems. What each branch and tag carries is on [Deployment Scenarios](/configuration/installation#frontend-branches).
 
 ::: warning **Two choices you cannot change later without relinking**
 **Folder logic must be `PREFIX`.** It is what `.abapgit.xml` declares, and the repository's package tree is built for it.
@@ -41,7 +39,7 @@ After a moment, the installation completes:
 
 ## 2. Mass Activate the Imported Artifacts
 
-When installing repositories with ADT abapGit, all artifacts arrive inactive. Activate them manually. The simplest approach: create a dedicated inactive/active folder tree for the abap2UI5 project:
+ADT abapGit pulls all artifacts inactive; activate them manually. The simplest approach: create a dedicated inactive/active folder tree for the abap2UI5 project:
 
 <img width="481" height="182" alt="Inactive objects folder tree in ADT" src="https://github.com/user-attachments/assets/a47fe1f1-5445-46da-96b9-8df3bfe9a99d" />
 
@@ -61,25 +59,23 @@ When activation completes, refresh the folder tree:
 
 <img width="626" height="762" alt="All artifacts activated in folder tree" src="https://github.com/user-attachments/assets/86b26c00-e71e-4a3f-a9e9-2beaaeddf577" />
 
-Now you'll see that all artifacts are active:
+All artifacts are now active:
 
 <img width="641" height="88" alt="Fully activated abap2UI5 package" src="https://github.com/user-attachments/assets/632ea17d-2613-440a-81cd-4d40c526553a" />
 
 ## 3. Set Up the HTTP Service
 
-There is nothing to create: the pull brought the HTTP service `Z2UI5` and its handler `Z2UI5_CL_UI5_ICF_HANDLER`. Open the service in ADT and follow its URL, `/sap/bc/http/sap/z2ui5`: the start page of abap2UI5 appears, with *ABAP for Cloud* ticked. A service of your own - another path, another authorization - takes a handler class of your own ([ABAP Cloud](/configuration/abap_cloud#the-handler)).
+There is nothing to create: the pull brought the HTTP service `Z2UI5` and its handler `Z2UI5_CL_UI5_ICF_HANDLER`. Open the service in ADT and follow its URL, `/sap/bc/http/sap/z2ui5`: the start page of abap2UI5 appears. Its settings icon opens *System Information*, where *ABAP for Cloud* is ticked. A service of your own - another path, another authorization - takes a handler class of your own ([ABAP Cloud](/configuration/abap_cloud#the-handler)).
 
-**Important:** In S/4 Public Cloud, accessing the HTTP endpoint needs `S_DEVELOP` authorization. This is the quickest way to test in development environments, but makes the scenario unfit for production.
-
-For production, finish the app deployment and tile configuration in the steps below.
+**Important:** the HTTP endpoint needs `S_DEVELOP` authorization, so it is for developers only. For business users, deploy the app and configure the tile in the steps below.
 
 ## 4. Deploy the UI5 App (Optional)
 
-Up to here the HTTP service is enough — you can open it and use abap2UI5 with a developer role. Deploying the app is what makes it reachable for **business users**, through a Launchpad tile.
+With a developer role the HTTP service is enough. Deploying the app makes abap2UI5 reachable for **business users**, through a Launchpad tile.
 
 ADT abapGit cannot import a UI5 app (BSP), so this step runs from SAP Business Application Studio, or from VS Code with the [SAP Fiori Tools](https://marketplace.visualstudio.com/items?itemName=SAPSE.sap-ux-fiori-tools-extension-pack) extension pack.
 
-1. Clone the branch `cloud` of abap2UI5. Its folder `app` is the app as a Fiori project: one view with one `z2ui5.embed.Container` that loads the frontend from the HTTP service at run time, so an abap2UI5 update needs no new deployment of the app. Its cost: the frontend is fetched from the HTTP service on every page load.
+1. Clone the branch `cloud` of abap2UI5. Its folder `app` is the app as a Fiori project: one view with one `z2ui5.embed.Container` that loads the frontend from the HTTP service at run time, so an abap2UI5 update needs no new deployment of the app.
 
    ```sh
    git clone --branch cloud --single-branch https://github.com/abap2UI5/abap2UI5.git
@@ -90,13 +86,22 @@ ADT abapGit cannot import a UI5 app (BSP), so this step runs from SAP Business A
    :::
 
 2. In the `app` folder, run `npm install`, then open the Fiori **Application Info** page and add a **deployment configuration** pointing at your system. Name the app `Z2UI5`: that is the UI5 app the IAM app of step 5 names. Keep the target package name short here too.
+
+   ::: warning **`npm install` finds no matching version of `@abap2ui5/embed-control`**
+   The app needs version 0.4.0 of the control, and npm has 0.3.0 as of January 2027. Do not install 0.3.0 instead: the page stays empty with it. Take the control from the commit the repository names (Node 22 or later), from the root of the clone:
+
+   ```sh
+   node node/setup/fetch-deps.mjs
+   cd app
+   npm install ../tools/deps/embed-control/packages/embed-control
+   ```
+   :::
+
 3. Deploy.
 
 A **Launchpad configuration** is not needed. The `manifest.json` of the app already carries the inbound a tile starts it with: `z2ui5-display`, semantic object `z2ui5`, action `display`.
 
 ::: tip **Where the deployed app sends its requests**
-Only the *separately deployed* app needs this — when the backend serves the page itself, it tells the frontend to post back to the same URL.
-
 The app of the branch `cloud` ships `sap.app.dataSources.http.uri` as `/sap/bc/http/sap/z2ui5`, the path the HTTP service `Z2UI5` is published under. If you use a service of your own under a **different ID**, change that entry in `manifest.json` to match. Otherwise the POSTs go to a service that does not exist. The app then fails with a `403 ICFEUCONFORBIDDEN` (UCON) error, which does not say which URL it was.
 :::
 
@@ -104,7 +109,7 @@ If an abapGit repository on your system still points at abap2UI5/frontend, where
 
 ## 5. Give Business Users Access (Optional)
 
-Opening the HTTP service directly works because a developer has `S_DEVELOP`. A business user has not, so the app has to be reached through a tile — which means one chain of objects:
+A developer has `S_DEVELOP` and opens the HTTP service directly. A business user has not and reaches the app through a tile, which takes one chain of objects:
 
 **App with its inbound → IAM App → Business Catalog → Business Role → Space, Page, Tile**
 
@@ -130,13 +135,10 @@ If you deployed the app under another name, or want a catalog of your own, build
 A lower-case `id` is rejected, and the form editor may refuse to save without making clear why. Use *Open With → Source Editor* to edit the descriptor directly.
 :::
 
-SAP's tutorial [Integrate List Report into ABAP Fiori Launchpad](https://developers.sap.com/tutorials/abap-environment-integrate-app-into-flp.html) covers the generic mechanics of the IAM app, the business catalog and the business role. The SAP Help page [Launchpad App Descriptor Items](https://help.sap.com/docs/btp/sap-business-technology-platform/launchpad-app-descriptor-items) covers the descriptor item.
+SAP's tutorial [Integrate List Report into ABAP Fiori Launchpad](https://developers.sap.com/tutorials/abap-environment-integrate-app-into-flp.html) covers the generic mechanics of the IAM app, the business catalog and the business role. The SAP Help page [Launchpad App Descriptor Items](https://help.sap.com/docs/ABAP_Cloud/bbcee501b99848bdadecd4e290db3ae4/5fb1b49836de41eab88c2cae4b42ad08.html) covers the descriptor item.
 
 ::: tip **A walkthrough with screenshots**
 Warren Eiserman documented a full first install of this scenario, step by step and with screenshots of every dialog:
 [UI5 in ABAP Cloud (without RAP or Fiori Elements)](https://blog.decabase.com/ui5-in-abap-cloud-without-rap-or-fiori-elements-4e8a70d961c3). Several of the warnings on this page come from that write-up.
 :::
 
-::: tip **BTP ABAP Environment**
-BTP ABAP Environment shares the same technical base as S/4 Public Cloud. The instructions above work for both systems.
-:::

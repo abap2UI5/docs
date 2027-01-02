@@ -5,33 +5,30 @@ description: Release tags and cadence of abap2UI5, what counts as stable API, th
 # Versioning, Upgrade
 
 What a release of abap2UI5 is, what you may build on, and how an installation
-moves from one release to the next. The facts here come from the framework's
-release process and its changelog; the [Deprecations](/resources/deprecations)
-page is the list of what has a successor, the
-[Changelog](/resources/changelog) the record of what shipped when.
+moves from one release to the next. The [Deprecations](/resources/deprecations)
+page lists what has a successor, the [Release Notes](/resources/changelog) what
+shipped when.
 
 ## Release Tags
 
-A release is three tags with the same number: `X.Y.Z` on `main`, `X.Y.Z-702`
-on the downported branch `702` and `X.Y.Z-cloud` on the branch `cloud`,
-abap2UI5 for ABAP Cloud. The `-cloud` tag exists from 1.153.0 on; before it,
-ABAP Cloud had the branch only. The tag is the only thing in the repository
-that does not move - `main` is pulled by abapGit as it is on the day, the `702`
-branch is rebuilt from `main` whenever the ABAP sources change, the branch
-`cloud` on every push. An installation reads its own release from the constant
-`z2ui5_if_app=>version`, which abapGit shows and the delivered frontend is
-stamped with. What each branch carries is on
-[Deployment Scenarios](/configuration/installation#frontend-branches).
+A release is three tags with the same number: `X.Y.Z` on `main`, `X.Y.Z-702` on
+the downported branch `702` and `X.Y.Z-cloud` on the branch `cloud`, abap2UI5
+for ABAP Cloud. The `-cloud` tag exists from 1.153.0 on; before it, ABAP Cloud
+had the branch only. Only a tag does not move; the branches do, and what each
+carries and when it is rebuilt is on
+[Deployment Scenarios](/configuration/installation#frontend-branches). An
+installation reads its own release from the constant `z2ui5_if_app=>version`,
+which abapGit shows and the delivered frontend is stamped with. Release 1.153.0
+is the exception: in all three tags the constant still says `1.152.0`, so look
+at the tag in abapGit there.
 
-There is no fixed cadence. In 2026 the changelog lists eleven releases, from
-1.142.0 on 2026-07-20 to 1.151.0 on 2026-11-25, after a gap of seven months
-before that; two of them shipped on the same day. Read the dates on the
+There is no fixed cadence: read the dates on the
 [changelog](/resources/changelog) rather than planning on an interval. The
 framework's security policy supports the latest release only.
 
 ## What Is Stable API
 
-The released API is the package `src/02`, ten objects:
+The released API is the package `src/02`, eight objects:
 
 | Object | What it is |
 |---|---|
@@ -41,14 +38,16 @@ The released API is the package `src/02`, ten objects:
 | `z2ui5_if_ui5_monitor` | the roundtrip monitor - [Monitoring](/configuration/monitoring) |
 | `z2ui5_cl_ui5_http_handler` | the handler your ICF handler class calls |
 | `z2ui5_cl_ui5_view_builder` | the view builder |
+| `z2ui5_cl_ui5_headless` | one roundtrip without HTTP: `request( )` takes the request JSON the frontend sends and answers the response JSON |
 | `z2ui5_cl_ui5_test` | the test harness that drives an app from ABAP Unit, one roundtrip per call - **deprecated**, the successor is [headless-frontend](https://github.com/abap2UI5/headless-frontend) ([Deprecations](/resources/deprecations#ui5-test)) |
 
-A normalized snapshot of this package is compared on every pull request, so a
-change to it is a deliberate decision rather than a side effect, and the
-changelog marks such a change `BREAKING`. Everything in `src/00` and `src/01`
-is internal: it may change between any two releases without a note. The
-[linter](/advanced/linter) reports a call into it as `non-released-api`, which
-is the check to run over your apps before an upgrade.
+A normalized snapshot of this package is compared on every pull request, and the
+changelog marks a change to it `BREAKING`. Everything in `src/00` and `src/01`
+is internal: it may change between any two releases without a note. From 1.152.0
+on no class in `src/01` and `src/02` is `FINAL`, so you can inherit from them; a
+subclass of an internal class has to be checked on every upgrade. The
+[linter](/advanced/linter) reports a call into `src/00` or `src/01` as
+`non-released-api`; run that check over your apps before an upgrade.
 
 ## The Legacy Objects
 
@@ -85,20 +84,21 @@ Three places, in this order:
    *obsolete* in its documentation comment and stays callable; the
    [API reference](/resources/api) leaves it out.
 
-There is no fixed period between a deprecation and its removal. The history
-shows this: most of the removals of 2026 shipped in 1.144.1 and 1.145.0
-(September 2026), each with its replacement on the deprecations page.
-[abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) keeps the larger
-pieces compiling across them: the predecessor builder, the popups, the utility
-classes. Run the linter with `--fix` before an upgrade;
-it rewrites the mechanical part and reports the rest.
+There is no fixed period between a deprecation and its removal. Expect removals
+in any release: 1.144.1, 1.145.0, 1.149.0, 1.151.0, 1.152.0 and 1.153.0 each
+had some. The replacements are on the deprecations page.
+[abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) keeps the larger pieces
+compiling across them: the predecessor builder, the popups, the utility classes.
+Run the linter with `--fix` before an upgrade; it rewrites the mechanical part
+and reports the rest.
 
 ## How to Upgrade
 
 1. **Read the changelog** of every release between yours and the target, and
    the deprecations page for the rows whose status falls in that range.
-2. **Run the linter** over your app packages:
-   `npx @abap2ui5/linter src --fix-dry-run` shows what it would change.
+2. **Run the linter** over your app packages, in the Git checkout abapGit
+   writes them to: `npx @abap2ui5/linter src --fix-dry-run` shows what it
+   would change, `--fix` changes it.
 3. **Pull the tag** on the development system: in abapGit, switch the
    repository to the new tag and pull. Pull a tag, not `main` - `main` may
    carry an API no release has yet. Which tag belongs to which system
@@ -116,19 +116,13 @@ it rewrites the mechanical part and reports the rest.
 5. **Transport** the framework, node and BSP included, to the next system,
    then your apps - [Transport, Landscape](/configuration/transport).
 
-The embedded frontend and the backend are one package, so browser and server
-always run the same release, and the BSP cannot fall behind either: it loads
-the frontend from the node.
-
 ## The 702 Branch
 
 A system below 7.50 installs the `702` branch, generated from `main` by
-abaplint's downport whenever the ABAP sources or the downport tooling
-change - [Downporting](/advanced/downporting). It
-is force-pushed on every rebuild, so pull the `X.Y.Z-702` tag rather than the
-branch: the tag is the downport of exactly the commit the release was cut
-from, checked by the release job. The `-702` release carries the sources and
-no built assets.
+abaplint's downport whenever the ABAP sources or the downport tooling change -
+[Downporting](/advanced/downporting). It is force-pushed on every rebuild, so
+pull the `X.Y.Z-702` tag rather than the branch: the tag is the downport of the
+commit the release was cut from.
 
 ## Pinning
 
@@ -143,10 +137,10 @@ cache-buster that follows the newest OpenUI5 -
 ## Rollback
 
 Switch the abapGit repository back to the previous tag and pull. The objects of
-the newer release are overwritten with the older ones. An object the older
-release does not have is deleted by the pull. The node and the BSP go back the
-same way; a rollback to 1.150.0 or older, from before they were part of the
-package, deletes them.
+the newer release are overwritten with the older ones. What the older release
+does not have goes as well: abapGit lists it as deleted in the repository. In a
+rollback to 1.150.0 or older that includes the node `/sap/bc/z2ui5` and the BSP,
+which were not part of the package then.
 
 What a rollback does not undo is the draft table: rows written by the newer
 release stay in `Z2UI5_T_01` until they expire. A draft is the serialized app
@@ -154,7 +148,8 @@ instance, and a serialization written by one release is not guaranteed to
 deserialize on another; the framework's changelog records such a case. The cost
 is one error page for a user whose draft does not load, and the next start is a
 fresh app; the rows are gone after `draft_exp_time_in_hours`, four hours by
-default ([Sizing](/configuration/sizing#draft-table-growth)). Re-test after a rollback the same way as after an upgrade.
+default ([Sizing](/configuration/sizing#draft-table-growth)). Re-test after a
+rollback the same way as after an upgrade.
 
 ## What to Re-Test
 
@@ -162,8 +157,9 @@ The framework's CI proves the framework; what it cannot see is your system,
 your apps and your exit. After every pull, on the development system and
 again on the quality system:
 
-- **The start page.** Open the node, press *check*, start the Hello World
-  app. That is abapGit, handler, node, exit and table in one roundtrip.
+- **The start page.** Open the node, enter `z2ui5_cl_ui5_app_hi_world`, press
+  **Check** and open the link. That is abapGit, handler, node, exit and table
+  in one roundtrip.
 - **Your ABAP Unit tests** over the app packages, and the linter.
 - **One roundtrip per app**: start, one event, one navigation, one popup
   where the app has one. A view that references a control or property the

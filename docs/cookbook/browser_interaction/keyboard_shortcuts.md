@@ -6,11 +6,11 @@ description: Bind a key combination to a named backend event with the keyboard_s
 ---
 # Keyboard Shortcuts
 
-The `keyboard_shortcut` frontend action binds a key combination to a **named backend event** — the declarative equivalent of a `sap.ui.core.CommandExecution` shortcut, which needs a controller method and therefore has no place in a controller-less abap2UI5 app. The binding is pure data: the key combination and the name of the backend event it fires.
+The `keyboard_shortcut` frontend action binds a key combination to a **named backend event**. Pressing it fires the event like a button press, and the browser default for the combination is suppressed.
 
 ## Registering a Shortcut
 
-`t_arg` is positional — the key combination and the backend event name:
+`t_arg` is the key combination and the backend event name. Register in the `check_on_navigated( )` branch, so the shortcuts are back when a called app returns:
 
 ```abap
 CLASS zcl_sample_shortcut DEFINITION PUBLIC.
@@ -60,8 +60,6 @@ CLASS zcl_sample_shortcut IMPLEMENTATION.
 ENDCLASS.
 ```
 
-Pressing the combination fires the backend event exactly like a button press would — and the browser default for the combination is suppressed.
-
 ## Behavior
 
 - **Spelling** follows the UI5 convention: `Ctrl+S`, `Ctrl+Shift+D`, `F2`. Common aliases are normalized (`Cmd`/`Command` → `Meta`, `Control` → `Ctrl`, `Esc` → `Escape`, `Return` → `Enter`, …), so registration and keypress match for any spelling. The `+` key itself is spelled with the separator as the key: `Ctrl++`.
@@ -78,11 +76,16 @@ client->follow_up_action( val   = client->cs_event-keyboard_shortcut
 
 - **Lifetime:** the registry lives in the frontend and survives every roundtrip until the app is left. Navigating to another app starts from an empty set.
 
-The same registration also works without a backend roundtrip: write the `follow_up_action( )` call where its result is consumed, as a view attribute, with the identical `t_arg` — see [the two positions](/cookbook/event_navigation/frontend#the-two-positions).
+The same registration works without a backend roundtrip: write the `follow_up_action( )` call as a view attribute, with the identical `t_arg` — see [the two positions](/cookbook/event_navigation/frontend#the-two-positions).
 
 ## Scoped Shortcuts
 
-An optional third argument scopes the registration, the way a `sap.ui.core.CommandExecution` in a popover's `dependents` shadows the page-level one for the same command while the popover is open. The scope is one of two things. It can be a view slot: `POPUP`, `POPOVER`, `NEST`, `NEST2` or `MAIN`, the values of `cs_view`. Or it is the id of a control declared in the view that can be open or closed, such as a `Dialog` in `dependents` opened with `control_by_id`. A control scope wins over a slot scope, the innermost open slot wins over an outer one, and the registration without a scope applies when no scope is open:
+An optional third argument limits the registration to a scope, so the same key does something else while a popup is open. The scope is one of two things:
+
+- a view slot, a value of `client->cs_view`: the popup, the popover, a nested view or the main view
+- the id of a control declared in the view that can be open or closed, such as a `Dialog` in `dependents` opened with `control_by_id`
+
+A control scope wins over a slot scope, the innermost open slot wins over an outer one, and the registration without a scope applies when no scope is open:
 
 ```abap
 " page level: Ctrl+S saves the record
