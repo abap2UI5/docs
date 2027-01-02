@@ -26,8 +26,9 @@ Two things differ from EML inside a RAP handler:
   comes back in `FAILED` and `REPORTED`, and the app hands it to
   `client->message_box_display( )`. See [Failure Handling](#failure-handling).
 
-The [working samples](#working-samples) need ABAP Platform 1909 or newer and bring their
-own business object, so they run on a system without `I_SalesOrderTP`.
+The [working samples](#working-samples) need ABAP Platform 2022 or later, or
+ABAP Cloud. They bring their own business object, so they run on a system
+without `I_SalesOrderTP`. EML itself is there from 1909 on.
 
 ## Read and Modify {#eml-1}
 
@@ -215,6 +216,16 @@ ENDTRY.
 - `message_box_display( )` takes the whole `REPORTED` structure: it reads the texts of every entity's messages and shows one box, typed by the most severe message.
 - Check `FAILED`, not `REPORTED`, to decide whether the call failed: a failure can come back without a single message.
 - ``type = `error` `` is for that case: over an empty `REPORTED` the box shows *The operation failed, no further details available*. Without it, no box opens. When there are messages, they set the type themselves and the parameter is not read.
+- To show more than that, pass the `FAILED` structure when `REPORTED` is empty. The box reads the cause from it, such as *Entity not found* for an instance somebody else deleted, *Entity is locked* or *Authorization failure*:
+
+  ```abap
+  IF reported IS INITIAL.
+    client->message_box_display( text = failed type = `error` ).
+  ELSE.
+    client->message_box_display( text = reported type = `error` ).
+  ENDIF.
+  ```
+
 - An exception object works the same way: the box shows its text.
 - For an exception you do *not* catch, see [Errors and Exceptions](/cookbook/event_navigation/exception).
 

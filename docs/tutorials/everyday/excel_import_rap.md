@@ -102,12 +102,16 @@ cell into the type of its field, and collect what does not fit:
 - **Amounts** - assign the text to the amount field inside `TRY` and catch
   `cx_sy_conversion_error`, so `20,00` becomes a message on the row and not a
   dump.
+- **Short texts** - an assignment to a shorter field cuts the text without a
+  word. Check the length first, here five characters for the currency.
 
 Do **not** repeat the checks of the business object: here, that a customer is
 given and that the end date is not before the begin date.
 
-The row type of the preview carries the original cells, a `state` and a
-`status` text. The state is a `sap.ui.core.ValueState` name, so an
+The row type of the preview carries the cells as text, a `state` and a `status`
+text. Write a converted date back as `2026-12-01`: nobody can check a cell that
+says `46357`. A cell that could not be converted keeps what the file says. The
+state is a `sap.ui.core.ValueState` name, so an
 `ObjectStatus` shows it in the right color:
 
 ```abap
@@ -198,6 +202,9 @@ is saved either.
 Rows that already have a key are left out of the next import, so pressing
 Import twice does not create them twice.
 
+In the closing message, count every row without a key, not only the refused
+ones. Without *Skip refused rows*, one refusal keeps the good rows out as well.
+
 ## Limits and Variants
 
 - **File size.** The file travels base64-encoded in one roundtrip, about a third
@@ -205,8 +212,8 @@ Import twice does not create them twice.
   request limit refuses, upload in parts or let a background job do the import
   ([Performance](/configuration/performance#work-that-outlasts-a-roundtrip)).
 - **More than 100 rows in the preview.** A table without `growing` shows only
-  its first 100 rows, so refused rows below them stay hidden. Set `growing` -
-  see [More than 100 Rows](/cookbook/model/size_limit).
+  its first 100 rows, so refused rows below them stay hidden. Set `growing`, as
+  the sample does - see [More than 100 Rows](/cookbook/model/size_limit).
 - **Upload and preview as a popup.** The popup `z2ui5_cl_utk_pop_import` of
   the [ui-toolkit add-on](https://github.com/abap2UI5-addons/ui-toolkit) does
   Steps 1 to 3 for any internal table, with an `.xlsx` or a `.csv` file. It

@@ -12,8 +12,9 @@ whichever program changed it. Code in the app's Save handler misses the changes
 of other apps, Fiori elements UIs and background jobs. With RAP business events,
 the business object announces the change and a handler class reacts.
 
-Business events need ABAP Platform 2021 or ABAP Cloud. The worked example is
-package `05` of
+You need ABAP Platform 2023 or later, or ABAP Cloud: a behavior definition can
+declare events from 2022 on, the local handler of Step 3 came with 2023. The
+worked example is package `05` of
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack):
 `Z2UI5_CL_SMPS_APP_011` creates and changes tickets, `Z2UI5_CL_SMPS_APP_012`
 shows the log the handler writes. To install it, see

@@ -43,11 +43,16 @@ ENDIF.
 A date window is a `BT` when both ends are given, a `GE` or `LE` when only one
 is. Two `DatePicker` controls with `valueFormat` `yyyyMMdd`, bound to `string`
 components, deliver the dates in the internal format, so they go into the
-range unchanged.
+range unchanged. A text the `DatePicker` cannot read arrives as it was typed.
 
 Check what the user typed before the `SELECT`, for example that a key contains
-digits only. A letter in a `NUMC` field raises no error: the value becomes
-zeros, and the report finds nothing.
+digits only, and no more of them than the field holds. A letter in a `NUMC`
+field raises no error: the value becomes zeros, and the report finds nothing. A
+digit too many is cut off on the left, and the report shows another agency.
+
+Check the dates as well: eight digits, and a date that exists. `20260230` has
+the right shape and converts to the day number 0. A window whose end is before
+its begin is a mistake to report, not an empty result.
 
 ## Step 2: One SELECT
 
@@ -88,7 +93,8 @@ LOOP AT t_result INTO DATA(result).
 ENDLOOP.
 ```
 
-Set `growing` on the table when the row limit is above 100. Without it, the
+Set `growing` on the table when the row limit is above 100, as the sample does.
+Without it, the
 table shows only its first 100 rows, while the total and the export cover all of
 them - see [More than 100 Rows](/cookbook/model/size_limit).
 

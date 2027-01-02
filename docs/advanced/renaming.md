@@ -248,8 +248,8 @@ to abap2UI5 along, so the branch `rename_<name>` runs on that installation.
 - [samples](https://github.com/abap2UI5/samples) and
   [samples-controls](https://github.com/abap2UI5/samples-controls) are renamed
   whole. [samples-stack](https://github.com/abap2UI5/samples-stack) leaves out
-  its RAP, AMC/APC and MIME packages, which cannot be renamed yet; the log of
-  the run lists them with the reason.
+  its RAP, Excel and mail, AMC/APC and MIME packages, which cannot be renamed
+  yet; the log of the run lists them with the reason.
 
 **Upgrade** an installation by syncing your fork with upstream and running the
 workflow again with the same name. Then pull again with abapGit. Nothing is

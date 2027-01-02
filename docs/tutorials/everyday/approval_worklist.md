@@ -14,7 +14,8 @@ You need a RAP business object with an action per decision, on ABAP Platform
 1909 or later, or ABAP Cloud. The worked example is `Z2UI5_CL_SMPS_APP_030` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
 `03`). Its travel business object `Z2UI5_R_SMPS_TRV` has the actions
-`acceptTravel` and `rejectTravel`, which set the status. To install it, see
+`acceptTravel` and `rejectTravel`, which set the status. The sample itself
+needs ABAP Platform 2022 or later, or ABAP Cloud. To install it, see
 [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Shape of the App
@@ -90,17 +91,44 @@ MODIFY ENTITIES OF z2ui5_r_smps_trv
 - **The result.** The action is declared with `result [1] $self`, so `RESULT`
   hands back the changed instances. Take the new status for the confirmation
   from `%param`.
-- **The save.** `COMMIT ENTITIES RESPONSE OF` follows. When either statement
-  fills `FAILED`, call `ROLLBACK ENTITIES` and show the messages of `REPORTED`
-  in a message box.
+- **The save.** `COMMIT ENTITIES RESPONSE OF` follows, after the check in
+  Step 4. When either statement fills `FAILED`, call `ROLLBACK ENTITIES` and
+  show the messages of `REPORTED` in a message box. A travel somebody deleted in
+  the meantime has no message; show `FAILED` then
+  ([Failure Handling](/cookbook/eml_cds_sql/eml#failure-handling)).
 - **All or nothing.** One decision for twenty travels is one transaction: if
   the business object refuses one of them, none is decided.
 
-The actions of the sample do not check the current status: accepting a travel
-that someone else rejected a minute ago overwrites that decision. In your own
-business object, let the action refuse an instance that is no longer open.
+## Step 4: Check That It Is Still Open
 
-## Step 4: Read Again
+The list may be minutes old. The actions of the sample set the status whatever
+it was, so accepting a travel that someone else has just rejected would
+overwrite that decision. Check between the `EXECUTE` and the `COMMIT`, with a
+`SELECT`:
+
+```abap
+DATA(t_ids) = VALUE ty_r_travel_id( FOR k IN t_keys ( sign = `I` option = `EQ` low = k ) ).
+SELECT FROM z2ui5_r_smps_trv
+  FIELDS TravelId, OverallStatus
+  WHERE TravelId IN @t_ids
+  ORDER BY TravelId
+  INTO TABLE @DATA(t_saved).
+
+LOOP AT t_saved TRANSPORTING NO FIELDS WHERE overallstatus <> z2ui5_cl_smps_context=>cs_status-open.
+  ROLLBACK ENTITIES.
+  " ... read the list again and tell the user which travels were decided already
+  RETURN.
+ENDLOOP.
+```
+
+`ty_r_travel_id` is a range of the key field. The `EXECUTE` has taken the lock,
+so nobody can decide in between, and its own change is still in the
+transactional buffer, so the `SELECT` sees the last saved status.
+
+In your own business object, let the action refuse an instance that is no longer
+open. Every caller then gets the check, not only this app.
+
+## Step 5: Read Again
 
 After the save, run the `SELECT` again instead of removing rows from the
 table. The list then also reflects decisions someone else made in the

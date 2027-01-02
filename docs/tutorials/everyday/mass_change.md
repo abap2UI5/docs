@@ -13,7 +13,8 @@ object, because a database `UPDATE` would skip its validations.
 You need a RAP business object with `update`, on ABAP Platform 1909 or later,
 or ABAP Cloud. The worked example is `Z2UI5_CL_SMPS_APP_029` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
-`03`), on the travel business object `Z2UI5_R_SMPS_TRV`. To install it, see
+`03`), on the travel business object `Z2UI5_R_SMPS_TRV`. The sample itself
+needs ABAP Platform 2022 or later, or ABAP Cloud. To install it, see
 [Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Shape of the App
@@ -71,6 +72,9 @@ ENDTRY.
 ```
 
 An empty fee means "keep the value". Say so in the placeholder of the input.
+
+Limit the shifts as well, in the sample to 3650 days in each direction. A very
+large number of days leaves the calendar or overflows the integer.
 
 ## Step 3: Preview
 

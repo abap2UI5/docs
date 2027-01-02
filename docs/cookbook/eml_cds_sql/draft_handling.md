@@ -35,7 +35,7 @@ A draft is a private, work-in-progress copy of a record. It stays on the server 
 `Edit` **locks** the active record against other editors. The RAP framework holds the lock, not your app, so the app stays **stateless**: the user can close the browser, come back tomorrow, and resume where they left off.
 
 ::: tip The business object of the examples
-All examples on this page use **`I_BankTP`**, a draft-enabled business object that ships with S/4HANA. Replace the key `DE` / `50070010` with a bank of your system. The [working samples](#working-samples) bring their own business object and need ABAP Platform 1909 or newer.
+All examples on this page use **`I_BankTP`**, a draft-enabled business object that ships with S/4HANA. Replace the key `DE` / `50070010` with a bank of your system. The [working samples](#working-samples) bring their own business object and need ABAP Platform 2023 or later, or ABAP Cloud.
 :::
 
 ## The Draft Lifecycle

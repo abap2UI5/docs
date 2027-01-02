@@ -20,8 +20,9 @@ You need a RAP business object with an ETag field, on ABAP Platform 1909 or
 later, or ABAP Cloud. The worked example is `Z2UI5_CL_SMPS_APP_032` in
 [abap2UI5/samples-stack](https://github.com/abap2UI5/samples-stack) (package
 `03`), on the travel business object `Z2UI5_R_SMPS_TRV`. Its edit popup has a
-*Change by Someone Else* button that plays the second user. To install it,
-see [Getting the Sample](/tutorials/everyday/#getting-the-sample).
+*Change by Someone Else* button that plays the second user. The sample itself
+needs ABAP Platform 2022 or later, or ABAP Cloud. To install it, see
+[Getting the Sample](/tutorials/everyday/#getting-the-sample).
 
 ## The Version of an Instance
 
@@ -93,7 +94,7 @@ SELECT SINGLE FROM z2ui5_r_smps_trv
   WHERE TravelId = @travel_id
   INTO @DATA(current).
 
-IF current <> s_edit-last_changed_at.
+IF sy-subrc <> 0 OR current <> s_edit-last_changed_at.
   ROLLBACK ENTITIES.            " drops the change and releases the lock
   " ... tell the user, read the current state
   RETURN.
@@ -106,7 +107,9 @@ COMMIT ENTITIES RESPONSE OF z2ui5_r_smps_trv
 ```
 
 When the COMMIT is refused, also call `ROLLBACK ENTITIES` and show the
-messages of `s_reported_commit`.
+messages of `s_reported_commit`. An UPDATE of a deleted travel fails without a
+message: when `s_reported` is empty, hand `s_failed-travel` to the message box,
+which then names the cause.
 
 Why this order:
 
