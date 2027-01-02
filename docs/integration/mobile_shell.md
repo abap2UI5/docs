@@ -56,7 +56,7 @@ with the message `cancelled`.
 
 Outside the shell the button is invisible, so the same view runs in a browser.
 With `showInBrowser` it is visible there as well, and a press fires `OnError`.
-The core's own `z2ui5.cc.NativeBridgeScan` is deprecated
+The core's own `z2ui5.cc.NativeBridgeScan` was removed after 1.153.0
 ([Deprecations](/resources/deprecations#bridge-controls)).
 
 With ``a( n = `xmlns:cci` v = `z2ui5_cci.cc` )`` on the view:

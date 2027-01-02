@@ -137,8 +137,8 @@ a destination of `cl_http_destination_provider`:
 `cl_http_client` on Standard ABAP, `cl_web_http_client_manager` on ABAP Cloud.
 They read a destination name in those three ways; a destination of the
 destination service is called with its own logon, not as the user in front of
-the screen. The copy of them in the core is deprecated
-([Deprecations](/resources/deprecations#http-client)).
+the screen. The copy of them in the core was removed after
+1.153.0 ([Deprecations](/resources/deprecations#http-client)).
 
 ## What Is Not Available
 

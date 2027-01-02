@@ -221,8 +221,9 @@ cl_abap_unit_assert=>assert_equals( exp = `Hello World!`
 next to the framework; on releases 7.02 to 7.40 use the branch `702`.
 
 [Step 12](/tutorials/step-12#testing-the-roundtrip) of the walkthrough shows
-such a test in a project. The headless frontend replaces the test harness in the
-core ([Deprecations](/resources/deprecations#ui5-test)).
+such a test in a project. It replaces the core's own test harness
+`z2ui5_cl_ui5_test`, which was removed after 1.153.0
+([Deprecations](/resources/deprecations#ui5-test)).
 
 ## 7. Agent add-on: apps operated by agents in the system
 
