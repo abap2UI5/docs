@@ -64,7 +64,7 @@ DATA(lv_xstring) = cl_web_http_utility=>decode_x_base64( lv_base64 ).
 CLEAR mv_value.
 ```
 
-The whole file travels in the roundtrip: limit it with `maximumFileSize`. The `CLEAR` keeps the processed file out of the [app draft](/get_started/glossary). The field still shows the name of the uploaded file; call `view_display( )` after the upload to empty it.
+The whole file travels in the roundtrip: limit it with `maximumFileSize`. The `CLEAR` keeps the processed file out of the [app draft](/get_started/glossary). The field still shows the name of the uploaded file; `CLEAR mv_path` empties it.
 
 ### Properties and Events
 

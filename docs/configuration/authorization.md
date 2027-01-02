@@ -150,5 +150,5 @@ The browser sends the startup parameters (`client->get( )-t_comp_params`, from t
 | Access | Checks the authorization |
 |---|---|
 | a CDS view entity with an access control | yes, through that access control |
-| EML on a RAP business object | yes, through its authorization control |
+| EML on a RAP business object with an authorization control | yes, through that authorization control |
 | a plain `SELECT` on the database table | no: the app has to |

@@ -85,8 +85,10 @@ What an error in the exit does:
 - `t_params` — every URL parameter of the request as name/value pairs.
 
 The context carries no HTTP headers and no IP address. An app that needs them
-gets them from your own [handler class](/get_started/quickstart): keep the server
-object in a public static attribute and set it **before** `run( )`:
+gets them from your own [handler class](/get_started/quickstart): keep the
+server object in a public static attribute
+(`CLASS-DATA go_server TYPE REF TO if_http_server`) and set it **before**
+`run( )`:
 
 ```abap
 METHOD if_http_extension~handle_request.

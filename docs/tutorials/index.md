@@ -55,7 +55,7 @@ you can install.
   needs no installation.
 - **In your own system**, read [Hello World](/get_started/hello_world) first:
   it shows how to start an app there. Below ABAP 7.40 the code needs rewriting,
-  see [Downporting](/advanced/downporting#how-it-works).
+  see [Downporting](/advanced/downporting#your-own-apps).
 - **To look something up**, keep the [Cheat Sheet](/cookbook/cheat_sheet) open:
   every recurring construct on one page.
 

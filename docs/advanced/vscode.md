@@ -231,6 +231,8 @@ Example*, in the **abap2UI5** activity bar, runs a bundled starter app this way.
 - The first start installs the runtime (about 60 MB) and needs Node.js 22, npm,
   git and the network; it takes a minute, a rebuild takes seconds. UI5 itself
   comes from `sdk.openui5.org`.
+- The server listens on loopback only and answers no request without a token
+  that only the extension's proxy holds.
 - A table the folder does not define or a class it does not contain fails at
   runtime. A `<class>.mock.json` is not applied yet.
 - *Check System Connection*, *Run an App from the System* and the agent app
@@ -370,7 +372,7 @@ Whatever is newer than your UI5 floor is grayed out with its `@since`.
 | **Show Reconstructed XML View** | the XML the builder calls produce, live beside the class, with the findings. **Go to Definition** on a line jumps to its builder call |
 | **Preview View (No System)** | a **picture** of the view, without activation or launch URL. It uses the render gate |
 | *Compare View Preview with HEAD* | the picture of the committed version beside the working tree |
-| *Live Preview (No System)* | the view following your edits, on one device or three side by side. A failed render keeps the last good picture, and a click on a control leads to its builder call. Event handlers run only with F9 |
+| *Live Preview (No System)* | the view following your edits, also those in *Edit Preview Data* (the mock file) before you save, on one device or three side by side. A failed render keeps the last good picture, and a click on a control leads to its builder call. Event handlers run only with F9 |
 | *Explore UI5 Controls* | the bundled UI5 API to search, with controls newer than your floor marked; inserts the builder call at the cursor |
 | **Outline** | the `ele( )`/`tag( )` hierarchy as a tree |
 | **Show App Navigation Map** | every app class in the workspace and each `nav_app_call( )` between them, as a clickable graph |

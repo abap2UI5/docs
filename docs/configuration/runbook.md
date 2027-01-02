@@ -71,9 +71,9 @@ A and without a secondary index.
 **What writes and deletes rows:**
 
 - Every roundtrip of a stateless app inserts one row; only a timer tick that
-  changed nothing writes none. From 1.151.0 on the same save deletes the older
-  drafts of the app, down to `draft_keep_per_chain` rows, 2 by default; the
-  exceptions are on [Sizing](/configuration/sizing#draft-table-growth).
+  changed nothing writes none. From 1.151.0 on the same save prunes the drafts
+  of this app in this browser tab to `draft_keep_per_chain` rows, 2 by default;
+  the exceptions are on [Sizing](/configuration/sizing#draft-table-growth).
 - A stateful app writes a row only where the URL carries the draft (routing, app
   state) and on every navigation to another app -
   [Statefulness](/cookbook/expert_more/statefulness).

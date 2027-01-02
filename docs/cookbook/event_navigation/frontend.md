@@ -304,7 +304,7 @@ for the id:
 
 - `cs_view-main`, the default: in all open views
 - `cs_view-popup`, `cs_view-popover`, `cs_view-nested`, `cs_view-nested2`: in
-  that view only
+  that view first, then in all open views
 
 ```abap
 " call a method on a control that lives inside the popup view

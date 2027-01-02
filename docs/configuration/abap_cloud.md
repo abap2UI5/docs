@@ -121,9 +121,9 @@ a custom theme on another host ([Theme](/configuration/setup/theme)).
 
 ## Outbound HTTP
 
-An app that calls another service creates its client with the released
-`cl_web_http_client_manager`, from a destination of
-`cl_http_destination_provider`:
+The framework sends no outbound request of its own. An app that calls another
+service creates its client with the released `cl_web_http_client_manager`, from
+a destination of `cl_http_destination_provider`:
 
 | Destination from | Method of `cl_http_destination_provider` |
 | --- | --- |

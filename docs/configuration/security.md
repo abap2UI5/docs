@@ -49,9 +49,9 @@ What the browser gets to see:
   app, event and draft context, the system ID, the ABAP release and the time. It
   never carries the host name, client or user. `check_hide_error_details`
   replaces it with a generic message.
-- **Nothing else leaves.** The ABAP code is never sent. The view is XML the app
-  built. A follow-up action is data (an event name and its arguments), never
-  code.
+- **Nothing else leaves.** abap2UI5 never sends ABAP code; the developer tools
+  read the class source from ADT. The view is XML the app built. A follow-up
+  action is data (an event name and its arguments), never code.
 
 ![The path of a request: browser, ICF node (logon and the S_ICF authorization), your handler class (an optional check of your own), the abap2UI5 handler (CSRF check, response headers and CSP from the exit class), and the app's main( ) with its own AUTHORITY-CHECK; the app draft is read from and written to table z2ui5_t_01](/configuration/request-path.svg)
 
@@ -164,9 +164,10 @@ METHOD z2ui5_if_ui5_exit~set_config_http_get.
 ENDMETHOD.
 ```
 
-An app that needs inline scripts of its own adds `'unsafe-inline'` to
-`script-src` in the same way. The framework then leaves out the hash of its
-inline script, because a browser ignores `'unsafe-inline'` beside a hash.
+Allow an inline script of your own by its hash (`'sha256-…'`) in `script-src`,
+in the same way. Avoid `'unsafe-inline'` there: every injected inline script
+then runs, in every app of the endpoint. The framework leaves out its own hash
+in that case, because a browser ignores `'unsafe-inline'` beside a hash.
 
 ### Older releases: switching `'unsafe-eval'` on
 On UI5 `1.71` to `1.82` a popup is processed synchronously. A module that the

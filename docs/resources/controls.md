@@ -82,7 +82,7 @@ Invisible control that marks the session as having unsaved changes: inside the L
 
 Module `z2ui5.cc.Dirty` ([source](https://github.com/abap2UI5/abap2UI5/blob/main/bundle/webapp/cc/Dirty.js)). Extends `sap.ui.core.Control`.
 
-Used on [Navigating Between Apps](/cookbook/event_navigation/navigation/inner_app).
+Used on [URL Hash and Routing](/cookbook/event_navigation/navigation/hash), [Navigating Between Apps](/cookbook/event_navigation/navigation/inner_app).
 
 | Property | Type | Default |
 |---|---|---|

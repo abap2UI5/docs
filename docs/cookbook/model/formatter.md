@@ -57,7 +57,7 @@ In a table row, name the fields relative to the row: `` `{ parts: [ 'PRICE', 'CU
 
 An emptied `Currency` field is an invalid entry, not `0`: UI5 marks it, and the attribute keeps the old amount.
 
-Sample [`Z2UI5_CL_SMP_APP_067`](https://github.com/abap2UI5/samples/blob/main/src/z2ui5_cl_smp_app_067.clas.abap) shows them side by side.
+Sample [`Z2UI5_CL_SMP_APP_067`](https://github.com/abap2UI5/samples/blob/main/src/z2ui5_cl_smp_app_067.clas.abap) shows the format options side by side.
 
 ## Number
 

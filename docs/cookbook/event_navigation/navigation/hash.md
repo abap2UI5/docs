@@ -195,12 +195,14 @@ Sample `Z2UI5_CL_SMP_APP_499` in the table below uses `hash_set`,
 The app-owned hash also works across `nav_app_call( )`, without `hash_routing`.
 Each class registers the listener in its own `view_display( )`. The URL then
 names the record (`?app_start=zcl_list#/order/4711`) and never expires, and the
-detail can ask before the browser's Back button discards an edit.
+detail can ask before the browser's Back button discards an edit. After a direct
+start on the link, Back leaves the page instead; guard that with
+[`z2ui5:Dirty`](/cookbook/event_navigation/navigation/inner_app#leaving-with-unsaved-changes).
 
 The list opens the detail for a deep link and for the browser's Forward button.
 `detail_open( )` takes the key from
 `` substring_after( val = client->get( )-s_config-hash sub = `/order/` ) `` and
-calls `nav_app_call( )`:
+calls `nav_app_call( )`; a row press takes the key from its event argument:
 
 ```abap
 IF client->check_on_init( ) AND client->get( )-s_config-hash CS `/order/`.
@@ -212,6 +214,7 @@ ELSEIF client->check_on_event( `HASH_CHANGED` ).
   IF client->get( )-s_config-hash CS `/order/`.
     detail_open( ).
   ENDIF.
+ENDIF.
 ```
 
 The detail writes its key into the hash and leaves when the hash no longer names
@@ -231,11 +234,12 @@ ELSEIF client->check_on_event( `HASH_CHANGED` ).
       leave_question_display( ).
     ENDIF.
   ENDIF.
+ENDIF.
 ```
 
-The detail's own back button, its *Save* and the answer *Leave* set
-`ms_order = ms_saved` and step back. The `HASH_CHANGED` that follows leaves the
-app:
+The detail's own back button only steps back: the `HASH_CHANGED` that follows
+leaves the app, or asks when there are edits. *Save* sets `ms_saved = ms_order`
+first, and the answer *Leave* sets `ms_order = ms_saved`:
 
 ```abap
 client->follow_up_action( val   = client->cs_event-hash_back

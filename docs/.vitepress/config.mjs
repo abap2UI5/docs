@@ -233,10 +233,16 @@ export default defineConfig({
             // "how do I install" listed what contains "how", "do" and "I".
             processTerm(term) {
               const word = term.toLowerCase();
-              const stop = " a an and are as at be by can do for from has have how i in into is it its my need of on or that the this to use using what when where which who why will with you your abap2ui5 ";
+              const stop = " a an and are as at be by can do for from has have how i in into is it its my need of on or that the this to use using what when where which who why will with you your ";
               if (stop.includes(` ${word} `)) return null;
               const spelled = { messagebox: ["message", "box"], messagetoast: ["message", "toast"], valuehelp: ["value", "help"] };
-              return spelled[word] || word;
+              // Array.isArray, because spelled["constructor"] is a function
+              return Array.isArray(spelled[word]) ? spelled[word] : word;
+            },
+                        // The product's own name is on every page and says little beside
+            // another word; alone it still finds something.
+            boostTerm(term) {
+              return term === "abap2ui5" ? 0.05 : 1;
             },
             // Release history and link lists come after the page that explains.
             // Not deprecations: its entries answer a search for an old name.

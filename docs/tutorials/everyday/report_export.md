@@ -133,11 +133,11 @@ same export with the on-premise APIs and with abap2xlsx.
 - **Multiple values per field.** A
   [`MultiInput`](/cookbook/expert_more/value_help#several-values-multiinput)
   holds one token per value. A token is plain text, so the app decides what a
-  range looks like, here `AA...AC`:
+  range looks like, here `70001...70003`:
 
   ```abap
   LOOP AT t_token INTO DATA(token).
-    SPLIT to_upper( token-text ) AT `...` INTO DATA(low) DATA(high).
+    SPLIT token-text AT `...` INTO DATA(low) DATA(high).
     INSERT VALUE #( sign   = `I`
                     option = COND #( WHEN high IS INITIAL THEN `EQ` ELSE `BT` )
                     low    = low

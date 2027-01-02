@@ -248,8 +248,9 @@ and for how long:
 
 The tables purge themselves once a day.
 
-The two bodies are stored unchanged. For a failed roundtrip the error text
-stands in for the response body.
+The request and the response body are stored unchanged, with every value the
+user saw and typed. For a failed roundtrip the error text stands in for the
+response body.
 
 Roundtrips of a stateful app are written later, with the first roundtrip of the
 same ABAP session that is not stateful

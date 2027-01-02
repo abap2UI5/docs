@@ -21,7 +21,7 @@ By default, abap2UI5 runs **stateless**: each roundtrip is a fresh ABAP session,
 
 No session, no enqueue and no `SET/GET` parameter survives the roundtrip. This is the recommended mode for productive apps.
 
-On every save the framework deletes the older drafts of the same app and keeps the newest two. The user exit field `draft_keep_per_chain` changes that number ([User Exits](/advanced/extensibility/user_exits)). It keeps the drafts that Back, a popup, an [app state](/cookbook/event_navigation/navigation/app_state) link or a route restore still needs. A [timer](/cookbook/browser_interaction/timer) tick that changes nothing writes no draft.
+On every save the framework deletes the older drafts of the same app and keeps the newest two. The user exit field `draft_keep_per_chain` changes that number ([User Exits](/advanced/extensibility/user_exits)). The framework never deletes the drafts that Back, a popup, an [app state](/cookbook/event_navigation/navigation/app_state) link or a route restore still needs. A [timer](/cookbook/browser_interaction/timer) tick that changes nothing writes no draft.
 
 ## Stateful Sessions
 On private cloud and on-premise systems, a running app can switch to stateful mode. Its following roundtrips then land in the same ABAP session, and ABAP globals, locks and open RFC connections survive between events:

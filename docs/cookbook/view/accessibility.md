@@ -33,8 +33,9 @@ accessibility features:
 - **Themes.** The high-contrast themes of UI5 restyle every control, see
   [Themes](#themes).
 - **The language of the page.** UI5 sets the `lang` attribute of the page, from
-  which a screen reader picks its voice. It follows the
-  [logon language](/configuration/setup/logon_language).
+  which a screen reader picks its voice. It is the UI5 locale, which comes from
+  the browser unless it is set, see
+  [Logon Language](/configuration/setup/logon_language).
 
 The exception: a [custom control](/advanced/extensibility/custom_control), your
 own or one the framework ships, has the accessibility its author wrote into it.

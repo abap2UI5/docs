@@ -40,11 +40,11 @@ Marketplace. It bundles the linter and starts the MCP server.
 
 ## Which versions go together
 
-- **node-runtime and the framework.** The version of
-  `@abap2ui5/node-runtime` is the framework's version, and it is built from
-  that release's tag. npm can be a release behind the framework. Its
-  `@abaplint/runtime` is pinned to the version the
-  transpile ran with, because transpiled code is tied to its runtime.
+- **node-runtime and the framework.** The version of `@abap2ui5/node-runtime` is
+  the framework's version, and it is built from that release's tag. Its
+  `@abaplint/runtime` is pinned to the version the transpile ran with, because
+  transpiled code is tied to its runtime. npm can be a release behind the
+  framework.
 - **The BSP tool shares that version.** `@abap2ui5/bsp` is published from the
   same release tag. Nothing pins it.
 - **The CAP plugin pins one node-runtime.** `@cap2ui5/cds-plugin` depends on
