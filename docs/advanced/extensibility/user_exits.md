@@ -81,8 +81,9 @@ What an error in the exit does:
   upper-cased, a percent-encoded namespace unpacked. It is empty on every POST
   (the frontend posts to the manifest URI, not to the app's URL) and when the
   app is named by the hash route, which never reaches the server. Treat it as a
-  hint for the page request — a tighter CSP for one app, hidden error details
-  for another — not as the authority on which app runs.
+  hint for the page request — a tighter CSP for one app, for example — not as
+  the authority on which app runs. A setting of `set_config_http_post` cannot
+  depend on it.
 - `t_params` — every URL parameter of the request as name/value pairs.
 
 ## What the fields control
