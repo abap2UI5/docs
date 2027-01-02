@@ -13,9 +13,10 @@
     {
       "name": "z2ui5_cl_ui5_test",
       "kind": "class",
-      "status": "deprecated",
+      "status": "removed",
       "replacement": "z2ui5_cl_frontend_sim of headless-frontend (https://github.com/abap2UI5/headless-frontend), installed with abapGit next to abap2UI5 - see App test harness (https://abap2ui5.github.io/docs/resources/deprecations#ui5-test)",
-      "since": "1.153.0"
+      "since": "1.154.0",
+      "note": "deprecated since 1.153.0"
     },
     {
       "name": "t_sort",

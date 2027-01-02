@@ -30,7 +30,7 @@ latest release only.
 
 ## What Is Stable API
 
-The released API is the package `src/02`, eight objects:
+The released API is the package `src/02`, seven objects:
 
 | Object | What it is |
 |---|---|
@@ -41,7 +41,6 @@ The released API is the package `src/02`, eight objects:
 | `z2ui5_cl_ui5_http_handler` | the handler your ICF handler class calls |
 | `z2ui5_cl_ui5_view_builder` | the view builder |
 | `z2ui5_cl_ui5_headless` | one roundtrip without HTTP: `request( )` takes the request JSON the frontend sends and answers the response JSON; to test an app, use [headless-frontend](/tutorials/step-12#testing-the-roundtrip) |
-| `z2ui5_cl_ui5_test` | the test harness that drives an app from ABAP Unit, one roundtrip per call - **deprecated**, the successor is [headless-frontend](https://github.com/abap2UI5/headless-frontend) ([Deprecations](/resources/deprecations#ui5-test)) |
 
 The changelog marks an incompatible change to this package `BREAKING`.
 

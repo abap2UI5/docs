@@ -43,7 +43,6 @@ A GitHub Actions workflow **generates** the `702` branch from `main` whenever th
 - constructor expressions (`VALUE #( )`, `NEW #( )`, `CONV #( )`) → classic statements
 - `xsdbool( )` → `boolc( )`
 - a method call as a condition, `IF client->check_on_init( ).` → `IF client->check_on_init( ) IS NOT INITIAL.`
-- string templates → concatenation where needed
 
 Further rewrites follow, such as replacing exception types that old releases lack. Apart from the missing BSP, the branch has the features of `main`. Every pull request runs the same downport (`npm run downport`), so `main` stays downportable.
 
