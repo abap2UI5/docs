@@ -196,11 +196,14 @@ CLASS zcl_sample_table_basic IMPLEMENTATION.
 
     IF client->check_on_navigated( ).
 
-      DO 20 TIMES.
-        INSERT VALUE #( id    = sy-index
-                        name  = |Item { sy-index }|
-                        descr = `Sample row` ) INTO TABLE rows.
-      ENDDO.
+      " the branch runs again on every return, so fill the table only once
+      IF rows IS INITIAL.
+        DO 20 TIMES.
+          INSERT VALUE #( id    = sy-index
+                          name  = |Item { sy-index }|
+                          descr = `Sample row` ) INTO TABLE rows.
+        ENDDO.
+      ENDIF.
 
       DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
           )->ele( n = `View` ns = `mvc`
@@ -272,13 +275,16 @@ CLASS zcl_sample_table_sort IMPLEMENTATION.
 
     IF client->check_on_navigated( ).
 
-      DO 30 TIMES.
-        INSERT VALUE #(
-            id     = sy-index
-            name   = |Item { sy-index }|
-            status = COND #( WHEN sy-index MOD 2 = 0 THEN `open` ELSE `closed` )
-          ) INTO TABLE rows.
-      ENDDO.
+      " the branch runs again on every return, so fill the table only once
+      IF rows IS INITIAL.
+        DO 30 TIMES.
+          INSERT VALUE #(
+              id     = sy-index
+              name   = |Item { sy-index }|
+              status = COND #( WHEN sy-index MOD 2 = 0 THEN `open` ELSE `closed` )
+            ) INTO TABLE rows.
+        ENDDO.
+      ENDIF.
 
       DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
           )->ele( n = `View` ns = `mvc`
